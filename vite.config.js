@@ -10,6 +10,10 @@ const normalizeTimeZone = (value) =>
 
 export default defineConfig({
   plugins: [vue()],
+  test: {
+    environment: 'jsdom',
+    include: ['tests/vue/**/*.spec.js', 'src/**/*.spec.js'],
+  },
   // GitHub Pages project sites are served from /<repo>/. The deploy workflow sets BASE_PATH.
   base: process.env.BASE_PATH || '/',
   define: {
