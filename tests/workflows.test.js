@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from 'yaml'
+import sources from '../scripts/fetchers/index.js'
 
 const workflowDir = path.resolve('.github/workflows')
 
@@ -58,4 +59,17 @@ test('old combined deploy workflow is removed', async () => {
   await assert.rejects(
     readWorkflow('deploy.yml'),
   )
+})
+
+test('scheduled workflow groups contain every fetcher exactly once', async () => {
+  const groupedNames = []
+
+  for (const [file] of dispatchFiles) {
+    const workflow = await readWorkflow(file)
+    groupedNames.push(...workflow.jobs.refresh.with.source_names.split(/\s+/).filter(Boolean))
+  }
+
+  const fetcherNames = sources.map((source) => source.name).sort()
+  assert.deepEqual(groupedNames.sort(), fetcherNames)
+  assert.equal(new Set(groupedNames).size, groupedNames.length)
 })
