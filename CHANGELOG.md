@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.0.10...v1.1.0) (2026-11-28)
+
+### Features
+
+* make footer version link to tagged changelog ([e0aa567](https://github.com/yepifantsev/The-Space-Index/commit/e0aa567acb4fbdf6a4185bcb1b2316dc661b1184))
+
+### Code Refactoring
+
+* extract Vue source panel registry ([0b8748d](https://github.com/yepifantsev/The-Space-Index/commit/0b8748d5846fe5cf7a73ae23c698442f35d9c678))
+
+### Tests
+
+* adding Vitests for chart modules, adding integration coverage for data fetching ([06860b8](https://github.com/yepifantsev/The-Space-Index/commit/06860b8214d9c337c79cafda9a40bdbc53da4292))
+* set up shared component and reusable tests ([6351f6d](https://github.com/yepifantsev/The-Space-Index/commit/6351f6d1ad92bb6205ed20041e316d1cb08c0df4))
+
+### Build System
+
+* adding Vitest as first step to restore removed FE tests after their source got factored out ([e11b8fd](https://github.com/yepifantsev/The-Space-Index/commit/e11b8fde75269ee5729b34451fe70e70791cc9ee))
+
 ## [1.0.10](https://github.com/yepifantsev/The-Space-Index/compare/v1.0.9...v1.0.10) (2026-11-28)
 
 ### Bug Fixes
