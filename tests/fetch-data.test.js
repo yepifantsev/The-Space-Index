@@ -77,6 +77,24 @@ test('keeps previous data when a source fails', async () => {
   assert.deepEqual(await readJson(path.join(outDir, 'demo.json')), previous)
 })
 
+test('continues fetching after one source fails', async () => {
+  const outDir = await tempDir()
+  const results = await runSources(
+    [
+      { name: 'broken', title: 'Broken', fetch: async () => { throw new Error('broken source') } },
+      { name: 'healthy', title: 'Healthy', fetch: async () => ({ value: 7 }) },
+    ],
+    { outDir, now: fixedNow },
+  )
+
+  assert.deepEqual(results, [
+    { name: 'broken', ok: false, error: 'broken source', keptPrevious: false },
+    { name: 'healthy', ok: true },
+  ])
+  assert.equal((await readJson(path.join(outDir, 'broken.json'))).data, null)
+  assert.equal((await readJson(path.join(outDir, 'healthy.json'))).data.value, 7)
+})
+
 test('writes a placeholder when a source fails with no previous data', async () => {
   const outDir = await tempDir()
   const [result] = await runSources(

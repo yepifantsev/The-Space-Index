@@ -1,19 +1,7 @@
 import './style.css'
 import { createApp } from 'vue'
 import { h } from './h.js'
-import VisiblePlanetsPanel from './components/panels/VisiblePlanetsPanel.vue'
-import SpaceWeatherPanel from './components/panels/SpaceWeatherPanel.vue'
-import TransparencyPanel from './components/panels/TransparencyPanel.vue'
-import DewPointPanel from './components/panels/DewPointPanel.vue'
-import NeoPanel from './components/panels/NeoPanel.vue'
-import WindPanel from './components/panels/WindPanel.vue'
-import NightForecastPanel from './components/panels/NightForecastPanel.vue'
-import LaunchesPanel from './components/panels/LaunchesPanel.vue'
-import MoonTimelinePanel from './components/panels/MoonTimelinePanel.vue'
-import CelestialEventsPanel from './components/panels/CelestialEventsPanel.vue'
-import SatellitesPanel from './components/panels/SatellitesPanel.vue'
-import NewsPanel from './components/panels/NewsPanel.vue'
-import UnknownSourcePanel from './components/panels/UnknownSourcePanel.vue'
+import { getVuePanel } from './components/panels/index.js'
 import {
   title as moonTitle,
   attribution as moonAttribution,
@@ -78,23 +66,8 @@ const app = document.querySelector('#app')
 if (sources.length === 0) {
   app.append(h('p', { class: 'muted' }, 'No data yet. Run `npm run fetch` to pull data, then reload.'))
 } else {
-  const vuePanels = {
-    'visible-planets': VisiblePlanetsPanel,
-    'space-weather': SpaceWeatherPanel,
-    'transparency': TransparencyPanel,
-    'dew-point': DewPointPanel,
-    'neo': NeoPanel,
-    wind: WindPanel,
-    'night-forecast': NightForecastPanel,
-    launches: LaunchesPanel,
-    'moon-timeline': MoonTimelinePanel,
-    'celestial-events': CelestialEventsPanel,
-    satellites: SatellitesPanel,
-    news: NewsPanel,
-  }
-
   for (const source of sources) {
-    const VuePanel = vuePanels[source.name] ?? UnknownSourcePanel
+    const VuePanel = getVuePanel(source.name)
     const mountPoint = document.createElement('div')
     mountPoint.className = 'vue-panel-mount'
     app.append(mountPoint)
@@ -105,8 +78,12 @@ if (sources.length === 0) {
 document.querySelector('#build-time').textContent =
   `${new Date(__BUILD_TIME__).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit' })}`
 
-document.querySelector('#build-version').textContent =
-  `v${__APP_VERSION__}`
+const buildVersion = document.querySelector('#build-version')
+const version = `v${__APP_VERSION__}`
+buildVersion.textContent = version
+const changelogAnchor = __APP_VERSION__.replaceAll('.', '')
+buildVersion.href =
+  `https://github.com/yepifantsev/The-Space-Index/blob/${version}/CHANGELOG.md#${changelogAnchor}`
 
 
   const locationTime = document.querySelector('#site-location-time')
