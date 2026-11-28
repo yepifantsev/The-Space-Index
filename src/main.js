@@ -78,8 +78,12 @@ if (sources.length === 0) {
 document.querySelector('#build-time').textContent =
   `${new Date(__BUILD_TIME__).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit' })}`
 
-document.querySelector('#build-version').textContent =
-  `v${__APP_VERSION__}`
+const buildVersion = document.querySelector('#build-version')
+const version = `v${__APP_VERSION__}`
+buildVersion.textContent = version
+const changelogAnchor = __APP_VERSION__.replaceAll('.', '')
+buildVersion.href =
+  `https://github.com/yepifantsev/The-Space-Index/blob/${version}/CHANGELOG.md#${changelogAnchor}`
 
 
   const locationTime = document.querySelector('#site-location-time')
