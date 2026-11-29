@@ -1,6 +1,6 @@
 {
   "name": "the-space-index",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "private": true,
   "type": "module",
   "engines": {
@@ -31,5 +31,8 @@
     "astronomy-engine": "^2.1.19",
     "satellite.js": "^7.2.0",
     "vue": "^3.5.46"
+  },
+  "overrides": {
+    "minimatch": "11.0.1"
   }
 }
