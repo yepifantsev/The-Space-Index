@@ -27,6 +27,8 @@ describe('PanelCard', () => {
     expect(wrapper.get('a').attributes('href')).toBe('https://example.com/source')
     expect(wrapper.get('a').attributes('target')).toBe('_blank')
     expect(wrapper.get('a').attributes('rel')).toBe('noopener noreferrer')
+    expect(wrapper.get('[title="Last updated"]').text()).toBe('🕒')
+    expect(wrapper.get('[title="Data source(s)"]').text()).toBe('🌐')
   })
 
   test('renders a missing updated timestamp as unavailable', () => {
@@ -38,7 +40,7 @@ describe('PanelCard', () => {
       },
     })
 
-    expect(wrapper.get('.meta').text()).toContain('Updated: —')
+    expect(wrapper.get('.meta').text()).toContain('🕒 —')
   })
 })
 
