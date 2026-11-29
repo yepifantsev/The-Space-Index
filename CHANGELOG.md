@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.2](https://github.com/yepifantsev/The-Space-Index/compare/v1.2.1...v1.2.2) (2026-11-29)
+
+### Continuous Integration
+
+* Adding dedicated PR test workflow ([9283b52](https://github.com/yepifantsev/The-Space-Index/commit/9283b5283a5c8f554e6c882fb5c219434e96dacc))
+
 ## [1.2.1](https://github.com/yepifantsev/The-Space-Index/compare/v1.2.0...v1.2.1) (2026-11-29)
 
 ### Bug Fixes
