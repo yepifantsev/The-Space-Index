@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.1](https://github.com/yepifantsev/The-Space-Index/compare/v1.2.0...v1.2.1) (2026-11-29)
+
+### Bug Fixes
+
+* **test:** oops, messed up test with my little styling update ([d3463d4](https://github.com/yepifantsev/The-Space-Index/commit/d3463d4c12d79ac7954428f7314b3655703d1916))
+
 ## [1.2.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.1.0...v1.2.0) (2026-11-29)
 
 ### Features
