@@ -465,6 +465,10 @@ pre {
   overflow: auto;
 }
 
+.grey-emoji {
+  filter: grayscale(100%) brightness(50%);
+}
+
 @media (max-width: 398px) {
   #app {
     grid-template-columns: minmax(0, 1fr);
