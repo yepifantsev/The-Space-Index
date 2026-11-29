@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.3](https://github.com/yepifantsev/The-Space-Index/compare/v1.2.2...v1.2.3) (2026-11-29)
+
+### Bug Fixes
+
+* **deps:** resolve minimatch denial-of-service advisory (Dependabot raised alert but failed to update dependency) ([5eb4b20](https://github.com/yepifantsev/The-Space-Index/commit/5eb4b203bd7eff5c45abb7ebc5826338ae85f58c))
+
 ## [1.2.2](https://github.com/yepifantsev/The-Space-Index/compare/v1.2.1...v1.2.2) (2026-11-29)
 
 ### Continuous Integration
