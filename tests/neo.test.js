@@ -11,12 +11,16 @@ test('NEO diameter estimate uses the NASA moderate-albedo conversion', () => {
   assert.ok(Math.abs(estimateDiameterMeters(22) - 141.45) < 1)
 })
 
-test('NEO classification uses distance and diameter', () => {
-  assert.equal(classifyNEO(0.002, 22), 'critical')
-  assert.equal(classifyNEO(0.003, 22), 'critical')
+test('NEO classification uses Torino and Palermo for critical status', () => {
+  assert.equal(classifyNEO(0.002, 22, 1, null), 'critical')
+  assert.equal(classifyNEO(0.002, 22, 0, -1.5), 'critical')
+  assert.equal(classifyNEO(0.002, 22, 0, -2), 'critical')
+  assert.equal(classifyNEO(0.05, 30, 0, -2.1), 'general')
+  assert.equal(classifyNEO(0.05, 30, 0, null), 'general')
+  assert.equal(classifyNEO(0.003, 22, 0, null), 'closer')
   assert.equal(classifyNEO(0.01, 24), 'closer')
   assert.equal(classifyNEO(0.02, 24), 'close')
-  assert.equal(classifyNEO(0.02, 22), 'critical')
+  assert.equal(classifyNEO(0.02, 22), 'closer')
   assert.equal(classifyNEO(0.05, 30), 'general')
 })
 
@@ -52,4 +56,6 @@ test('NEO formatting supports live Sentry object entries', () => {
 
   assert.equal(formatted.approaches[0].torinoMax, 0)
   assert.equal(formatted.approaches[0].palermoMax, -1.58)
+  assert.equal(formatted.approaches[0].classification, 'critical')
+  assert.equal(formatted.approaches[0].impactWatch, true)
 })

@@ -47,9 +47,9 @@ const attributionLinks = computed(() => {
     </div>
 
     <p class="meta">
-      Updated: {{ formatLocationNavigation(updatedAt) }}
+      🕒 {{ formatLocationNavigation(updatedAt) }}
       <template v-if="attributionLinks.length">
-        <span> · Source: </span>
+        <span> · 🌐 </span>
         <template
           v-for="(item, index) in attributionLinks"
           :key="`${item.label}-${item.url}-${index}`"

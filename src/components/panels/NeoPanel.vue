@@ -70,13 +70,13 @@ function impactWatchLabel(object) {
               {{ object.name }}
             </a>
             <span v-else>{{ object.name }}</span>
+            <span class="muted"> · {{ formatCneosDate(object.date) }}</span>
             <span
               v-if="object.impactWatch"
               class="neo-impact-watch"
               :title="impactWatchLabel(object)"
               :aria-label="impactWatchLabel(object)"
             >★</span>
-            <span class="muted"> · {{ formatCneosDate(object.date) }}</span>
           </strong>
           <div class="neo-details muted">
             <span>{{ diameter(object) }}</span>

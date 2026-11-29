@@ -1,5 +1,8 @@
 export const title = 'NEO Close Approaches'
-export const attribution = { label: 'NASA/JPL CNEOS', url: 'https://cneos.jpl.nasa.gov/ca/' }
+export const attribution = [
+  { label: 'JPL CNEOS', url: 'https://cneos.jpl.nasa.gov/ca/' },
+  { label: 'JPL Sentry', url: 'https://ssd-api.jpl.nasa.gov/sentry.api' },
+]
 
 export const AU_TO_LD = 389.1704
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -23,14 +26,16 @@ export function estimateDiameterMeters(h) {
   return 3552000 * Math.pow(10, -0.2 * magnitude)
 }
 
-export function classifyNEO(distAu, h) {
+export function classifyNEO(distAu, h, torinoMax = 0, palermoMax = null) {
   const ld = Number(distAu) * AU_TO_LD
   const meters = estimateDiameterMeters(h) ?? 0
+  const palermo = palermoMax == null || palermoMax === ''
+    ? Number.NaN
+    : Number(palermoMax)
 
   if (
-    (meters >= 100 && ld <= 5.0) ||
-    (meters >= 140 && ld <= 15.0) ||
-    (meters >= 30 && ld < 1.0)
+    (Number(torinoMax) || 0) >= 1 ||
+    (Number.isFinite(palermo) && palermo >= -2.0)
   ) {
     return 'critical'
   }
@@ -58,13 +63,17 @@ function sentryNameKey(name) {
   if (typeof name !== 'string') return null
   const normalized = name.trim().replace(/^\((.*)\)$/, '$1').toLowerCase()
   if (!normalized) return null
-  const numberedMatch = /^(\d+)\s+/.exec(normalized)
+  const numberedMatch = /^(\d{6,})\s+/.exec(normalized)
   if (numberedMatch) return numberedMatch[1]
   return normalized
 }
 
 export function isImpactWatch(torinoMax, palermoMax) {
-  return (Number(torinoMax) || 0) >= 1 || (Number(palermoMax) >= -2)
+  const palermo = palermoMax == null || palermoMax === ''
+    ? Number.NaN
+    : Number(palermoMax)
+  return (Number(torinoMax) || 0) >= 1 ||
+    (Number.isFinite(palermo) && palermo >= -2)
 }
 
 export function formatRaw(raw) {
@@ -105,7 +114,12 @@ export function formatRaw(raw) {
       torinoMax: sentryInfo?.torinoMax ?? 0,
       palermoMax: Number.isFinite(sentryInfo?.palermoMax) ? sentryInfo.palermoMax : null,
       impactWatch: isImpactWatch(sentryInfo?.torinoMax, sentryInfo?.palermoMax),
-      classification: classifyNEO(distanceAu, absoluteMagnitude),
+      classification: classifyNEO(
+        distanceAu,
+        absoluteMagnitude,
+        sentryInfo?.torinoMax ?? 0,
+        sentryInfo?.palermoMax,
+      ),
     }
   }).filter((object) =>
     Number.isFinite(object.missDistanceLd) &&

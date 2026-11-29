@@ -263,13 +263,13 @@ export const renderers = {
                 target: '_blank',
                 rel: 'noopener noreferrer',
               }, object.name),
+              h('span', { class: 'muted' }, ` · ${formatCneosDate(object.date)} `),
               object.impactWatch &&
                 h('span', {
                   class: 'neo-impact-watch',
                   title: `Impact Watch — Torino ${object.torinoMax}, Palermo ${object.palermoMax ?? '—'}`,
                   'aria-label': `Impact Watch — Torino ${object.torinoMax}, Palermo ${object.palermoMax ?? '—'}`,
                 }, '★'),
-              h('span', { class: 'muted' }, ` · ${formatCneosDate(object.date)}`),
             ),
             h('div', { class: 'neo-details muted' },
               h('span', {}, object.estimatedDiameterKm == null
