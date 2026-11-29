@@ -21,9 +21,10 @@ function asteroidRotation(name) {
   return `${rotation % 360}deg`
 }
 
-function approachClass(missDistanceLd) {
-  if (missDistanceLd < 1) return 'neo-approach neo-approach-critical'
-  if (missDistanceLd < 5) return 'neo-approach neo-approach-close'
+function approachClass(object) {
+  if (object.classification === 'critical') return 'neo-approach neo-approach-critical'
+  if (object.classification === 'closer') return 'neo-approach neo-approach-closer'
+  if (object.classification === 'close') return 'neo-approach neo-approach-close'
   return 'neo-approach'
 }
 
@@ -32,6 +33,11 @@ function diameter(object) {
   return Number.isFinite(object.estimatedDiameterKm)
     ? `${Math.round(object.estimatedDiameterKm * 1000).toLocaleString()} m Ø`
     : '—'
+}
+
+function impactWatchLabel(object) {
+  if (!object.impactWatch) return ''
+  return `Impact Watch — Torino ${object.torinoMax}, Palermo ${object.palermoMax ?? '—'}`
 }
 </script>
 
@@ -50,7 +56,7 @@ function diameter(object) {
         <li
           v-for="object in approaches"
           :key="object.name"
-          :class="approachClass(object.missDistanceLd)"
+          :class="approachClass(object)"
           :style="{ '--rock-rotation': asteroidRotation(object.name) }"
         >
           <span class="bullet-glyph asteroid-glyph" aria-hidden="true">🪨</span>
@@ -65,6 +71,12 @@ function diameter(object) {
             </a>
             <span v-else>{{ object.name }}</span>
             <span class="muted"> · {{ formatCneosDate(object.date) }}</span>
+            <span
+              v-if="object.impactWatch"
+              class="neo-impact-watch"
+              :title="impactWatchLabel(object)"
+              :aria-label="impactWatchLabel(object)"
+            >★</span>
           </strong>
           <div class="neo-details muted">
             <span>{{ diameter(object) }}</span>

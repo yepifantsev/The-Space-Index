@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.1.0...v1.2.0) (2026-11-29)
+
+### Features
+
+* Critical category will be based solely on Sentry matches; updated UI and related tests ([cbf5116](https://github.com/yepifantsev/The-Space-Index/commit/cbf51164c52c8a82423746f12591d3362c160630))
+* re-working NEO panel by adding NASA/JPL sentry.api to incorporate Torino Scale and Palermo Scale for object hazard consideration. ([45187c8](https://github.com/yepifantsev/The-Space-Index/commit/45187c853e33e6a0b28cb73df7ea3d5cbfdddecc))
+
+### Styles
+
+* replaced text with icons in Panel footers ([a399f67](https://github.com/yepifantsev/The-Space-Index/commit/a399f67f89efe10328c526dac745d4908ad4fe35))
+
 ## [1.1.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.0.10...v1.1.0) (2026-11-28)
 
 ### Features

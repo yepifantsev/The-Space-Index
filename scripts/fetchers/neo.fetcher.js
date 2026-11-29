@@ -8,11 +8,19 @@ export default {
   async fetchRaw({ now = new Date() } = {}) {
     const dateStart = now.toISOString().slice(0, 10)
     const dateEnd = new Date(now.getTime() + 30 * 86400000).toISOString().slice(0, 10)
-    const url =
+    const cadUrl =
       'https://ssd-api.jpl.nasa.gov/cad.api' +
       `?date-min=${dateStart}&date-max=${dateEnd}` +
       '&dist-max=0.05&limit=100'
-    return fetchJson(url)
+    const sentryUrl = 'https://ssd-api.jpl.nasa.gov/sentry.api'
+    const [cad, sentry] = await Promise.all([
+      fetchJson(cadUrl),
+      fetchJson(sentryUrl).catch((error) => {
+        console.warn(`NEO Sentry data unavailable: ${error?.message ?? String(error)}`)
+        return { fields: [], data: [] }
+      }),
+    ])
+    return { cad, sentry }
   },
   formatRaw,
   async fetch({ now = new Date() } = {}) {
