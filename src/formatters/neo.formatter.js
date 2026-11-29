@@ -1,7 +1,7 @@
 export const title = 'NEO Close Approaches'
 export const attribution = { label: 'NASA/JPL CNEOS', url: 'https://cneos.jpl.nasa.gov/ca/' }
 
-const AU_TO_LD = 389.17240072
+export const AU_TO_LD = 389.1704
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 function parseCneosDate(value) {
@@ -17,20 +17,95 @@ function estimateDiameterKm(absoluteMagnitude) {
   return 1329 / Math.sqrt(0.14) * Math.pow(10, -absoluteMagnitude / 5)
 }
 
+export function estimateDiameterMeters(h) {
+  const magnitude = Number(h)
+  if (h === null || h === undefined || !Number.isFinite(magnitude)) return null
+  return 3552000 * Math.pow(10, -0.2 * magnitude)
+}
+
+export function classifyNEO(distAu, h) {
+  const ld = Number(distAu) * AU_TO_LD
+  const meters = estimateDiameterMeters(h) ?? 0
+
+  if (
+    (meters >= 100 && ld <= 5.0) ||
+    (meters >= 140 && ld <= 15.0) ||
+    (meters >= 30 && ld < 1.0)
+  ) {
+    return 'critical'
+  }
+
+  if (
+    (meters >= 5 && ld < 1.0) ||
+    (meters >= 30 && ld <= 5.0) ||
+    (meters >= 140 && ld <= 19.5)
+  ) {
+    return 'closer'
+  }
+
+  if (
+    ld < 1.0 ||
+    (meters >= 10 && ld <= 5.0) ||
+    (meters >= 50 && ld <= 10.0)
+  ) {
+    return 'close'
+  }
+
+  return 'general'
+}
+
+function sentryNameKey(name) {
+  if (typeof name !== 'string') return null
+  const normalized = name.trim().replace(/^\((.*)\)$/, '$1').toLowerCase()
+  if (!normalized) return null
+  const numberedMatch = /^(\d+)\s+/.exec(normalized)
+  if (numberedMatch) return numberedMatch[1]
+  return normalized
+}
+
+export function isImpactWatch(torinoMax, palermoMax) {
+  return (Number(torinoMax) || 0) >= 1 || (Number(palermoMax) >= -2)
+}
+
 export function formatRaw(raw) {
-  const fields = raw.fields ?? []
+  const cad = raw?.cad ?? raw ?? {}
+  const sentry = raw?.sentry ?? {}
+  const fields = cad.fields ?? []
   const index = Object.fromEntries(fields.map((field, i) => [field, i]))
-  const approaches = (raw.data ?? []).map((row) => {
+
+  const sentryFields = sentry.fields ?? []
+  const sentryIndex = Object.fromEntries(sentryFields.map((field, i) => [field, i]))
+  const sentryByName = new Map()
+  for (const row of sentry.data ?? []) {
+    const name = Array.isArray(row) ? row[sentryIndex.des] : row.des
+    if (name == null) continue
+    const key = sentryNameKey(String(name))
+    if (!key) continue
+    const torinoMax = Array.isArray(row) ? row[sentryIndex.ts_max] : row.ts_max
+    const palermoMax = Array.isArray(row) ? row[sentryIndex.ps_max] : row.ps_max
+    sentryByName.set(key, {
+      torinoMax: Number(torinoMax) || 0,
+      palermoMax: Number(palermoMax),
+    })
+  }
+
+  const approaches = (cad.data ?? []).map((row) => {
     const distanceAu = Number(row[index.dist])
     const absoluteMagnitude = Number(row[index.h])
+    const name = row[index.des]
+    const sentryInfo = sentryByName.get(sentryNameKey(name))
     return {
-      name: row[index.des],
-      sbdbUrl: `https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(row[index.des])}`,
+      name,
+      sbdbUrl: `https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(name)}`,
       date: row[index.cd],
       missDistanceLd: distanceAu * AU_TO_LD,
       relativeVelocityKph: Number(row[index.v_rel]) * 3600,
       absoluteMagnitude,
       estimatedDiameterKm: estimateDiameterKm(absoluteMagnitude),
+      torinoMax: sentryInfo?.torinoMax ?? 0,
+      palermoMax: Number.isFinite(sentryInfo?.palermoMax) ? sentryInfo.palermoMax : null,
+      impactWatch: isImpactWatch(sentryInfo?.torinoMax, sentryInfo?.palermoMax),
+      classification: classifyNEO(distanceAu, absoluteMagnitude),
     }
   }).filter((object) =>
     Number.isFinite(object.missDistanceLd) &&

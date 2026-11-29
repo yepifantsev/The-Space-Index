@@ -1,0 +1,55 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  classifyNEO,
+  estimateDiameterMeters,
+  formatRaw,
+} from '../src/formatters/neo.formatter.js'
+
+test('NEO diameter estimate uses the NASA moderate-albedo conversion', () => {
+  assert.equal(estimateDiameterMeters(null), null)
+  assert.ok(Math.abs(estimateDiameterMeters(22) - 141.45) < 1)
+})
+
+test('NEO classification uses distance and diameter', () => {
+  assert.equal(classifyNEO(0.002, 22), 'critical')
+  assert.equal(classifyNEO(0.003, 22), 'critical')
+  assert.equal(classifyNEO(0.01, 24), 'closer')
+  assert.equal(classifyNEO(0.02, 24), 'close')
+  assert.equal(classifyNEO(0.02, 22), 'critical')
+  assert.equal(classifyNEO(0.05, 30), 'general')
+})
+
+test('NEO formatting merges Sentry Torino data by designation', () => {
+  const formatted = formatRaw({
+    cad: {
+      fields: ['des', 'cd', 'dist', 'v_rel', 'h'],
+      data: [['2026 AA', '2026-Jan-01 12:00', '0.02', '10000', '22']],
+    },
+    sentry: {
+      fields: ['des', 'ts_max', 'ps_max'],
+      data: [['2026 AA', '1', '-1.5']],
+    },
+  })
+
+  assert.equal(formatted.approaches[0].torinoMax, 1)
+  assert.equal(formatted.approaches[0].palermoMax, -1.5)
+  assert.equal(formatted.approaches[0].classification, 'critical')
+  assert.equal(formatted.approaches[0].impactWatch, true)
+})
+
+test('NEO formatting supports live Sentry object entries', () => {
+  const formatted = formatRaw({
+    cad: {
+      fields: ['des', 'cd', 'dist', 'v_rel', 'h'],
+      data: [['101955 Bennu', '2026-Jan-01 12:00', '0.02', '10000', '22']],
+    },
+    sentry: {
+      count: '1',
+      data: [{ des: '101955', ts_max: null, ps_max: '-1.58' }],
+    },
+  })
+
+  assert.equal(formatted.approaches[0].torinoMax, 0)
+  assert.equal(formatted.approaches[0].palermoMax, -1.58)
+})

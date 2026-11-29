@@ -39,7 +39,8 @@ function mockResponse(mode) {
           }
         }
         if (host === 'api.pl') return { init: '2026010112', dataseries: [{ timepoint: 1, transparency: 0.3 }] }
-        if (host === 'cad.api') return { fields: ['des', 'cd', 'dist', 'v_rel', 'h'], data: [['2026 AA', '2026-Jan-01 12:00', '0.01', '10000', '20']] }
+        if (host === 'ssd-api.jpl.nasa.gov' && path === '/cad.api') return { fields: ['des', 'cd', 'dist', 'v_rel', 'h'], data: [['2026 AA', '2026-Jan-01 12:00', '0.01', '10000', '20']] }
+        if (host === 'ssd-api.jpl.nasa.gov' && path === '/sentry.api') return { fields: ['des', 'ts_max', 'ps_max'], data: [] }
         if (host === 'meteorshowercal.com' && path.includes('/api/v1/tonight')) return { shower: { code: 'QUA', name: 'Quadrantids', zhr: 30 }, alsoActive: [], verdict: { headline: 'Active' } }
         if (host === 'meteorshowercal.com' && path.includes('/api/v1/shower')) return { peak: { utc: '2026-01-01T12:00:00Z' } }
         if (host === 'cobs.si') return { objects: [{ fullname: 'Comet A', is_active: true, current_mag: 5 }] }
@@ -99,9 +100,20 @@ for (const source of sources) {
 test('neo: requests a dynamic 30-day window within 0.05 AU', async () => {
   const source = sources.find((candidate) => candidate.name === 'neo')
   const original = globalThis.fetch
-  let requestedUrl
+  const requestedUrls = []
   globalThis.fetch = async (url) => {
-    requestedUrl = String(url)
+    const requestedUrl = String(url)
+    requestedUrls.push(requestedUrl)
+    const parsedUrl = new URL(requestedUrl)
+    if (parsedUrl.pathname === '/sentry.api') {
+      return {
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        json: async () => ({ fields: ['des', 'ts_max', 'ps_max'], data: [] }),
+        text: async () => '',
+      }
+    }
     return {
       ok: true,
       status: 200,
@@ -117,12 +129,17 @@ test('neo: requests a dynamic 30-day window within 0.05 AU', async () => {
     globalThis.fetch = original
   }
 
-  const url = new URL(requestedUrl)
+  const cadRequest = requestedUrls.map((url) => new URL(url)).find((url) => url.pathname === '/cad.api')
+  const sentryRequest = requestedUrls.map((url) => new URL(url)).find((url) => url.pathname === '/sentry.api')
+  assert.ok(cadRequest)
+  assert.ok(sentryRequest)
+  const url = cadRequest
   assert.equal(url.hostname, 'ssd-api.jpl.nasa.gov')
   assert.equal(url.pathname, '/cad.api')
   assert.equal(url.searchParams.get('date-min'), '2026-01-01')
   assert.equal(url.searchParams.get('date-max'), '2026-01-31')
   assert.equal(url.searchParams.get('dist-max'), '0.05')
+  assert.equal(sentryRequest.searchParams.has('ps-min'), false)
 })
 
 test('moon-timeline: source outages fall back to local lunar calculations', async () => {
