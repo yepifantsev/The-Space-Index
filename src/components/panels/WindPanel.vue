@@ -23,6 +23,7 @@ const metric = {
   legendTitle: 'Wind',
   legendLeft: 'Calm (≤ 5 mph)',
   legendRight: 'Strong (≥ 18 mph)',
+  titleInfo: 'Ground-level wind speed indicates how much air currents will vibrate your telescope—calm breezes keep views steady, while gusts shake mounts and blur fine planetary and deep-sky details.',
   gradient: [
     { offset: '0%', color: '#061160' },
     { offset: '25%', color: '#4369a5' },

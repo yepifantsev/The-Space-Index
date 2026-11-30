@@ -22,6 +22,7 @@ const metric = {
   legendTitle: 'Dew point spread',
   legendLeft: 'Very Dry (> 18°F)',
   legendRight: 'Fog / Condensation (≤ 1°F)',
+  titleInfo: 'Dew point spread shows how close the air is to saturation—smaller temperature gaps mean moisture will rapidly condense onto your telescope lenses and mirrors, fogging your optics.',
   gradient: [
     { offset: '0%', color: '#061160' },
     { offset: '25%', color: '#4369a5' },
