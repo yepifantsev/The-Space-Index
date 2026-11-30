@@ -14,11 +14,11 @@ const metric = {
   yLabel: 'Wind Speed (mph)',
   max: 20,
   ticks: [
-    { value: 0, label: '0' },
+    { value: 0, label: '0 mph' },
     { value: 5, label: '5' },
     { value: 10, label: '10' },
     { value: 15, label: '15' },
-    { value: 20, label: '20+' },
+    { value: 20, label: '≥20 mph' },
   ],
   legendTitle: 'Wind',
   legendLeft: 'Calm (≤ 5 mph)',

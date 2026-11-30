@@ -72,6 +72,9 @@ a {
 }
 
 #transparency .card-body,
+#astronomical-seeing .card-body,
+#upper-air-wind .card-body,
+#vector-wind-shear .card-body,
 #dew-point .card-body,
 #wind .card-body {
   overflow: hidden;
@@ -254,6 +257,16 @@ a {
   margin-top: 0;
   margin-bottom: 0.2rem;
   font-size: 1.2rem;
+}
+
+.panel-title-info {
+  display: inline-block;
+  margin-left: 0.25rem;
+  color: #9aa0b4;
+  font-size: 0.8rem;
+  line-height: 1;
+  vertical-align: 0.12rem;
+  cursor: help;
 }
 
 .card ul {

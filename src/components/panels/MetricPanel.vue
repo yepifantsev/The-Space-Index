@@ -41,6 +41,7 @@ watch(() => [props.source.data, props.metric], renderChart, { deep: true })
     :title="source.title"
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
+    :title-info="metric.titleInfo"
   >
     <div ref="chartHost"></div>
   </PanelCard>

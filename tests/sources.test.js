@@ -35,10 +35,15 @@ function mockResponse(mode) {
               temperature_2m: [20],
               dew_point_2m: [15],
               wind_speed_10m: [8],
+              wind_speed_250hPa: [30],
+              wind_speed_300hPa: [28],
+              wind_speed_500hPa: [12],
+              wind_direction_250hPa: [240],
+              wind_direction_500hPa: [220],
             },
           }
         }
-        if (host === 'api.pl') return { init: '2026010112', dataseries: [{ timepoint: 1, transparency: 0.3 }] }
+        if (host === 'api.pl') return { init: '2026010112', dataseries: [{ timepoint: 1, transparency: 0.3, seeing: 3 }] }
         if (host === 'ssd-api.jpl.nasa.gov' && path === '/cad.api') return { fields: ['des', 'cd', 'dist', 'v_rel', 'h'], data: [['2026 AA', '2026-Jan-01 12:00', '0.01', '10000', '20']] }
         if (host === 'ssd-api.jpl.nasa.gov' && path === '/sentry.api') return { fields: ['des', 'ts_max', 'ps_max'], data: [] }
         if (host === 'meteorshowercal.com' && path.includes('/api/v1/tonight')) return { shower: { code: 'QUA', name: 'Quadrantids', zhr: 30 }, alsoActive: [], verdict: { headline: 'Active' } }

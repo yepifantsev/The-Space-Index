@@ -20,13 +20,14 @@ const metric = {
     { value: 0.6, label: '0.6' },
     { value: 0.8, label: '0.8' },
     { value: 1, label: '1.0' },
-    { value: 1.2, label: '1.2+' },
+    { value: 1.2, label: '1.2' },
   ],
   legendTitle: 'Transparency',
-  legendLeft: 'Exceptional (< 0.3)',
-  legendRight: 'Very poor (> 1.0)',
+  legendLeft: 'Crystal Clear (< 0.3)',
+  legendRight: 'Murky (> 1.0)',
   gradient: [
     { offset: '0%', color: '#061160' },
+    { offset: '20%', color: '#061160' },
     { offset: '100%', color: '#aaaaaa' },
   ],
 }

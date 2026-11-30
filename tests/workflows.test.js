@@ -12,7 +12,7 @@ async function readWorkflow(name) {
 }
 
 const dispatchFiles = [
-  ['hourly.yml', 'night-forecast dew-point wind', 'Hourly weather'],
+  ['hourly.yml', 'night-forecast dew-point wind upper-air-wind', 'Hourly weather'],
   ['three-hour.yml', 'space-weather transparency', '3-hour weather'],
   ['six-hour.yml', 'launches satellites news', '6-hour launches and satellites'],
   ['twelve-hour.yml', 'moon-timeline celestial-events', '12-hour moon and meteors'],

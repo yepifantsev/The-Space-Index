@@ -57,6 +57,15 @@ const goodFixtures = {
     },
     expectedText: 'Atmosphere Transparency',
   },
+  'astronomical-seeing': {
+    data: {
+      forecast: [{
+        time: '2026-01-01T12:00:00Z',
+        rating: 3,
+      }],
+    },
+    expectedText: 'Astronomical Seeing',
+  },
   'dew-point': {
     data: {
       forecast: [{
@@ -74,6 +83,24 @@ const goodFixtures = {
       }],
     },
     expectedText: 'Wind',
+  },
+  'upper-air-wind': {
+    data: {
+      forecast: [{
+        time: '2026-01-01T12:00:00Z',
+        speed: 30,
+      }],
+    },
+    expectedText: 'Jet Stream Speed',
+  },
+  'vector-wind-shear': {
+    data: {
+      forecast: [{
+        time: '2026-01-01T12:00:00Z',
+        speed: 25,
+      }],
+    },
+    expectedText: 'Vector Wind Shear',
   },
   'night-forecast': {
     data: {
