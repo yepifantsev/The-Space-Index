@@ -35,6 +35,11 @@ function mockResponse(mode) {
               temperature_2m: [20],
               dew_point_2m: [15],
               wind_speed_10m: [8],
+              wind_speed_250hPa: [30],
+              wind_speed_300hPa: [28],
+              wind_speed_500hPa: [12],
+              wind_direction_250hPa: [240],
+              wind_direction_500hPa: [220],
             },
           }
         }

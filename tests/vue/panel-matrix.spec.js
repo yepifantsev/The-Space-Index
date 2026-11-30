@@ -84,6 +84,24 @@ const goodFixtures = {
     },
     expectedText: 'Wind',
   },
+  'upper-air-wind': {
+    data: {
+      forecast: [{
+        time: '2026-01-01T12:00:00Z',
+        speed: 30,
+      }],
+    },
+    expectedText: 'Jet Stream Speed',
+  },
+  'vector-wind-shear': {
+    data: {
+      forecast: [{
+        time: '2026-01-01T12:00:00Z',
+        speed: 25,
+      }],
+    },
+    expectedText: 'Vector Wind Shear',
+  },
   'night-forecast': {
     data: {
       forecastHours: [{

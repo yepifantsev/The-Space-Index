@@ -10,6 +10,7 @@ import wind from './wind.fetcher.js'
 import visiblePlanets from './visible-planets.fetcher.js'
 import celestialEvents from './celestial-events.fetcher.js'
 import neo from './neo.fetcher.js'
+import upperAirWind from './upper-air-wind.fetcher.js'
 
 // Add new data sources here. Each source must export { name, title, attribution, fetch }.
-export default [spaceWeather, launches, nightForecast, transparency, dewPoint, wind, moonTimeline, visiblePlanets, celestialEvents, neo, satellites, news]
+export default [spaceWeather, launches, nightForecast, transparency, dewPoint, wind, upperAirWind, moonTimeline, visiblePlanets, celestialEvents, neo, satellites, news]

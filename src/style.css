@@ -73,6 +73,8 @@ a {
 
 #transparency .card-body,
 #astronomical-seeing .card-body,
+#upper-air-wind .card-body,
+#vector-wind-shear .card-body,
 #dew-point .card-body,
 #wind .card-body {
   overflow: hidden;

@@ -4,6 +4,7 @@ import {
   renderNightSkyWindow,
   cloudColor,
 } from '../../src/components/panels/night-forecast-chart.js'
+import { calcVectorWindShear, metersPerSecondToMph } from '../../src/formatters/upper-air-wind.formatter.js'
 import {
   renderStandaloneMetric,
   renderStandaloneMetricWindow,
@@ -15,6 +16,8 @@ import {
   seeingColorForValue,
   dewSpreadColor,
   windSpeedColor,
+  jetSpeedColor,
+  windShearColor,
 } from '../../src/components/panels/metric-chart.js'
 
 const transparencyMetric = {
@@ -92,6 +95,13 @@ describe('night forecast chart', () => {
 })
 
 describe('metric chart', () => {
+  test('calculates vector wind shear from speed and direction', () => {
+    expect(calcVectorWindShear(10, 0, 10, 0)).toBe(0)
+    expect(calcVectorWindShear(10, 0, 10, 180)).toBeCloseTo(20, 5)
+    expect(calcVectorWindShear(10, null, 10, 180)).toBeNull()
+    expect(metersPerSecondToMph(10)).toBeCloseTo(22.369, 3)
+  })
+
   test('renders a fallback when there are no valid hours', () => {
     const result = renderStandaloneMetric([
       { time: 'not-a-date', rating: 3 },
@@ -188,5 +198,7 @@ describe('metric chart', () => {
     expect(seeingColorForValue(NaN)).toBe('#343b50')
     expect(dewSpreadColor(NaN)).toBe('#343b50')
     expect(windSpeedColor(NaN)).toBe('#343b50')
+    expect(jetSpeedColor(NaN)).toBe('#343b50')
+    expect(windShearColor(NaN)).toBe('#343b50')
   })
 })

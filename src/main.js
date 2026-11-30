@@ -12,6 +12,7 @@ import * as nightForecastSource from './formatters/night-forecast.formatter.js'
 import * as transparencySource from './formatters/transparency.formatter.js'
 import * as dewPointSource from './formatters/dew-point.formatter.js'
 import * as windSource from './formatters/wind.formatter.js'
+import * as upperAirWindSource from './formatters/upper-air-wind.formatter.js'
 import * as launchesSource from './formatters/launches.formatter.js'
 import * as visiblePlanetsSource from './formatters/visible-planets.formatter.js'
 import * as celestialEventsSource from './formatters/celestial-events.formatter.js'
@@ -23,7 +24,24 @@ import * as satellitesSource from './formatters/satellites.formatter.js'
 // so visitors never make requests to third-party APIs.
 const modules = import.meta.glob('../data/*.json', { eager: true, import: 'default' })
 const rawModules = import.meta.glob('../data/raw/*.json', { eager: true, import: 'default' })
-const order = ['night-forecast', 'wind', 'dew-point', 'space-weather', 'transparency', 'astronomical-seeing', 'moon-timeline', 'visible-planets', 'celestial-events', 'neo', 'launches', 'satellites', 'news']
+const order = [
+  'night-forecast', 
+  'transparency', 
+  'astronomical-seeing',
+  'wind', 
+  'upper-air-wind', 
+  'vector-wind-shear', 
+  'dew-point', 
+  'space-weather', 
+
+  'moon-timeline', 
+  'visible-planets', 
+  'celestial-events', 
+  'neo', 
+  'launches', 
+  'satellites', 
+  'news'
+]
 const rank = (name) => (order.includes(name) ? order.indexOf(name) : order.length)
 const sources = Object.values(modules).sort(
   (a, b) => rank(a.name) - rank(b.name) || String(a.name).localeCompare(String(b.name)),
@@ -40,6 +58,7 @@ const sharedSources = {
   'transparency': transparencySource,
   'dew-point': dewPointSource,
   'wind': windSource,
+  'upper-air-wind': upperAirWindSource,
   launches: launchesSource,
   'visible-planets': visiblePlanetsSource,
   'celestial-events': celestialEventsSource,
@@ -73,6 +92,19 @@ if (transparencyIndex >= 0) {
     data: transparencyRaw ? transparencySource.formatSeeingRaw(transparencyRaw) : null,
   }
   sources.splice(transparencyIndex + 1, 0, astronomicalSeeingSource)
+}
+
+const upperAirIndex = sources.findIndex((candidate) => candidate.name === 'upper-air-wind')
+if (upperAirIndex >= 0) {
+  const upperAirSourceData = sources[upperAirIndex]
+  const upperAirRaw = rawModules['../data/raw/upper-air-wind.json']
+  const vectorWindShearSource = {
+    ...upperAirSourceData,
+    name: 'vector-wind-shear',
+    title: upperAirWindSource.vectorShearTitle,
+    data: upperAirRaw ? upperAirWindSource.formatVectorShearRaw(upperAirRaw) : null,
+  }
+  sources.splice(upperAirIndex + 1, 0, vectorWindShearSource)
 }
 
 const app = document.querySelector('#app')

@@ -80,6 +80,24 @@ export function windSpeedColor(mph) {
   return '#d66b63'
 }
 
+export function jetSpeedColor(mph) {
+  if (!Number.isFinite(mph)) return '#343b50'
+  if (mph < 45) return '#061160'
+  if (mph < 56) return '#4369a5'
+  if (mph < 67) return '#78a9c8'
+  if (mph < 78) return '#e6a04a'
+  return '#d66b63'
+}
+
+export function windShearColor(mph) {
+  if (!Number.isFinite(mph)) return '#343b50'
+  if (mph < 22) return '#061160'
+  if (mph < 45) return '#4369a5'
+  if (mph < 67) return '#78a9c8'
+  if (mph < 90) return '#e6a04a'
+  return '#d66b63'
+}
+
 export function renderStandaloneMetricWindow(hours, start, metric) {
   const width = 400
   const height = 280
@@ -131,6 +149,12 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
       const spreadC = Number(hour.spreadC)
       value = Number.isFinite(spreadC) ? spreadC * 9 / 5 : null
       fill = dewSpreadColor(value)
+    } else if (metric.type === 'jet') {
+      value = Number(hour.speed)
+      fill = jetSpeedColor(value)
+    } else if (metric.type === 'shear') {
+      value = Number(hour.speed)
+      fill = windShearColor(value)
     } else {
       value = Number(hour.speed)
       fill = windSpeedColor(value)
