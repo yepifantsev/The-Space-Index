@@ -11,6 +11,7 @@ import {
   formatRaw as formatUpperAirRaw,
   formatVectorShearRaw,
   calcVectorWindShear,
+  metersPerSecondToMph,
 } from '../src/formatters/upper-air-wind.formatter.js'
 
 const fixedNow = () => new Date('2026-01-01T00:00:00Z')
@@ -173,10 +174,10 @@ test('shared raw payloads expose separate datasets for derived panels', () => {
   )
   assert.equal(upperAir.forecast.length, 1)
   assert.equal(upperAir.shearForecast.length, 1)
-  assert.equal(upperAir.forecast[0].speed, 20 * 2.2369362920544)
+  assert.equal(upperAir.forecast[0].speed, metersPerSecondToMph(20))
   assert.equal(
     upperAir.shearForecast[0].speed,
-    calcVectorWindShear(20, 240, 10, 220) * 2.2369362920544,
+    metersPerSecondToMph(calcVectorWindShear(20, 240, 10, 220)),
   )
 
   const vectorOnly = formatVectorShearRaw(
