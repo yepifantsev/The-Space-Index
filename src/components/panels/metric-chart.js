@@ -23,6 +23,45 @@ export function transparencyColorForValue(value) {
   return `rgb(${navy.map((channel, i) => Math.round(channel + (gray[i] - channel) * amount)).join(', ')})`
 }
 
+export function seeingNumeric(rating) {
+  const values = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.75]
+  return values[Math.max(1, Math.min(8, Number(rating))) - 1]
+}
+
+export function seeingTooltip(code) {
+  if (!Number.isFinite(code)) return 'No data'
+  const descriptions = [
+    { range: '< 0.5″', quality: 'Exceptional' },
+    { range: '0.5″ – 0.75″', quality: 'Very good' },
+    { range: '0.75″ – 1.0″', quality: 'Good' },
+    { range: '1.0″ – 1.25″', quality: 'Fair' },
+    { range: '1.25″ – 1.5″', quality: 'Moderate' },
+    { range: '1.5″ – 2.0″', quality: 'Poor' },
+    { range: '2.0″ – 2.5″', quality: 'Poor' },
+    { range: '> 2.5″', quality: 'Poor' },
+  ]
+  const index = Math.max(0, Math.min(7, Math.round(code) - 1))
+  const description = descriptions[Math.max(0, Math.min(7, index))]
+  return `${description.range} (${description.quality})`
+}
+
+export function seeingTooltipForValue(value) {
+  if (!Number.isFinite(value)) return 'No data'
+  const values = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.75]
+  const index = values.reduce((closest, candidate, candidateIndex) =>
+    Math.abs(candidate - value) < Math.abs(values[closest] - value) ? candidateIndex : closest,
+  0)
+  return seeingTooltip(index + 1)
+}
+
+export function seeingColorForValue(value) {
+  if (!Number.isFinite(value)) return '#343b50'
+  const navy = [6, 22, 70]
+  const gray = [170, 170, 170]
+  const amount = Math.max(0, Math.min(1, (value - 0.25) / 2.5))
+  return `rgb(${navy.map((channel, i) => Math.round(channel + (gray[i] - channel) * amount)).join(', ')})`
+}
+
 export function dewSpreadColor(fahrenheit) {
   if (!Number.isFinite(fahrenheit)) return '#343b50'
   if (fahrenheit > 12) return '#061160'
@@ -81,21 +120,20 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
     const hourStart = Date.parse(hour.time)
     let value
     let fill
-    let tooltip
 
     if (metric.type === 'transparency') {
       value = Number(hour.extinction)
       fill = transparencyColorForValue(value)
-      tooltip = `${value.toFixed(1)}`
+    } else if (metric.type === 'seeing') {
+      value = Number(hour.seeing)
+      fill = seeingColorForValue(value)
     } else if (metric.type === 'dew') {
       const spreadC = Number(hour.spreadC)
       value = Number.isFinite(spreadC) ? spreadC * 9 / 5 : null
       fill = dewSpreadColor(value)
-      tooltip = `${value == null ? 'No data' : value.toFixed(1)}${value == null ? '' : ' °F'}`
     } else {
       value = Number(hour.speed)
       fill = windSpeedColor(value)
-      tooltip = `${Number.isFinite(value) ? Math.round(value) : 'No data'}${Number.isFinite(value) ? ' mph' : ''}`
     }
     if (!Number.isFinite(value)) return
 
@@ -111,7 +149,6 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
       fill,
       class: 'night-cell',
     })
-    bar.append(svgElement('title', {}, tooltip))
     chart.append(bar)
   })
 
@@ -124,6 +161,7 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
     let currentValue
     if (currentHour) {
       if (metric.type === 'transparency') currentValue = Number(currentHour.extinction)
+      else if (metric.type === 'seeing') currentValue = Number(currentHour.seeing)
       else if (metric.type === 'dew') {
         const spreadC = Number(currentHour.spreadC)
         currentValue = Number.isFinite(spreadC) ? spreadC * 9 / 5 : null
@@ -224,6 +262,33 @@ export function renderStandaloneMetric(hours = [], metric) {
         }
         if (Number.isFinite(extinction)) {
           chartHours.push({ time: new Date(time).toISOString(), extinction })
+        }
+      }
+    } else if (metric.type === 'seeing') {
+      chartHours = []
+      for (let time = windowStartTime; time < windowEndTime; time += hourMs) {
+        if (time < earliest) continue
+        const exact = validHours.find((hour) => Date.parse(hour.time) === time)
+        if (exact) {
+          chartHours.push({ time: new Date(time).toISOString(), seeing: seeingNumeric(exact.rating) })
+          continue
+        }
+        const before = validHours.filter((hour) => Date.parse(hour.time) < time).at(-1)
+        const after = validHours.find((hour) => Date.parse(hour.time) > time)
+        let seeing
+        if (before && after) {
+          const beforeTime = Date.parse(before.time)
+          const afterTime = Date.parse(after.time)
+          seeing = seeingNumeric(before.rating) +
+            (seeingNumeric(after.rating) - seeingNumeric(before.rating)) *
+            ((time - beforeTime) / (afterTime - beforeTime))
+        } else if (before) {
+          seeing = seeingNumeric(before.rating)
+        } else if (after) {
+          seeing = seeingNumeric(after.rating)
+        }
+        if (Number.isFinite(seeing)) {
+          chartHours.push({ time: new Date(time).toISOString(), seeing })
         }
       }
     }

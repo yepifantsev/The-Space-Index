@@ -38,7 +38,7 @@ function mockResponse(mode) {
             },
           }
         }
-        if (host === 'api.pl') return { init: '2026010112', dataseries: [{ timepoint: 1, transparency: 0.3 }] }
+        if (host === 'api.pl') return { init: '2026010112', dataseries: [{ timepoint: 1, transparency: 0.3, seeing: 3 }] }
         if (host === 'ssd-api.jpl.nasa.gov' && path === '/cad.api') return { fields: ['des', 'cd', 'dist', 'v_rel', 'h'], data: [['2026 AA', '2026-Jan-01 12:00', '0.01', '10000', '20']] }
         if (host === 'ssd-api.jpl.nasa.gov' && path === '/sentry.api') return { fields: ['des', 'ts_max', 'ps_max'], data: [] }
         if (host === 'meteorshowercal.com' && path.includes('/api/v1/tonight')) return { shower: { code: 'QUA', name: 'Quadrantids', zhr: 30 }, alsoActive: [], verdict: { headline: 'Active' } }

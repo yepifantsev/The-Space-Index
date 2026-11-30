@@ -9,6 +9,10 @@ import {
   renderStandaloneMetricWindow,
   transparencyNumeric,
   transparencyColorForValue,
+  seeingNumeric,
+  seeingTooltip,
+  seeingTooltipForValue,
+  seeingColorForValue,
   dewSpreadColor,
   windSpeedColor,
 } from '../../src/components/panels/metric-chart.js'
@@ -123,10 +127,65 @@ describe('metric chart', () => {
     expect(wrapper.querySelectorAll('rect.night-cell').length).toBeGreaterThan(0)
   })
 
+  test('interpolates seeing codes into hourly cells', () => {
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    const hours = [
+      { time: '2026-01-01T00:00:00Z', rating: 1 },
+      { time: '2026-01-01T02:00:00Z', rating: 5 },
+    ]
+    const seeingMetric = {
+      type: 'seeing',
+      title: 'Astronomical Seeing',
+      yLabel: 'Seeing',
+      min: 1,
+      max: 8,
+      ticks: [{ value: 1, label: '<0.5"' }, { value: 8, label: '>2.5"' }],
+      legendTitle: 'Seeing',
+      legendLeft: 'Exceptional',
+      legendRight: 'Poor',
+      gradient: [{ offset: '0%', color: '#061160' }],
+    }
+
+    const wrapper = renderStandaloneMetric(hours, seeingMetric)
+    expect(wrapper.querySelectorAll('rect.night-cell').length).toBeGreaterThan(0)
+  })
+
+  test('seeing current-hour outline matches the chart bar height', () => {
+    vi.setSystemTime(new Date('2026-01-01T00:30:00Z'))
+    const start = Date.parse('2026-01-01T00:00:00Z')
+    const seeingMetric = {
+      type: 'seeing',
+      title: 'Astronomical Seeing',
+      yLabel: 'Seeing',
+      min: 0.25,
+      max: 2.75,
+      ticks: [{ value: 0.25, label: '<0.5″' }, { value: 2.75, label: '>2.5″' }],
+      legendTitle: 'Seeing',
+      legendLeft: 'Exceptional',
+      legendRight: 'Poor',
+      gradient: [{ offset: '0%', color: '#061160' }],
+    }
+    const chart = renderStandaloneMetricWindow([
+      { time: '2026-01-01T00:00:00Z', seeing: 0.5 },
+    ], start, seeingMetric)
+    const bar = chart.querySelector('rect.night-cell')
+    const currentHour = chart.querySelector('rect.night-current-hour')
+
+    expect(currentHour).not.toBeNull()
+    expect(currentHour.getAttribute('y')).toBe(bar.getAttribute('y'))
+    expect(currentHour.getAttribute('height')).toBe(bar.getAttribute('height'))
+  })
+
   test('metric helpers handle numeric boundaries and missing values', () => {
     expect(transparencyNumeric(1)).toBe(0.2)
     expect(transparencyNumeric(8)).toBe(1.1)
     expect(transparencyColorForValue(NaN)).toBe('#343b50')
+    expect(seeingNumeric(1)).toBe(0.25)
+    expect(seeingNumeric(8)).toBe(2.75)
+    expect(seeingTooltip(1)).toBe('< 0.5″ (Exceptional)')
+    expect(seeingTooltip(8)).toBe('> 2.5″ (Poor)')
+    expect(seeingTooltipForValue(1.25)).toBe('1.25″ – 1.5″ (Moderate)')
+    expect(seeingColorForValue(NaN)).toBe('#343b50')
     expect(dewSpreadColor(NaN)).toBe('#343b50')
     expect(windSpeedColor(NaN)).toBe('#343b50')
   })

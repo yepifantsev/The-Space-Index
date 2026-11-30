@@ -10,6 +10,7 @@ describe('PanelCard', () => {
         id: 'test-source',
         title: 'Test Source',
         updatedAt: '2026-01-01T12:00:00Z',
+        titleInfo: 'About this metric',
         attribution: [
           { label: 'Example', url: 'https://example.com/source' },
           { label: 'Unsafe', url: 'javascript:alert(1)' },
@@ -21,7 +22,7 @@ describe('PanelCard', () => {
     })
 
     expect(wrapper.attributes('id')).toBe('test-source')
-    expect(wrapper.get('h2').text()).toBe('Test Source')
+    expect(wrapper.get('h2').text()).toContain('Test Source')
     expect(wrapper.get('.test-content').text()).toBe('Panel content')
     expect(wrapper.findAll('a')).toHaveLength(1)
     expect(wrapper.get('a').attributes('href')).toBe('https://example.com/source')
@@ -29,6 +30,7 @@ describe('PanelCard', () => {
     expect(wrapper.get('a').attributes('rel')).toBe('noopener noreferrer')
     expect(wrapper.get('[title="Last updated"]').text()).toBe('🕒')
     expect(wrapper.get('[title="Data source(s)"]').text()).toBe('🌐')
+    expect(wrapper.get('[title="About this metric"]').text()).toBe('ⓘ')
   })
 
   test('renders a missing updated timestamp as unavailable', () => {

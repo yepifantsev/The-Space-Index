@@ -20,6 +20,10 @@ const props = defineProps({
     type: [Object, Array],
     default: null,
   },
+  titleInfo: {
+    type: String,
+    default: null,
+  },
 })
 
 const attributionLinks = computed(() => {
@@ -40,7 +44,16 @@ const attributionLinks = computed(() => {
 
 <template>
   <section :id="id" class="card">
-    <h2>{{ title }}</h2>
+    <h2>
+      {{ title }}
+      <span
+        v-if="titleInfo"
+        class="panel-title-info"
+        :title="titleInfo"
+        :aria-label="titleInfo"
+        role="img"
+      >&#9432;</span>
+    </h2>
 
     <div class="card-body">
       <slot />

@@ -57,6 +57,15 @@ const goodFixtures = {
     },
     expectedText: 'Atmosphere Transparency',
   },
+  'astronomical-seeing': {
+    data: {
+      forecast: [{
+        time: '2026-01-01T12:00:00Z',
+        rating: 3,
+      }],
+    },
+    expectedText: 'Astronomical Seeing',
+  },
   'dew-point': {
     data: {
       forecast: [{

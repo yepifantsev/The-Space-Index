@@ -1,6 +1,7 @@
 import VisiblePlanetsPanel from './VisiblePlanetsPanel.vue'
 import SpaceWeatherPanel from './SpaceWeatherPanel.vue'
 import TransparencyPanel from './TransparencyPanel.vue'
+import AstronomicalSeeingPanel from './AstronomicalSeeingPanel.vue'
 import DewPointPanel from './DewPointPanel.vue'
 import NeoPanel from './NeoPanel.vue'
 import WindPanel from './WindPanel.vue'
@@ -16,6 +17,7 @@ export const vuePanels = {
   'visible-planets': VisiblePlanetsPanel,
   'space-weather': SpaceWeatherPanel,
   transparency: TransparencyPanel,
+  'astronomical-seeing': AstronomicalSeeingPanel,
   'dew-point': DewPointPanel,
   neo: NeoPanel,
   wind: WindPanel,

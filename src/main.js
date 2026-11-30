@@ -23,7 +23,7 @@ import * as satellitesSource from './formatters/satellites.formatter.js'
 // so visitors never make requests to third-party APIs.
 const modules = import.meta.glob('../data/*.json', { eager: true, import: 'default' })
 const rawModules = import.meta.glob('../data/raw/*.json', { eager: true, import: 'default' })
-const order = ['night-forecast', 'wind', 'dew-point', 'space-weather', 'transparency', 'moon-timeline', 'visible-planets', 'celestial-events', 'neo', 'launches', 'satellites', 'news']
+const order = ['night-forecast', 'wind', 'dew-point', 'space-weather', 'transparency', 'astronomical-seeing', 'moon-timeline', 'visible-planets', 'celestial-events', 'neo', 'launches', 'satellites', 'news']
 const rank = (name) => (order.includes(name) ? order.indexOf(name) : order.length)
 const sources = Object.values(modules).sort(
   (a, b) => rank(a.name) - rank(b.name) || String(a.name).localeCompare(String(b.name)),
@@ -60,6 +60,19 @@ for (const [name, shared] of Object.entries(sharedSources)) {
   if (raw && shared.formatRaw) {
     source.data = shared.formatRaw(raw)
   }
+}
+
+const transparencyIndex = sources.findIndex((candidate) => candidate.name === 'transparency')
+if (transparencyIndex >= 0) {
+  const transparencySourceData = sources[transparencyIndex]
+  const transparencyRaw = rawModules['../data/raw/transparency.json']
+  const astronomicalSeeingSource = {
+    ...transparencySourceData,
+    name: 'astronomical-seeing',
+    title: transparencySource.seeingTitle,
+    data: transparencyRaw ? transparencySource.formatSeeingRaw(transparencyRaw) : null,
+  }
+  sources.splice(transparencyIndex + 1, 0, astronomicalSeeingSource)
 }
 
 const app = document.querySelector('#app')
