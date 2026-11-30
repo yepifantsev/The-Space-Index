@@ -19,7 +19,8 @@ export function transparencyColorForValue(value) {
   if (!Number.isFinite(value)) return '#343b50'
   const navy = [6, 22, 70]
   const gray = [170, 170, 170]
-  const amount = Math.max(0, Math.min(1, value))
+  const normalized = Math.max(0, Math.min(1, (value - 0.2) / 1))
+  const amount = normalized ** 1.3
   return `rgb(${navy.map((channel, i) => Math.round(channel + (gray[i] - channel) * amount)).join(', ')})`
 }
 
@@ -58,7 +59,8 @@ export function seeingColorForValue(value) {
   if (!Number.isFinite(value)) return '#343b50'
   const navy = [6, 22, 70]
   const gray = [170, 170, 170]
-  const amount = Math.max(0, Math.min(1, (value - 0.25) / 2.5))
+  const normalized = Math.max(0, Math.min(1, (value - 0.25) / 2.5))
+  const amount = normalized ** 1.5
   return `rgb(${navy.map((channel, i) => Math.round(channel + (gray[i] - channel) * amount)).join(', ')})`
 }
 
