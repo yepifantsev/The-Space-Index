@@ -85,11 +85,16 @@ const transparencyIndex = sources.findIndex((candidate) => candidate.name === 't
 if (transparencyIndex >= 0) {
   const transparencySourceData = sources[transparencyIndex]
   const transparencyRaw = rawModules['../data/raw/transparency.json']
+  const derivedSeeingData = transparencySourceData.data?.seeingForecast
+    ? { location: transparencySourceData.data.location ?? null, forecast: transparencySourceData.data.seeingForecast }
+    : transparencyRaw
+      ? transparencySource.formatSeeingRaw(transparencyRaw)
+      : null
   const astronomicalSeeingSource = {
     ...transparencySourceData,
     name: 'astronomical-seeing',
     title: transparencySource.seeingTitle,
-    data: transparencyRaw ? transparencySource.formatSeeingRaw(transparencyRaw) : null,
+    data: derivedSeeingData,
   }
   sources.splice(transparencyIndex + 1, 0, astronomicalSeeingSource)
 }
