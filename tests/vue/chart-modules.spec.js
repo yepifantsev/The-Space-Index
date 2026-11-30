@@ -126,6 +126,26 @@ describe('metric chart', () => {
     expect(next.disabled).toBe(false)
   })
 
+  test('metric chart navigation restores the initial now window after a round trip', () => {
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    const hours = Array.from({ length: 120 }, (_, index) => ({
+      time: new Date(Date.UTC(2026, 0, 1, index)).toISOString(),
+      rating: 3,
+    }))
+    const wrapper = renderStandaloneMetric(hours, transparencyMetric)
+    const initialRange = wrapper.querySelector('.night-chart-range').textContent
+    const previous = wrapper.querySelector('[aria-label="Previous 24 hours"]')
+    const next = wrapper.querySelector('[aria-label="Next 24 hours"]')
+
+    next.click()
+    next.click()
+    previous.click()
+    previous.click()
+
+    expect(wrapper.querySelector('.night-chart-range').textContent).toBe(initialRange)
+    expect(previous.disabled).toBe(true)
+  })
+
   test('interpolates transparency ratings into hourly cells', () => {
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const hours = [

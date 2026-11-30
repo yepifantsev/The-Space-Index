@@ -248,7 +248,9 @@ export function renderStandaloneMetric(hours = [], metric) {
   const latestHour = Math.floor(latest / hourMs) * hourMs
   const firstWindow = earliestHour
   const lastWindow = Math.max(firstWindow, latestHour - windowMs + hourMs)
-  let windowStartTime = Math.max(firstWindow, Math.min(currentHour, lastWindow))
+  const initialWindowStartTime = Math.max(firstWindow, Math.min(currentHour, lastWindow))
+  const maxWindowOffset = Math.max(0, lastWindow - initialWindowStartTime)
+  let windowOffset = 0
   const previous = h('button', { class: 'night-chart-nav', type: 'button', title: 'Previous 24 hours', 'aria-label': 'Previous 24 hours' }, '‹')
   const next = h('button', { class: 'night-chart-nav', type: 'button', title: 'Next 24 hours', 'aria-label': 'Next 24 hours' }, '›')
   const range = h('span', { class: 'night-chart-range', 'aria-live': 'polite' })
@@ -256,6 +258,7 @@ export function renderStandaloneMetric(hours = [], metric) {
   const controls = h('div', { class: 'night-chart-controls' }, previous, range, next)
 
   function updateWindow() {
+    const windowStartTime = initialWindowStartTime + windowOffset
     const windowEndTime = windowStartTime + windowMs
     const windowHours = validHours.filter((hour) => {
       const time = Date.parse(hour.time)
@@ -318,21 +321,21 @@ export function renderStandaloneMetric(hours = [], metric) {
         }
       }
     }
-    previous.disabled = windowStartTime <= firstWindow
-    next.disabled = windowStartTime >= lastWindow
+    previous.disabled = windowOffset <= 0
+    next.disabled = windowOffset >= maxWindowOffset
     range.textContent = `${formatEasternNavigation(windowStartTime)} - ${formatEasternNavigation(windowEndTime)}`
     chartHost.replaceChildren(renderStandaloneMetricWindow(chartHours, windowStartTime, metric))
   }
 
   previous.addEventListener('click', () => {
-    if (windowStartTime > firstWindow) {
-      windowStartTime = Math.max(windowStartTime - windowMs, firstWindow)
+    if (windowOffset > 0) {
+      windowOffset = Math.max(0, windowOffset - windowMs)
       updateWindow()
     }
   })
   next.addEventListener('click', () => {
-    if (windowStartTime < lastWindow) {
-      windowStartTime = Math.min(windowStartTime + windowMs, lastWindow)
+    if (windowOffset < maxWindowOffset) {
+      windowOffset = Math.min(maxWindowOffset, windowOffset + windowMs)
       updateWindow()
     }
   })
