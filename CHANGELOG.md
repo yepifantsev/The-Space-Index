@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.2.3...v1.3.0) (2026-11-30)
+
+### Features
+
+* Added new Panel for Astronomical Seeing, updated shared panel and card components, will be reusing same data caches and share formatter between two panels; also updated shared Panel to accept option tooltip describing the metric ([70e6287](https://github.com/yepifantsev/The-Space-Index/commit/70e62871af98921378cb784feaca3ccd3a871954))
+* two more new panels Jet Stream Speed and Vector Wind Shear, drawing data from the same source and calculating different metrics; also moved some panels around and updated unit and labeling of new and older charts to be more consistent. ([fc47277](https://github.com/yepifantsev/The-Space-Index/commit/fc47277ca24ce07bd4c3d85512596abeb098c04f))
+
+### Code Refactoring
+
+* removed legacy sections.js, which is now fully split and logic owned by individual panels ([c63ce0a](https://github.com/yepifantsev/The-Space-Index/commit/c63ce0a569ae92c98d95b82684198871a0824782))
+
+### Styles
+
+* normalized several charts styling ([6a4aff4](https://github.com/yepifantsev/The-Space-Index/commit/6a4aff497211cb8bfe49b91ba8d1460897fb8566))
+
 ## [1.2.3](https://github.com/yepifantsev/The-Space-Index/compare/v1.2.2...v1.2.3) (2026-11-29)
 
 ### Bug Fixes
