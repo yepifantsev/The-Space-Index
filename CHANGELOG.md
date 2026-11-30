@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.1](https://github.com/yepifantsev/The-Space-Index/compare/v1.4.0...v1.4.1) (2026-11-30)
+
+### Bug Fixes
+
+* prod issue with no data for Seeing panel, addressed by separating seeing data from transparency data retrieved from shared endpoint ([1900b50](https://github.com/yepifantsev/The-Space-Index/commit/1900b50f472a7c3e0be8db609f1c1048a242f12f))
+
+### Code Refactoring
+
+* updated test to reuse shared speed conversion function ([c2be2fe](https://github.com/yepifantsev/The-Space-Index/commit/c2be2febd89049aa453a5c9888aad103eb56ebdf))
+
+### Tests
+
+* added shared payload regression test ([f666a9b](https://github.com/yepifantsev/The-Space-Index/commit/f666a9b6cf3e1a3e125a607befdd9d2457133edf))
+
 ## [1.4.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.3.0...v1.4.0) (2026-11-30)
 
 ### Features
