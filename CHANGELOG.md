@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.3.0...v1.4.0) (2026-11-30)
+
+### Features
+
+* added info tooltips to all remaining palens containing weather charts ([70adc0a](https://github.com/yepifantsev/The-Space-Index/commit/70adc0ad5664d7537307fbda722aae0c22a6e676))
+
+### Bug Fixes
+
+* corrected issue for charts with interpolated data navigating right and left did not return to the initial current hour/time ([09f46aa](https://github.com/yepifantsev/The-Space-Index/commit/09f46aa3637ad8ff4640c6d5f5e9af8bb6e59270))
+
 ## [1.3.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.2.3...v1.3.0) (2026-11-30)
 
 ### Features
