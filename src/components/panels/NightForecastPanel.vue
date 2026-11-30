@@ -11,6 +11,7 @@ const props = defineProps({
 })
 
 const chartHost = ref(null)
+const titleInfo = 'Cloud cover by altitude shows where moisture is blocking the sky—low and mid-level clouds hide celestial targets completely, while thin high-level clouds create haze and halos that dim faint objects.'
 
 function renderChart() {
   if (!chartHost.value) return
@@ -41,6 +42,7 @@ watch(() => props.source.data, renderChart, { deep: true })
     :title="source.title"
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
+    :title-info="titleInfo"
   >
     <div ref="chartHost"></div>
   </PanelCard>

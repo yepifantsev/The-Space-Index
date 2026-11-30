@@ -188,6 +188,14 @@ const goodFixtures = {
 }
 
 describe('source panel matrix', () => {
+  test('chart panels expose title information tooltips', () => {
+    for (const name of ['night-forecast', 'transparency', 'dew-point', 'wind']) {
+      const fixture = goodFixtures[name]
+      const wrapper = mountPanel(name, fixture.data)
+      expect(wrapper.find('.panel-title-info').attributes('title')).toBeTruthy()
+    }
+  })
+
   for (const name of Object.keys(vuePanels)) {
     test(`${name}: missing data renders a safe fallback`, () => {
       const wrapper = mountPanel(name, null)

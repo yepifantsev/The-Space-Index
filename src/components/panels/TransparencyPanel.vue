@@ -25,6 +25,7 @@ const metric = {
   legendTitle: 'Transparency',
   legendLeft: 'Crystal Clear (< 0.3)',
   legendRight: 'Murky (> 1.0)',
+  titleInfo: "Atmospheric extinction (mag/airmass) measures how much the Earth's atmosphere dims starlight—meaning higher values wash out faint galaxies and nebulae, especially when looking lower toward the horizon.",
   gradient: [
     { offset: '0%', color: '#061160' },
     { offset: '20%', color: '#061160' },
