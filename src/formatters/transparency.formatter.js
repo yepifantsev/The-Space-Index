@@ -22,7 +22,8 @@ function formatSevenTimerForecast(raw, ratingField, now) {
 
 export function formatRaw(raw, now = new Date()) {
   const forecast = formatSevenTimerForecast(raw, 'transparency', now)
-  return { location: raw?.location ?? null, forecast }
+  const seeingForecast = formatSevenTimerForecast(raw, 'seeing', now)
+  return { location: raw?.location ?? null, forecast, seeingForecast }
 }
 
 export function formatSeeingRaw(raw, now = new Date()) {

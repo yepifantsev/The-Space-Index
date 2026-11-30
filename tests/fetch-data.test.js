@@ -6,6 +6,13 @@ import path from 'node:path'
 import { runSources } from '../scripts/fetch-data.js'
 import sources from '../scripts/fetchers/index.js'
 import { cleanGeneratedData } from '../scripts/clean-data.js'
+import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.js'
+import {
+  formatRaw as formatUpperAirRaw,
+  formatVectorShearRaw,
+  calcVectorWindShear,
+  metersPerSecondToMph,
+} from '../src/formatters/upper-air-wind.formatter.js'
 
 const fixedNow = () => new Date('2026-01-01T00:00:00Z')
 
@@ -133,6 +140,51 @@ test('cleanGeneratedData removes renamed stale payloads and raw payloads', async
   await assert.rejects(readFile(path.join(outDir, 'old-source.json')))
   await assert.rejects(readFile(path.join(outDir, 'raw', 'old-source.json')))
   assert.equal((await readJson(path.join(outDir, 'current.json'))).constructor, Object)
+})
+
+test('shared raw payloads expose separate datasets for derived panels', () => {
+  const transparencyRaw = {
+    init: '2026010100',
+    dataseries: [
+      { timepoint: 3, transparency: 4, seeing: 6 },
+    ],
+  }
+  const transparency = formatTransparencyRaw(
+    transparencyRaw,
+    new Date('2026-01-01T00:00:00Z'),
+  )
+  assert.equal(transparency.forecast.length, 1)
+  assert.equal(transparency.seeingForecast.length, 1)
+  assert.equal(transparency.forecast[0].rating, 4)
+  assert.equal(transparency.seeingForecast[0].rating, 6)
+
+  const upperAirRaw = {
+    hourly: {
+      time: ['2026-01-01T12:00'],
+      wind_speed_250hPa: [20],
+      wind_speed_300hPa: [18],
+      wind_speed_500hPa: [10],
+      wind_direction_250hPa: [240],
+      wind_direction_500hPa: [220],
+    },
+  }
+  const upperAir = formatUpperAirRaw(
+    upperAirRaw,
+    new Date('2026-01-01T00:00:00Z'),
+  )
+  assert.equal(upperAir.forecast.length, 1)
+  assert.equal(upperAir.shearForecast.length, 1)
+  assert.equal(upperAir.forecast[0].speed, metersPerSecondToMph(20))
+  assert.equal(
+    upperAir.shearForecast[0].speed,
+    metersPerSecondToMph(calcVectorWindShear(20, 240, 10, 220)),
+  )
+
+  const vectorOnly = formatVectorShearRaw(
+    upperAirRaw,
+    new Date('2026-01-01T00:00:00Z'),
+  )
+  assert.deepEqual(vectorOnly.forecast, upperAir.shearForecast)
 })
 
 test('browser formatter modules contain no external fetch calls', async () => {
