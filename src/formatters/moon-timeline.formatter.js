@@ -66,6 +66,73 @@ export function calculateMoonAltAz(lat, lon, now = new Date()) {
   }
 }
 
+export function calculateParallacticAngle(lat, lon, now = new Date()) {
+  const observer = new Astronomy.Observer(lat, lon, 0)
+  const moonEquatorial = Astronomy.Equator(Astronomy.Body.Moon, now, observer, true, true)
+  
+  // Get hour angle of Moon
+  const moonHourAngleResult = Astronomy.HourAngle(Astronomy.Body.Moon, now, observer)
+  const H = moonHourAngleResult * Astronomy.HOUR2RAD
+  
+  // Convert latitude to radians
+  const phi = lat * Astronomy.DEG2RAD
+  
+  // Convert declination to radians
+  const delta = moonEquatorial.dec * Astronomy.DEG2RAD
+  
+  // q = atan2(sin(H), tan(φ)cos(δ_moon) - sin(δ_moon)cos(H))
+  const numerator = Math.sin(H)
+  const denominator = Math.tan(phi) * Math.cos(delta) - Math.sin(delta) * Math.cos(H)
+  const q = Math.atan2(numerator, denominator)
+  
+  return q * Astronomy.RAD2DEG
+}
+
+export function calculateBrightLimbAngle(lat, lon, now = new Date()) {
+  const observer = new Astronomy.Observer(lat, lon, 0)
+  
+  // Get equatorial coordinates of Moon and Sun
+  const moonEquatorial = Astronomy.Equator(Astronomy.Body.Moon, now, observer, true, true)
+  const sunEquatorial = Astronomy.Equator(Astronomy.Body.Sun, now, observer, true, true)
+  
+  // Convert coordinates to radians
+  const alpha_moon = moonEquatorial.ra * Astronomy.HOUR2RAD
+  const delta_moon = moonEquatorial.dec * Astronomy.DEG2RAD
+  
+  const alpha_sun = sunEquatorial.ra * Astronomy.HOUR2RAD
+  const delta_sun = sunEquatorial.dec * Astronomy.DEG2RAD
+  
+  // χ = atan2(cos(δ_sun)sin(α_sun - α_moon), sin(δ_sun)cos(δ_moon) - cos(δ_sun)sin(δ_moon)cos(α_sun - α_moon))
+  const alpha_diff = alpha_sun - alpha_moon
+  const numerator = Math.cos(delta_sun) * Math.sin(alpha_diff)
+  const denominator = Math.sin(delta_sun) * Math.cos(delta_moon) - 
+                      Math.cos(delta_sun) * Math.sin(delta_moon) * Math.cos(alpha_diff)
+  const chi = Math.atan2(numerator, denominator)
+  
+  let angle = chi * Astronomy.RAD2DEG
+  while (angle < 0) angle += 360
+  
+  return angle
+}
+
+export function calculateMoonLimbTilt(lat, lon, now = new Date()) {
+  const chi = calculateBrightLimbAngle(lat, lon, now)
+  const q = calculateParallacticAngle(lat, lon, now)
+  
+  // θ = χ - q (tilt relative to the horizon)
+  let theta = chi - q
+  
+  // Normalize to -180 to 180 range
+  while (theta > 180) theta -= 360
+  while (theta < -180) theta += 360
+  
+  return {
+    brightLimbPositionAngle: Number(chi.toFixed(1)),
+    parallacticAngle: Number(q.toFixed(1)),
+    tiltRelativeToHorizon: Number(theta.toFixed(1)),
+  }
+}
+
 export function calculatePrimaryLunarPhases(now = new Date()) {
   const phaseNames = ['New Moon', 'First Quarter', 'Full Moon', 'Last Quarter']
   const phases = []
@@ -167,6 +234,7 @@ export function calculateLiveMoon(lat, lon, now = new Date()) {
   const illumination = Astronomy.Illumination(Astronomy.Body.Moon, now)
   const phase = moonPhase(now)
   const zenithSkySqm = calculateLiveZenithSkyGlow(illumination.mag, horizontal.altitude)
+  const limbTilt = calculateMoonLimbTilt(lat, lon, now)
 
   return {
     ...phase,
@@ -176,6 +244,9 @@ export function calculateLiveMoon(lat, lon, now = new Date()) {
     azimuth: horizontal.azimuth,
     apparentMag: illumination.mag,
     zenithSkySqm,
+    brightLimbPositionAngle: limbTilt.brightLimbPositionAngle,
+    parallacticAngle: limbTilt.parallacticAngle,
+    tiltRelativeToHorizon: limbTilt.tiltRelativeToHorizon,
   }
 }
 
