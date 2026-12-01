@@ -187,6 +187,44 @@ test('shared raw payloads expose separate datasets for derived panels', () => {
   assert.deepEqual(vectorOnly.forecast, upperAir.shearForecast)
 })
 
+test('generated upper-air payload retains vector shear for derived panel', async () => {
+  const outDir = await tempDir()
+  await runSources(
+    [{
+      name: 'upper-air-wind',
+      title: 'Jet Stream Speed',
+      fetchRaw: async () => ({
+        location: { lat: 30.3322, lon: -81.6556 },
+        hourly: {
+          time: ['2026-01-01T12:00'],
+          wind_speed_250hPa: [20],
+          wind_speed_300hPa: [18],
+          wind_speed_500hPa: [10],
+          wind_direction_250hPa: [240],
+          wind_direction_500hPa: [220],
+        },
+      }),
+      formatRaw: formatUpperAirRaw,
+      fetch: async () => null,
+    }],
+    { outDir, now: fixedNow },
+  )
+
+  const generated = await readJson(path.join(outDir, 'upper-air-wind.json'))
+  assert.equal(generated.data.forecast.length, 1)
+  assert.equal(generated.data.shearForecast.length, 1)
+  assert.equal(
+    generated.data.shearForecast[0].speed,
+    metersPerSecondToMph(calcVectorWindShear(20, 240, 10, 220)),
+  )
+
+  const derivedVectorPanel = formatVectorShearRaw(
+    await readJson(path.join(outDir, 'raw', 'upper-air-wind.json')),
+    fixedNow(),
+  )
+  assert.deepEqual(derivedVectorPanel.forecast, generated.data.shearForecast)
+})
+
 test('browser formatter modules contain no external fetch calls', async () => {
   const formatterDir = new URL('../src/formatters/', import.meta.url)
   const files = (await readdir(formatterDir)).filter((file) => file.endsWith('.js'))
