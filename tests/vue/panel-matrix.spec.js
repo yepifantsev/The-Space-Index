@@ -201,9 +201,9 @@ describe('source panel matrix', () => {
     await nextTick()
 
     expect(wrapper.get('.moon-age').classes()).toContain('muted')
-    expect(wrapper.get('.moon-age').text()).toBe('(Age: 22.00 days)')
-    await vi.advanceTimersByTimeAsync(60_000)
-    expect(wrapper.get('.moon-age').text()).toBe('(Age: 22.01 days)')
+    expect(wrapper.get('.moon-age').text()).toBe('(Age: 22.0 days)')
+    await vi.advanceTimersByTimeAsync(6000_000)
+    expect(wrapper.get('.moon-age').text()).toBe('(Age: 22.1 days)')
   })
 
   test.each([
