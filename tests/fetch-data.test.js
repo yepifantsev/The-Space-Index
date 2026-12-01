@@ -6,6 +6,7 @@ import path from 'node:path'
 import { runSources } from '../scripts/fetch-data.js'
 import sources from '../scripts/fetchers/index.js'
 import { cleanGeneratedData } from '../scripts/clean-data.js'
+import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.js'
 import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.js'
 import {
   formatRaw as formatUpperAirRaw,
@@ -113,6 +114,39 @@ test('writes a placeholder when a source fails with no previous data', async () 
   assert.equal(json.data, null)
   assert.equal(json.updatedAt, null)
   assert.equal(json.error, 'boom')
+})
+
+test('upper-air fetcher limits its forecast window to 72 hours', async () => {
+  const originalFetch = globalThis.fetch
+  let requestedUrl = ''
+  globalThis.fetch = async (url) => {
+    requestedUrl = String(url)
+    return {
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: async () => ({
+        hourly: {
+          time: [],
+          wind_speed_250hPa: [],
+          wind_speed_300hPa: [],
+          wind_speed_500hPa: [],
+          wind_direction_250hPa: [],
+          wind_direction_500hPa: [],
+        },
+      }),
+    }
+  }
+
+  try {
+    await upperAirWind.fetchRaw()
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+
+  const parsed = new URL(requestedUrl)
+  assert.equal(parsed.searchParams.get('past_hours'), '24')
+  assert.equal(parsed.searchParams.get('forecast_hours'), '72')
 })
 
 test('fetcher modules use the .fetcher naming convention', async () => {
