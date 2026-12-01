@@ -43,9 +43,15 @@ const moon = computed(() => ({
 }))
 
 const moonGlyphStyle = computed(() => {
-  const tilt = moon.value.tiltRelativeToHorizon ?? 0
+  const { glyph, tiltRelativeToHorizon: tilt } = moon.value
+  const waxing = ['🌒', '🌓', '🌔'].includes(glyph)
+  const waning = ['🌖', '🌗', '🌘'].includes(glyph)
+  // The angle is measured eastward from zenith; emoji start illuminated on the right or left.
+  const rotation = Number.isFinite(tilt) && (waxing || waning)
+    ? (waning ? 90 : -90) - tilt
+    : 0
   return {
-    transform: `rotate(${tilt}deg)`,
+    transform: `rotate(${rotation}deg)`,
     transformOrigin: 'center',
     display: 'inline-block',
   }
