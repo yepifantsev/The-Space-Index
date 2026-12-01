@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { vuePanels } from '../../src/components/panels/index.js'
 
 const wrappers = []
@@ -7,6 +8,7 @@ const wrappers = []
 afterEach(() => {
   for (const wrapper of wrappers) wrapper.unmount()
   wrappers.length = 0
+  vi.useRealTimers()
 })
 
 function mountPanel(name, data) {
@@ -188,6 +190,63 @@ const goodFixtures = {
 }
 
 describe('source panel matrix', () => {
+  test('moon age is muted and updates with the minute refresh', async () => {
+    vi.useFakeTimers()
+    const newMoon = Date.parse('2026-11-09T07:02:42.392Z')
+    vi.setSystemTime(new Date(newMoon + 22.0048 * 86400000))
+    const wrapper = mountPanel('moon-timeline', {
+      location: { lat: 30.3322, lon: -81.6556 },
+      moon: {},
+    })
+    await nextTick()
+
+    expect(wrapper.get('.moon-age').classes()).toContain('muted')
+    expect(wrapper.get('.moon-age').text()).toBe('(Age: 22.0 days)')
+    await vi.advanceTimersByTimeAsync(6000_000)
+    expect(wrapper.get('.moon-age').text()).toBe('(Age: 22.1 days)')
+  })
+
+  test.each([
+    ['2026-12-01T12:24:55Z', 30.3322, -81.6556, '🌗', 0],
+    ['2026-11-18T00:00:00Z', 30.3322, -81.6556, '🌓', 23.7],
+    ['2026-11-27T12:00:00Z', 30.3322, -81.6556, '🌖', 67.2],
+    ['2026-12-01T12:24:55Z', -33.8688, 151.2093, '🌗', 212.8],
+  ])('moon glyph points toward the Sun at %s (%s, %s)', async (date, lat, lon, glyph, rotation) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(date))
+    const wrapper = mountPanel('moon-timeline', {
+      location: { lat, lon },
+      moon: {},
+    })
+    await nextTick()
+
+    expect(wrapper.get('.moon-glyph').text()).toBe(glyph)
+    const transform = wrapper.get('.moon-glyph').element.style.transform
+    expect(transform).toMatch(/^rotate\(-?[\d.]+deg\)$/)
+    expect(Number.parseFloat(transform.slice(7))).toBeCloseTo(rotation, 5)
+  })
+
+  test('moon glyph remains unrotated when its tilt is unavailable', () => {
+    const wrapper = mountPanel('moon-timeline', { moon: { glyph: '🌗' } })
+    expect(wrapper.get('.moon-glyph').element.style.transform).toBe('rotate(0deg)')
+  })
+
+  test('moon glyph rotation updates when the live phase changes', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-01T12:24:55Z'))
+    const wrapper = mountPanel('moon-timeline', {
+      location: { lat: 30.3322, lon: -81.6556 },
+      moon: {},
+    })
+    await nextTick()
+    expect(wrapper.get('.moon-glyph').element.style.transform).toBe('rotate(0deg)')
+
+    vi.setSystemTime(new Date('2026-11-18T00:00:00Z'))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(wrapper.get('.moon-glyph').text()).toBe('🌓')
+    expect(wrapper.get('.moon-glyph').element.style.transform).not.toBe('rotate(0deg)')
+  })
+
   test('chart panels expose title information tooltips', () => {
     for (const name of ['night-forecast', 'transparency', 'dew-point', 'wind']) {
       const fixture = goodFixtures[name]

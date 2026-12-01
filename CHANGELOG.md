@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.5.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.4.2...v1.5.0) (2026-12-01)
+
+### Features
+
+* add Moon limb angle calculations (bright limb position, parallactic angle, horizon tilt) ([9c32fb9](https://github.com/yepifantsev/The-Space-Index/commit/9c32fb951462677808c9a33a4f02f9529e735743)), references [cosinekitty/astronomy#322](https://github.com/cosinekitty/astronomy/issues/322)
+* added new experimental page to render raw md to make them accessible form the page and look user friendly ([862f97a](https://github.com/yepifantsev/The-Space-Index/commit/862f97aaff99433fa94f8317af501e3d9f9530ce))
+
+### Bug Fixes
+
+* roration was incorrectly applied to current glyphs, corrected ([7878093](https://github.com/yepifantsev/The-Space-Index/commit/78780930a0d6464029f2ebda5c41423225a8293d))
+
+### Styles
+
+* updated Moon panel style and layout, linked info page for tilt ([3f0307a](https://github.com/yepifantsev/The-Space-Index/commit/3f0307a2768fd82ae13f07f2043d9767674ac92e))
+
+### Tests
+
+* udpated test after age decimal change ([4c88405](https://github.com/yepifantsev/The-Space-Index/commit/4c8840503dac2741692bb07d8923abc6755f127f))
+
+### Build System
+
+* adding two lightweight dependencies to render MDs ([80f2c85](https://github.com/yepifantsev/The-Space-Index/commit/80f2c85658dd4cb655d859e755bdffc34f9c42e7))
+* addressing npm audit finding re: glob ([75b8756](https://github.com/yepifantsev/The-Space-Index/commit/75b87564096f5bbef25c51ddb0046fbd13616808))
+
 ## [1.4.2](https://github.com/yepifantsev/The-Space-Index/compare/v1.4.1...v1.4.2) (2026-12-01)
 
 ### Bug Fixes

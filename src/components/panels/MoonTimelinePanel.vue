@@ -41,6 +41,21 @@ const moon = computed(() => ({
   ...(props.source.data?.moon ?? {}),
   ...(liveMoon.value ?? {}),
 }))
+
+const moonGlyphStyle = computed(() => {
+  const { glyph, tiltRelativeToHorizon: tilt } = moon.value
+  const waxing = ['🌒', '🌓', '🌔'].includes(glyph)
+  const waning = ['🌖', '🌗', '🌘'].includes(glyph)
+  // The angle is measured eastward from zenith; emoji start illuminated on the right or left.
+  const rotation = Number.isFinite(tilt) && (waxing || waning)
+    ? (waning ? 90 : -90) - tilt
+    : 0
+  return {
+    transform: `rotate(${rotation}deg)`,
+    transformOrigin: 'center',
+    display: 'inline-block',
+  }
+})
 </script>
 
 <template>
@@ -53,48 +68,70 @@ const moon = computed(() => ({
     <div v-if="source.data == null" class="muted">Data not available yet.</div>
     <div v-else>
       <div class="moon-summary mt-1">
-        <span class="moon-glyph" role="img" :aria-label="moon.name">
+        <span class="moon-glyph" role="img" :aria-label="moon.name" :style="moonGlyphStyle">
           {{ moon.glyph ?? '◐' }}
         </span>
         <div>
           <strong class="moon-name">{{ moon.name ?? 'Moon phase' }}</strong>
+          <span v-if="Number.isFinite(moon.ageDays)" class="muted moon-age"> (Age: {{ moon.ageDays.toFixed(1) }} days)</span>
           <div class="muted moon-illumination">{{ moon.illumination ?? '—' }}% illuminated</div>
         </div>
       </div>
 
       <div :class="`moon-info mt-1${moon.aboveHorizon === false ? ' muted' : ''}`">
-        Altitude:
-        <strong class="moon-altitude">
-          {{ Number.isFinite(moon.altitude) ? `${moon.altitude.toFixed(1)}° (${altitudeStatus(moon.altitude)})` : '—' }}
-        </strong>
+        <div >
+          Altitude (<i>h</i>):
+          <strong class="moon-altitude">
+            {{ Number.isFinite(moon.altitude) ? `${moon.altitude.toFixed(1)}° (${altitudeStatus(moon.altitude)})` : '—' }}
+          </strong>
+        </div>
+        <div>
+          Azimuth (<i>A</i>):
+          <strong class="moon-azimuth">
+            {{ Number.isFinite(moon.azimuth) ? `${moon.azimuth.toFixed(1)}° (${azimuthToCompass(moon.azimuth)})` : '—' }}
+          </strong>
+        </div>
+        <div>
+          Magnitude (<i>m</i>):
+          <strong class="moon-apparent-magnitude">
+            {{ Number.isFinite(moon.apparentMag) ? moon.apparentMag.toFixed(1) : '—' }}
+          </strong>
+        </div>
+        <div>
+          Sky glow:
+          <strong class="moon-sky-glow">
+            {{ Number.isFinite(moon.zenithSkySqm) ? `${moon.zenithSkySqm.toFixed(1)} mag/arcsec²` : '—' }}
+          </strong>
+        </div>
+        <div>
+          Bright limb position (𝜒):
+          <strong>
+            {{ Number.isFinite(moon.brightLimbPositionAngle) ? `${moon.brightLimbPositionAngle.toFixed(1)}°` : '—' }}
+          </strong>
+        </div>
+        <div>
+          Parallactic angle (𝑞):
+          <strong>
+            {{ Number.isFinite(moon.parallacticAngle) ? `${moon.parallacticAngle.toFixed(1)}°` : '—' }}
+          </strong>
+        </div>
+        <div>
+          <a href="./moon-tilt.html">Limb tilt (𝑉)</a>:
+          <strong>
+            {{ Number.isFinite(moon.tiltRelativeToHorizon) ? `${moon.tiltRelativeToHorizon.toFixed(1)}°` : '—' }}
+          </strong>
+        </div>
       </div>
-      <div :class="`moon-info${moon.aboveHorizon === false ? ' muted' : ''}`">
-        Azimuth:
-        <strong class="moon-azimuth">
-          {{ Number.isFinite(moon.azimuth) ? `${moon.azimuth.toFixed(1)}° (${azimuthToCompass(moon.azimuth)})` : '—' }}
-        </strong>
-      </div>
-      <div :class="`moon-info mt-1${moon.aboveHorizon === false ? ' muted' : ''}`">
-        Magnitude:
-        <strong class="moon-apparent-magnitude">
-          {{ Number.isFinite(moon.apparentMag) ? moon.apparentMag.toFixed(2) : '—' }}
-        </strong>
-      </div>
-      <div :class="`moon-info${moon.aboveHorizon === false ? ' muted' : ''}`">
-        Sky glow:
-        <strong class="moon-sky-glow">
-          {{ Number.isFinite(moon.zenithSkySqm) ? `${moon.zenithSkySqm.toFixed(2)} mag/arcsec²` : '—' }}
-        </strong>
-      </div>
-      <div class="moon-info mt-1">Moonrise: <strong>{{ formatTime(source.data.moonrise) }}</strong></div>
-      <div class="moon-info">Moonset: <strong>{{ formatTime(source.data.moonset) }}</strong></div>
-      <div class="moon-info mt-1">
+      
+      <div class="moon-info mt-1">Moonrise: <strong>{{ formatEasternNavigation(source.data.moonrise) }}</strong></div>
+      <div class="moon-info">Moonset: <strong>{{ formatEasternNavigation(source.data.moonset) }}</strong></div>
+      <!--div class="moon-info">
         Last phase:
         <strong>
           {{ moon.previousPhase?.name ?? '—' }} ·
           {{ moon.previousPhase?.time ? formatEasternNavigation(moon.previousPhase.time) : '—' }}
         </strong>
-      </div>
+      </div-->
       <div class="moon-info">
         Next phase:
         <strong>
@@ -102,6 +139,7 @@ const moon = computed(() => ({
           {{ moon.nextPhase?.time ? formatEasternNavigation(moon.nextPhase.time) : '—' }}
         </strong>
       </div>
+      
     </div>
   </PanelCard>
 </template>

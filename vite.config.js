@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 
 const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
@@ -10,6 +11,14 @@ const normalizeTimeZone = (value) =>
 
 export default defineConfig({
   plugins: [vue()],
+  build: {
+    rolldownOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        moonTilt: fileURLToPath(new URL('./moon-tilt.html', import.meta.url)),
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     include: ['tests/vue/**/*.spec.js', 'src/**/*.spec.js'],
