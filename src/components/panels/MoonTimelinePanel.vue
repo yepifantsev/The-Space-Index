@@ -41,6 +41,15 @@ const moon = computed(() => ({
   ...(props.source.data?.moon ?? {}),
   ...(liveMoon.value ?? {}),
 }))
+
+const moonGlyphStyle = computed(() => {
+  const tilt = moon.value.tiltRelativeToHorizon ?? 0
+  return {
+    transform: `rotate(${tilt}deg)`,
+    transformOrigin: 'center',
+    display: 'inline-block',
+  }
+})
 </script>
 
 <template>
@@ -53,7 +62,7 @@ const moon = computed(() => ({
     <div v-if="source.data == null" class="muted">Data not available yet.</div>
     <div v-else>
       <div class="moon-summary mt-1">
-        <span class="moon-glyph" role="img" :aria-label="moon.name">
+        <span class="moon-glyph" role="img" :aria-label="moon.name" :style="moonGlyphStyle">
           {{ moon.glyph ?? '◐' }}
         </span>
         <div>
@@ -100,6 +109,24 @@ const moon = computed(() => ({
         <strong>
           {{ moon.nextPhase?.name ?? '—' }} ·
           {{ moon.nextPhase?.time ? formatEasternNavigation(moon.nextPhase.time) : '—' }}
+        </strong>
+      </div>
+      <div class="moon-info mt-1">
+        Bright limb position:
+        <strong>
+          {{ Number.isFinite(moon.brightLimbPositionAngle) ? `${moon.brightLimbPositionAngle.toFixed(1)}°` : '—' }}
+        </strong>
+      </div>
+      <div class="moon-info">
+        Parallactic angle:
+        <strong>
+          {{ Number.isFinite(moon.parallacticAngle) ? `${moon.parallacticAngle.toFixed(1)}°` : '—' }}
+        </strong>
+      </div>
+      <div class="moon-info">
+        Limb tilt:
+        <strong>
+          {{ Number.isFinite(moon.tiltRelativeToHorizon) ? `${moon.tiltRelativeToHorizon.toFixed(1)}°` : '—' }}
         </strong>
       </div>
     </div>
