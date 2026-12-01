@@ -3,7 +3,7 @@ import * as Astronomy from 'astronomy-engine'
 const SYNODIC_MONTH_DAYS = 29.53058867
 const KNOWN_NEW_MOON_MS = Date.parse('2000-01-06T18:14:00Z')
 
-export const title = 'Moon'
+export const title = 'Moon Live'
 export const attribution = [
   { label: 'Astronomy', url: 'https://github.com/cosinekitty/astronomy' },
   { label: 'Open-Meteo', url: 'https://open-meteo.com/' },
@@ -26,6 +26,17 @@ function normalizeUtcIso(value) {
   if (typeof value !== 'string' || !value) return null
   const normalized = value.trim().replace(' ', 'T')
   return /(Z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`
+}
+
+function calculateMoonAge(now) {
+  // Include a new Moon at the search boundary without counting a future event.
+  const searchFrom = new Date(now.getTime() + 1000)
+  let newMoon = Astronomy.SearchMoonPhase(0, searchFrom, -40)
+  if (newMoon && newMoon.date > now) {
+    newMoon = Astronomy.SearchMoonPhase(0, now, -40)
+  }
+  if (!newMoon) throw new Error('Unable to find the previous new Moon')
+  return (now.getTime() - newMoon.date.getTime()) / 86400000
 }
 
 export function moonPhase(now = new Date()) {
@@ -215,6 +226,7 @@ export function formatMoonTimeline(raw, now = new Date()) {
     moonset: findNext(daily.moonset),
     moon: {
       ...phase,
+      ageDays: calculateMoonAge(now),
       altitude: localAltAz.altitude,
       aboveHorizon: localAltAz.altitude != null ? localAltAz.altitude >= 0 : null,
       azimuth: localAltAz.azimuth,
@@ -238,6 +250,7 @@ export function calculateLiveMoon(lat, lon, now = new Date()) {
 
   return {
     ...phase,
+    ageDays: calculateMoonAge(now),
     illumination: Math.round(illumination.phase_fraction * 100),
     altitude: horizontal.altitude,
     aboveHorizon: horizontal.altitude >= 0,

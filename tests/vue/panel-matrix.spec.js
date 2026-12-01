@@ -190,6 +190,22 @@ const goodFixtures = {
 }
 
 describe('source panel matrix', () => {
+  test('moon age is muted and updates with the minute refresh', async () => {
+    vi.useFakeTimers()
+    const newMoon = Date.parse('2026-11-09T07:02:42.392Z')
+    vi.setSystemTime(new Date(newMoon + 22.0048 * 86400000))
+    const wrapper = mountPanel('moon-timeline', {
+      location: { lat: 30.3322, lon: -81.6556 },
+      moon: {},
+    })
+    await nextTick()
+
+    expect(wrapper.get('.moon-age').classes()).toContain('muted')
+    expect(wrapper.get('.moon-age').text()).toBe('(Age: 22.00 days)')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(wrapper.get('.moon-age').text()).toBe('(Age: 22.01 days)')
+  })
+
   test.each([
     ['2026-12-01T12:24:55Z', 30.3322, -81.6556, '🌗', 0],
     ['2026-11-18T00:00:00Z', 30.3322, -81.6556, '🌓', 23.7],

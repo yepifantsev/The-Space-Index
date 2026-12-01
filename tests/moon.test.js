@@ -8,6 +8,7 @@ import {
   calculateParallacticAngle,
   calculateBrightLimbAngle,
   calculateMoonLimbTilt,
+  formatMoonTimeline,
 } from '../src/formatters/moon-timeline.formatter.js'
 
 test('calculateLiveMoon returns current phase and horizontal coordinates', () => {
@@ -26,6 +27,21 @@ test('calculateLiveMoon returns current phase and horizontal coordinates', () =>
   assert.ok(moon.azimuth >= 0 && moon.azimuth < 360)
   assert.equal(typeof moon.apparentMag, 'number')
   assert.equal(typeof moon.zenithSkySqm, 'number')
+})
+
+test('lunar age measures elapsed days since the previous new Moon', () => {
+  const moon = calculateLiveMoon(30.3322, -81.6556, new Date('2026-12-01T18:39:48Z'))
+  assert.ok(Math.abs(moon.ageDays - 22.4841) < 0.0001)
+  const formatted = formatMoonTimeline({}, new Date('2026-12-01T18:39:48Z'))
+  assert.ok(Math.abs(formatted.moon.ageDays - 22.4841) < 0.0001)
+})
+
+test('lunar age resets at the new Moon', () => {
+  const ageAt = (time) => calculateLiveMoon(30.3322, -81.6556, new Date(time)).ageDays
+  assert.ok(ageAt('2026-11-09T07:01:42Z') > 29)
+  assert.ok(ageAt('2026-11-09T07:02:42.000Z') > 29)
+  assert.ok(ageAt('2026-11-09T07:02:42.392Z') < 0.0001)
+  assert.ok(ageAt('2026-11-09T07:03:42Z') < 0.001)
 })
 
 test('calculateLiveMoon includes limb tilt angles', () => {
