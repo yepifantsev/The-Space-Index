@@ -103,11 +103,16 @@ const upperAirIndex = sources.findIndex((candidate) => candidate.name === 'upper
 if (upperAirIndex >= 0) {
   const upperAirSourceData = sources[upperAirIndex]
   const upperAirRaw = rawModules['../data/raw/upper-air-wind.json']
+  const derivedShearData = upperAirSourceData.data?.shearForecast
+    ? { location: upperAirSourceData.data.location ?? null, forecast: upperAirSourceData.data.shearForecast }
+    : upperAirRaw
+      ? upperAirWindSource.formatVectorShearRaw(upperAirRaw)
+      : null
   const vectorWindShearSource = {
     ...upperAirSourceData,
     name: 'vector-wind-shear',
     title: upperAirWindSource.vectorShearTitle,
-    data: upperAirRaw ? upperAirWindSource.formatVectorShearRaw(upperAirRaw) : null,
+    data: derivedShearData,
   }
   sources.splice(upperAirIndex + 1, 0, vectorWindShearSource)
 }

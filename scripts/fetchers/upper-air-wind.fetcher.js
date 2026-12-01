@@ -13,7 +13,7 @@ export default {
       'https://api.open-meteo.com/v1/forecast' +
       `?latitude=${lat}&longitude=${lon}` +
       '&hourly=wind_speed_250hPa,wind_speed_300hPa,wind_speed_500hPa,wind_direction_250hPa,wind_direction_500hPa' +
-      '&wind_speed_unit=ms&timezone=UTC&past_hours=24&forecast_hours=168',
+      '&wind_speed_unit=ms&timezone=UTC&past_hours=24&forecast_hours=72',
     )
     return { location: { lat, lon }, hourly: raw.hourly ?? {} }
   },

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.4.2](https://github.com/yepifantsev/The-Space-Index/compare/v1.4.1...v1.4.2) (2026-12-01)
+
+### Bug Fixes
+
+* trim 2 new panels to 72 hours forecast window to match other panels + test to lock forecast window ([f34f980](https://github.com/yepifantsev/The-Space-Index/commit/f34f98024fdf95652bc3d96556b51e2edd1473e2))
+* Vector Wind Shear reading from shared source had similar issue as Seeing earlier - fixed ([68d7663](https://github.com/yepifantsev/The-Space-Index/commit/68d7663ee21651139dca34ad424b988eba8cb2a6))
+
+### Tests
+
+* test for shear part of the shared data ([22b7da1](https://github.com/yepifantsev/The-Space-Index/commit/22b7da1ed909c21272d0f2c2d17736ad9da3d76c))
+
 ## [1.4.1](https://github.com/yepifantsev/The-Space-Index/compare/v1.4.0...v1.4.1) (2026-11-30)
 
 ### Bug Fixes

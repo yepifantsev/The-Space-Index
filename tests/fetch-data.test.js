@@ -6,6 +6,7 @@ import path from 'node:path'
 import { runSources } from '../scripts/fetch-data.js'
 import sources from '../scripts/fetchers/index.js'
 import { cleanGeneratedData } from '../scripts/clean-data.js'
+import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.js'
 import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.js'
 import {
   formatRaw as formatUpperAirRaw,
@@ -115,6 +116,39 @@ test('writes a placeholder when a source fails with no previous data', async () 
   assert.equal(json.error, 'boom')
 })
 
+test('upper-air fetcher limits its forecast window to 72 hours', async () => {
+  const originalFetch = globalThis.fetch
+  let requestedUrl = ''
+  globalThis.fetch = async (url) => {
+    requestedUrl = String(url)
+    return {
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: async () => ({
+        hourly: {
+          time: [],
+          wind_speed_250hPa: [],
+          wind_speed_300hPa: [],
+          wind_speed_500hPa: [],
+          wind_direction_250hPa: [],
+          wind_direction_500hPa: [],
+        },
+      }),
+    }
+  }
+
+  try {
+    await upperAirWind.fetchRaw()
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+
+  const parsed = new URL(requestedUrl)
+  assert.equal(parsed.searchParams.get('past_hours'), '24')
+  assert.equal(parsed.searchParams.get('forecast_hours'), '72')
+})
+
 test('fetcher modules use the .fetcher naming convention', async () => {
   const fetcherDir = new URL('../scripts/fetchers/', import.meta.url)
   const files = (await readdir(fetcherDir)).filter((file) => file.endsWith('.js'))
@@ -185,6 +219,44 @@ test('shared raw payloads expose separate datasets for derived panels', () => {
     new Date('2026-01-01T00:00:00Z'),
   )
   assert.deepEqual(vectorOnly.forecast, upperAir.shearForecast)
+})
+
+test('generated upper-air payload retains vector shear for derived panel', async () => {
+  const outDir = await tempDir()
+  await runSources(
+    [{
+      name: 'upper-air-wind',
+      title: 'Jet Stream Speed',
+      fetchRaw: async () => ({
+        location: { lat: 30.3322, lon: -81.6556 },
+        hourly: {
+          time: ['2026-01-01T12:00'],
+          wind_speed_250hPa: [20],
+          wind_speed_300hPa: [18],
+          wind_speed_500hPa: [10],
+          wind_direction_250hPa: [240],
+          wind_direction_500hPa: [220],
+        },
+      }),
+      formatRaw: formatUpperAirRaw,
+      fetch: async () => null,
+    }],
+    { outDir, now: fixedNow },
+  )
+
+  const generated = await readJson(path.join(outDir, 'upper-air-wind.json'))
+  assert.equal(generated.data.forecast.length, 1)
+  assert.equal(generated.data.shearForecast.length, 1)
+  assert.equal(
+    generated.data.shearForecast[0].speed,
+    metersPerSecondToMph(calcVectorWindShear(20, 240, 10, 220)),
+  )
+
+  const derivedVectorPanel = formatVectorShearRaw(
+    await readJson(path.join(outDir, 'raw', 'upper-air-wind.json')),
+    fixedNow(),
+  )
+  assert.deepEqual(derivedVectorPanel.forecast, generated.data.shearForecast)
 })
 
 test('browser formatter modules contain no external fetch calls', async () => {
