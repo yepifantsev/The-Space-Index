@@ -1,4 +1,5 @@
 import './style.css'
+import 'github-markdown-css'
 import { createApp } from 'vue'
 import { h } from './h.js'
 import { getVuePanel } from './components/panels/index.js'
