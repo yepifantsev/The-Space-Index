@@ -31,6 +31,9 @@ scripts/fetchers/*.fetcher.js  --(npm run fetch)-->  data/*.json  --(npm run bui
   Register new fetchers in `scripts/fetchers/index.js`.
 - `src/formatters/` – browser-safe metadata, normalization, formatting, and calculations shared with Node.
  A shared module can supply `title`, `attribution`, and `formatRaw`.
+ Metric panels reuse formatter titles rather than repeating them. Where wording
+ differs, `chartTitle` preserves the shorter chart title; metric configuration can
+ supply `tooltipLabel`, otherwise single-value tooltips use the chart title.
 - `scripts/fetch-data.js` – runs every source and writes `data/raw/<name>.json` plus `data/<name>.json`.
   If a source fails, its previous file is kept (or a placeholder is written), so a
   build never breaks because one API is down.

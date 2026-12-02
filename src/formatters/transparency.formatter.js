@@ -5,6 +5,7 @@ export const attribution = [
   { label: 'Open-Meteo / CAMS', url: 'https://open-meteo.com/en/docs/air-quality-api' },
 ]
 export const seeingTitle = 'Astronomical Seeing'
+export const seeingTooltipLabel = 'Seeing'
 
 export function transparencyTooltipRows(hour) {
   const reading = (value, unit = '', decimals = 2) =>

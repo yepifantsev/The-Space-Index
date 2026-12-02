@@ -1,5 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
+import { title } from '../../formatters/transparency.formatter.js'
 
 defineProps({
   source: {
@@ -10,7 +11,7 @@ defineProps({
 
 const metric = {
   type: 'transparency',
-  title: 'Atmospheric Transparency',
+  title,
   yLabel: 'Extinction (mag / air mass)',
   min: 0.2,
   max: 1.2,

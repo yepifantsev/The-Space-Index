@@ -353,10 +353,10 @@ describe('source panel matrix', () => {
 
   test.each([
     ['astronomical-seeing', 'Seeing', '0.75″'],
-    ['dew-point', 'Dew Point Spread', '9.00 °F'],
-    ['wind', 'Wind Speed', '8.00 mph'],
-    ['upper-air-wind', 'Jet Stream Speed', '30.00 mph'],
-    ['vector-wind-shear', 'Vector Wind Shear', '25.00 mph'],
+    ['dew-point', 'Dew Point Spread', '9 °F'],
+    ['wind', 'Wind Speed', '8 mph'],
+    ['upper-air-wind', 'Jet Stream Speed', '30 mph'],
+    ['vector-wind-shear', 'Vector Wind Shear', '25 mph'],
   ])('%s shows the plotted value in a shared formatted tooltip', async (name, label, value) => {
     const wrapper = mountPanel(name, goodFixtures[name].data)
     const bar = wrapper.get('rect.night-cell')

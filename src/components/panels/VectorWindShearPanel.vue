@@ -1,5 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
+import { vectorShearTitle } from '../../formatters/upper-air-wind.formatter.js'
 
 defineProps({
   source: {
@@ -10,7 +11,7 @@ defineProps({
 
 const metric = {
   type: 'shear',
-  title: 'Vector Wind Shear',
+  title: vectorShearTitle,
   yLabel: 'Wind Shear (mph)',
   max: 101,
   ticks: [

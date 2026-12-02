@@ -1,5 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
+import { title } from '../../formatters/upper-air-wind.formatter.js'
 
 defineProps({
   source: {
@@ -10,7 +11,7 @@ defineProps({
 
 const metric = {
   type: 'jet',
-  title: 'Jet Stream Speed',
+  title,
   yLabel: 'Wind Speed (mph)',
   min: 25,
   max: 125,

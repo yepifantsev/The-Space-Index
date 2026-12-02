@@ -170,15 +170,15 @@ export function renderStandaloneMetricWindow(hours, start, metric, tooltip = {})
       fill,
       class: 'night-cell',
     })
+    const label = metric.tooltipLabel ?? metric.title
     let rows
     if (metric.type === 'transparency') rows = transparencyTooltipRows(hour)
-    else if (metric.type === 'seeing') rows = [{ label: 'Seeing', value: formatChartValue(hour.seeing, '″') }]
+    else if (metric.type === 'seeing') rows = [{ label, value: formatChartValue(hour.seeing, '″') }]
     else if (metric.type === 'dew') {
       const spreadF = Number.isFinite(hour.spreadC) ? hour.spreadC * 9 / 5 : null
-      rows = [{ label: 'Dew Point Spread', value: formatChartValue(spreadF, ' °F') }]
+      rows = [{ label, value: formatChartValue(spreadF, ' °F', 0) }]
     } else {
-      const label = metric.type === 'jet' ? 'Jet Stream Speed' : metric.type === 'shear' ? 'Vector Wind Shear' : 'Wind Speed'
-      rows = [{ label, value: formatChartValue(hour.speed, ' mph') }]
+      rows = [{ label, value: formatChartValue(hour.speed, ' mph', 0) }]
     }
     bindChartTooltip(bar, tooltip, rows, hour.time)
     chart.append(bar)

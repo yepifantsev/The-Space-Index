@@ -115,6 +115,26 @@ describe('metric chart', () => {
     expect(result.textContent).toBe('No hourly forecast available.')
   })
 
+  test.each([
+    ['jet', 'Upper wind', { speed: 30 }, 'Upper wind: 30 mph'],
+    ['shear', undefined, { speed: 25 }, 'Custom chart: 25 mph'],
+    ['dew', 'Spread', { spreadC: 5 }, 'Spread: 9 °F'],
+    ['seeing', 'Star blur', { seeing: 1.25 }, 'Star blur: 1.25″'],
+  ])('%s uses configured tooltip wording rather than a hardcoded metric label', (type, tooltipLabel, reading, expected) => {
+    const time = '2026-01-01T12:00:00Z'
+    const chart = renderStandaloneMetricWindow([{ time, ...reading }], Date.parse(time), {
+      ...transparencyMetric,
+      type,
+      title: 'Custom chart',
+      tooltipLabel,
+      min: 0,
+      max: 100,
+    })
+
+    expect(chart.getAttribute('aria-label')).toBe('Custom chart forecast.')
+    expect(chart.querySelector('rect.night-cell').getAttribute('aria-label')).toBe(expected)
+  })
+
   test('navigation disables previous at the first window', () => {
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const hours = Array.from({ length: 48 }, (_, index) => ({

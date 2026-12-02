@@ -1,4 +1,6 @@
-export const title = 'Wind Forecast'
+export const chartTitle = 'Wind'
+export const title = `${chartTitle} Forecast`
+export const tooltipLabel = 'Wind Speed'
 export const attribution = { label: 'Open-Meteo', url: 'https://open-meteo.com/' }
 
 function toUtcIso(value) {
