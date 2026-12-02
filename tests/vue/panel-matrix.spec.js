@@ -54,10 +54,10 @@ const goodFixtures = {
     data: {
       forecast: [{
         time: '2026-01-01T12:00:00Z',
-        rating: 3,
+        extinction: 0.45,
       }],
     },
-    expectedText: 'Atmosphere Transparency',
+    expectedText: 'Atmospheric Transparency',
   },
   'astronomical-seeing': {
     data: {

@@ -11,7 +11,7 @@ cross-origin requests** — they only download static files.
 | Space weather      | [NOAA SWPC](https://www.swpc.noaa.gov/) planetary K-index     | `data/space-weather.json`  |
 | Rocket launches    | [The Space Devs – Launch Library 2](https://thespacedevs.com/) | `data/launches.json`       |
 | Night sky forecast | [Open-Meteo](https://open-meteo.com/) cloud cover             | `data/night-forecast.json` |
-| Atmosphere transparency | [7Timer!](https://www.7timer.info/) transparency | `data/transparency.json` |
+| Atmospheric Transparency | [7Timer!](https://www.7timer.info/) transparency · [Open-Meteo / CAMS](https://open-meteo.com/en/docs/air-quality-api) aerosols | `data/transparency.json` |
 | Dew point spread | [Open-Meteo](https://open-meteo.com/) temperature and dew point | `data/dew-point.json` |
 | Wind | [Open-Meteo](https://open-meteo.com/) wind speed | `data/wind.json` |
 | Moon timeline | [Open-Meteo](https://open-meteo.com/) rise/set times · [Astronomy Engine](https://github.com/cosinekitty/astronomy) altitude, phase, illumination, and lunar sky calculations | `data/moon-timeline.json` |
@@ -38,6 +38,18 @@ scripts/fetchers/*.fetcher.js  --(npm run fetch)-->  data/*.json  --(npm run bui
   `import.meta.glob`, and each panel is rendered by a Vue component in
   `src/components/panels/`.
 - `data/*.json` is generated and git-ignored.
+
+### Atmospheric Transparency
+
+The 7Timer! transparency codes 1–8 map to base extinction values
+`[0.25, 0.35, 0.45, 0.55, 0.65, 0.775, 0.925, 1.1]` in mag / air mass.
+Base extinction is interpolated hourly and matched to Open-Meteo timestamps in UTC,
+using the same configured location for both sources. Adjusted extinction is
+`baseExtinction + Math.max(0, (aerosol_optical_depth - 0.12) * 1.086)`.
+Missing AOD leaves the base estimate unchanged; dust and PM2.5 are contextual only.
+Each chart column's hover tooltip shows adjusted extinction and AOD to two decimal
+places, and dust and Smoke/PM2.5 rounded to whole μg/m³. Missing readings are marked “No data”.
+Astronomical Seeing continues to use only 7Timer! seeing data.
 
 ## Local development (Docker)
 
@@ -88,7 +100,7 @@ cadence through cron-job.org:
 | Workflow | cron-job.org schedule (UTC) | Sources |
 | --- | --- | --- |
 | `hourly.yml` | `17 * * * *` - every hour | Night forecast, dew point spread, wind |
-| `three-hour.yml` | `18 */3 * * *` - every 3 hours | Space weather, atmosphere transparency |
+| `three-hour.yml` | `18 */3 * * *` - every 3 hours | Space weather, Atmospheric Transparency |
 | `six-hour.yml` | `19 */6 * * *` - every 6 hours | Launches, satellites, news |
 | `twelve-hour.yml` | `20 */12 * * *` - every 12 hours | Moon timeline, meteor showers/comets |
 | `daily.yml` | `21 17 * * *` - every day | Visible planets, NEO close approaches |

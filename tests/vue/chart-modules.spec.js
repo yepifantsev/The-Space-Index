@@ -5,10 +5,10 @@ import {
   cloudColor,
 } from '../../src/components/panels/night-forecast-chart.js'
 import { calcVectorWindShear, metersPerSecondToMph } from '../../src/formatters/upper-air-wind.formatter.js'
+import { formatRaw as formatTransparencyRaw } from '../../src/formatters/transparency.formatter.js'
 import {
   renderStandaloneMetric,
   renderStandaloneMetricWindow,
-  transparencyNumeric,
   transparencyColorForValue,
   seeingNumeric,
   seeingTooltip,
@@ -22,7 +22,7 @@ import {
 
 const transparencyMetric = {
   type: 'transparency',
-  title: 'Atmosphere Transparency',
+  title: 'Atmospheric Transparency',
   yLabel: 'Extinction',
   min: 0.2,
   max: 1.2,
@@ -115,7 +115,7 @@ describe('metric chart', () => {
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const hours = Array.from({ length: 48 }, (_, index) => ({
       time: new Date(Date.UTC(2026, 0, 1, index)).toISOString(),
-      rating: 3,
+      extinction: 0.45,
     }))
 
     const wrapper = renderStandaloneMetric(hours, transparencyMetric)
@@ -130,7 +130,7 @@ describe('metric chart', () => {
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const hours = Array.from({ length: 120 }, (_, index) => ({
       time: new Date(Date.UTC(2026, 0, 1, index)).toISOString(),
-      rating: 3,
+      extinction: 0.45,
     }))
     const wrapper = renderStandaloneMetric(hours, transparencyMetric)
     const initialRange = wrapper.querySelector('.night-chart-range').textContent
@@ -146,15 +146,70 @@ describe('metric chart', () => {
     expect(previous.disabled).toBe(true)
   })
 
-  test('interpolates transparency ratings into hourly cells', () => {
+  test('rounds tooltip readings to their display precision while preserving bar values', () => {
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
-    const hours = [
-      { time: '2026-01-01T00:00:00Z', rating: 1 },
-      { time: '2026-01-01T02:00:00Z', rating: 5 },
-    ]
+    const { forecast } = formatTransparencyRaw({
+      init: '2026010100',
+      dataseries: [
+        { timepoint: 0, transparency: 1 },
+        { timepoint: 3, transparency: 4 },
+      ],
+      airQuality: {
+        hourly: {
+          time: ['2026-01-01T01:00'],
+          aerosol_optical_depth: [0.206],
+          dust: [12.4],
+          pm2_5: [6.7],
+        },
+      },
+    }, new Date())
 
-    const wrapper = renderStandaloneMetric(hours, transparencyMetric)
-    expect(wrapper.querySelectorAll('rect.night-cell').length).toBeGreaterThan(0)
+    const wrapper = renderStandaloneMetric(forecast, transparencyMetric)
+    const bars = wrapper.querySelectorAll('rect.night-cell')
+    expect(bars).toHaveLength(4)
+    expect(bars[1].querySelector('title').textContent.split('\n')).toEqual([
+      'Transparency: 0.44 mag / air mass',
+      'AOD: 0.21',
+      'Dust: 12 μg/m³',
+      'Smoke/PM2.5: 7 μg/m³',
+    ])
+    expect(bars[0].querySelector('title').textContent.split('\n')).toEqual([
+      'Transparency: 0.25 mag / air mass',
+      'AOD: No data',
+      'Dust: No data',
+      'Smoke/PM2.5: No data',
+    ])
+    const chart = renderStandaloneMetricWindow([
+      { ...forecast[1], extinction: forecast[1].baseExtinction },
+    ], Date.parse(forecast[0].time), transparencyMetric)
+    expect(Number(bars[1].getAttribute('height'))).toBeGreaterThan(
+      Number(chart.querySelector('rect.night-cell').getAttribute('height')),
+    )
+    expect(Number(bars[1].getAttribute('height'))).toBeCloseTo(
+      (forecast[1].extinction - transparencyMetric.min) / (transparencyMetric.max - transparencyMetric.min) * 190,
+      10,
+    )
+  })
+
+  test('tooltip readings preserve zero values and handle missing or non-finite values', () => {
+    const start = Date.parse('2026-01-01T00:00:00Z')
+    const chart = renderStandaloneMetricWindow([
+      { time: '2026-01-01T00:00:00Z', extinction: 0.5, aerosolOpticalDepth: 0, dust: 0, pm25: 0 },
+      { time: '2026-01-01T01:00:00Z', extinction: null, aerosolOpticalDepth: null, dust: NaN, pm25: Infinity },
+    ], start, transparencyMetric)
+    const tooltips = [...chart.querySelectorAll('rect.night-cell title')]
+    expect(tooltips[0].textContent.split('\n')).toEqual([
+      'Transparency: 0.50 mag / air mass',
+      'AOD: 0.00',
+      'Dust: 0 μg/m³',
+      'Smoke/PM2.5: 0 μg/m³',
+    ])
+    expect(tooltips[1].textContent.split('\n')).toEqual([
+      'Transparency: No data',
+      'AOD: No data',
+      'Dust: No data',
+      'Smoke/PM2.5: No data',
+    ])
   })
 
   test('interpolates seeing codes into hourly cells', () => {
@@ -207,8 +262,6 @@ describe('metric chart', () => {
   })
 
   test('metric helpers handle numeric boundaries and missing values', () => {
-    expect(transparencyNumeric(1)).toBe(0.2)
-    expect(transparencyNumeric(8)).toBe(1.1)
     expect(transparencyColorForValue(NaN)).toBe('#343b50')
     expect(seeingNumeric(1)).toBe(0.25)
     expect(seeingNumeric(8)).toBe(2.75)

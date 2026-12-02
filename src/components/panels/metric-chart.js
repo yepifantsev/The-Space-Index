@@ -10,11 +10,6 @@ function svgElement(tag, attrs = {}, text) {
   return element
 }
 
-export function transparencyNumeric(rating) {
-  const values = [0.2, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.1]
-  return values[Math.max(1, Math.min(8, Number(rating))) - 1]
-}
-
 export function transparencyColorForValue(value) {
   if (!Number.isFinite(value)) return '#343b50'
   const navy = [6, 22, 70]
@@ -175,6 +170,18 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
       fill,
       class: 'night-cell',
     })
+    if (metric.type === 'transparency') {
+      const reading = (value, unit = '', decimals = 2) => {
+        if (!Number.isFinite(value)) return 'No data'
+        return `${value.toFixed(decimals)}${unit}`
+      }
+      bar.append(svgElement('title', {}, [
+        `Transparency: ${reading(hour.extinction, ' mag / air mass', 2)}`,
+        `AOD: ${reading(hour.aerosolOpticalDepth)}`,
+        `Dust: ${reading(hour.dust, ' μg/m³', 0)}`,
+        `Smoke/PM2.5: ${reading(hour.pm25, ' μg/m³', 0)}`,
+      ].join('\n')))
+    }
     chart.append(bar)
   })
 
@@ -266,34 +273,7 @@ export function renderStandaloneMetric(hours = [], metric) {
     })
     if (windowHours.length === 0) return
     let chartHours = windowHours
-    if (metric.type === 'transparency') {
-      chartHours = []
-      for (let time = windowStartTime; time < windowEndTime; time += hourMs) {
-        if (time < earliest) continue
-        const exact = validHours.find((hour) => Date.parse(hour.time) === time)
-        if (exact) {
-          chartHours.push({ time: new Date(time).toISOString(), extinction: transparencyNumeric(exact.rating) })
-          continue
-        }
-        const before = validHours.filter((hour) => Date.parse(hour.time) < time).at(-1)
-        const after = validHours.find((hour) => Date.parse(hour.time) > time)
-        let extinction
-        if (before && after) {
-          const beforeTime = Date.parse(before.time)
-          const afterTime = Date.parse(after.time)
-          extinction = transparencyNumeric(before.rating) +
-            (transparencyNumeric(after.rating) - transparencyNumeric(before.rating)) *
-            ((time - beforeTime) / (afterTime - beforeTime))
-        } else if (before) {
-          extinction = transparencyNumeric(before.rating)
-        } else if (after) {
-          extinction = transparencyNumeric(after.rating)
-        }
-        if (Number.isFinite(extinction)) {
-          chartHours.push({ time: new Date(time).toISOString(), extinction })
-        }
-      }
-    } else if (metric.type === 'seeing') {
+    if (metric.type === 'seeing') {
       chartHours = []
       for (let time = windowStartTime; time < windowEndTime; time += hourMs) {
         if (time < earliest) continue
