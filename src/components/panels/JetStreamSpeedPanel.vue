@@ -22,7 +22,7 @@ const metric = {
     { value: 100, label: '100' },
     { value: 125, label: '125 mph' },
   ],
-  legendTitle: 'Jet stream',
+  legendTitle: 'Jet stream speed',
   legendLeft: 'Steady (<45 mph)',
   legendRight: 'Strong (>78 mph)',
   titleInfo: 'High winds at the 200–300 hPa (approx. 30,000–39,000 ft) level cause rapid temperature mixing aloft, which ruins seeing even when surface winds are completely calm. Anything over ~65–90 mph usually degrades high-magnification views.',

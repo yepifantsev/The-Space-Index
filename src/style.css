@@ -478,8 +478,11 @@ pre {
   overflow: auto;
 }
 
-.grey-emoji {
-  filter: grayscale(100%) brightness(50%);
+.grey-emoji-updated {
+  filter: grayscale(100%) brightness(55%);
+}
+.grey-emoji-source {
+  filter: grayscale(100%) brightness(70%);
 }
 
 @media (max-width: 398px) {

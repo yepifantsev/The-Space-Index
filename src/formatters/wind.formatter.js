@@ -1,5 +1,5 @@
-export const chartTitle = 'Wind'
-export const title = `${chartTitle} Forecast`
+export const chartTitle = 'Wind speed'
+export const title = 'Wind Speed'
 export const tooltipLabel = 'Wind Speed'
 export const attribution = { label: 'Open-Meteo', url: 'https://open-meteo.com/' }
 
