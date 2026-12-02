@@ -303,7 +303,7 @@ export function renderStandaloneMetric(hours = [], metric, tooltip = {}) {
     }
     previous.disabled = windowOffset <= 0
     next.disabled = windowOffset >= maxWindowOffset
-    range.textContent = `${formatEasternNavigation(windowStartTime)} - ${formatEasternNavigation(windowEndTime)}`
+    range.textContent = `${formatEasternNavigation(windowStartTime)} – ${formatEasternNavigation(windowEndTime)}`
     chartHost.replaceChildren(renderStandaloneMetricWindow(chartHours, windowStartTime, metric, tooltip))
   }
 

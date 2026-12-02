@@ -1,4 +1,4 @@
-export const title = 'Space Weather'
+export const title = 'Planetary K Index'
 export const attribution = { label: 'NOAA SWPC', url: 'https://www.swpc.noaa.gov/' }
 
 export function toUtcIso(value) {

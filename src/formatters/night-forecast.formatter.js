@@ -1,4 +1,4 @@
-export const title = 'Cloud Cover Forecast'
+export const title = 'Cloud Cover'
 export const attribution = { label: 'Open-Meteo', url: 'https://open-meteo.com/' }
 
 function toUtcIso(value) {
