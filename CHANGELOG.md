@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.6.1](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.0...v1.6.1) (2026-12-02)
+
+### Documentation
+
+* project docs update ([1be462d](https://github.com/yepifantsev/The-Space-Index/commit/1be462d7dd624740c2fce2bcbe4ba6671850e9e1))
+
+### Styles
+
+* minor UI tweaks and panel wording update ([8573fc4](https://github.com/yepifantsev/The-Space-Index/commit/8573fc4ccc4625a266a9801b553768f19a12c210))
+
 ## [1.6.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.5.0...v1.6.0) (2026-12-02)
 
 ### Features
