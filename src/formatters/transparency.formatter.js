@@ -11,7 +11,7 @@ export function transparencyTooltipRows(hour) {
     Number.isFinite(value) ? `${value.toFixed(decimals)}${unit}` : 'No data'
   return [
     { label: 'Transparency', value: reading(hour.extinction, ' mag / air mass') },
-    { label: 'AOD', value: reading(hour.aerosolOpticalDepth) },
+    { label: 'AOD (550 nm)', value: reading(hour.aerosolOpticalDepth) },
     { label: 'Dust', value: reading(hour.dust, ' μg/m³', 0) },
     { label: 'Smoke/PM2.5', value: reading(hour.pm25, ' μg/m³', 0) },
   ]

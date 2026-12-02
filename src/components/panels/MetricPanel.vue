@@ -94,7 +94,7 @@ watch(() => [props.source.data, props.metric], renderChart, { deep: true })
         :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
       >
         <div v-for="row in tooltip.rows" :key="row.label" class="chart-tooltip-row">
-          <strong>{{ row.label }}</strong>
+          <span>{{ row.label }}</span>
           <span>{{ row.value }}</span>
         </div>
       </div>
@@ -115,7 +115,7 @@ watch(() => [props.source.data, props.metric], renderChart, { deep: true })
   border-radius: 6px;
   background: #1e293b;
   color: #fff;
-  font-size: 0.875rem;
+  font-size: 0.6rem;
   box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
 }
 
