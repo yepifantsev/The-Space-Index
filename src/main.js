@@ -95,6 +95,7 @@ if (transparencyIndex >= 0) {
     ...transparencySourceData,
     name: 'astronomical-seeing',
     title: transparencySource.seeingTitle,
+    attribution: transparencySource.seeingAttribution,
     data: derivedSeeingData,
   }
   sources.splice(transparencyIndex + 1, 0, astronomicalSeeingSource)

@@ -1,5 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
+import { title } from '../../formatters/transparency.formatter.js'
 
 defineProps({
   source: {
@@ -10,7 +11,7 @@ defineProps({
 
 const metric = {
   type: 'transparency',
-  title: 'Atmosphere Transparency',
+  title,
   yLabel: 'Extinction (mag / air mass)',
   min: 0.2,
   max: 1.2,
@@ -25,7 +26,7 @@ const metric = {
   legendTitle: 'Transparency',
   legendLeft: 'Crystal Clear (< 0.3)',
   legendRight: 'Murky (> 1.0)',
-  titleInfo: "Atmospheric extinction (mag/airmass) measures how much the Earth's atmosphere dims starlight—meaning higher values wash out faint galaxies and nebulae, especially when looking lower toward the horizon.",
+  titleInfo: "Atmospheric extinction (mag/airmass) measures how much the Earth's atmosphere dims starlight—meaning higher values wash out faint galaxies and nebulae, especially when looking lower toward the horizon. The 7Timer! estimate is increased only when Open-Meteo AOD exceeds 0.12; dust and PM2.5 are shown for context.",
   gradient: [
     { offset: '0%', color: '#061160' },
     { offset: '20%', color: '#061160' },

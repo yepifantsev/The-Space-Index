@@ -1,4 +1,5 @@
-export const title = 'Dew Point Spread Forecast'
+export const chartTitle = 'Dew Point Spread'
+export const title = `${chartTitle} Forecast`
 export const attribution = { label: 'Open-Meteo', url: 'https://open-meteo.com/' }
 
 function toUtcIso(value) {

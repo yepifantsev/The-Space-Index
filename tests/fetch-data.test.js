@@ -7,6 +7,7 @@ import { runSources } from '../scripts/fetch-data.js'
 import sources from '../scripts/fetchers/index.js'
 import { cleanGeneratedData } from '../scripts/clean-data.js'
 import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.js'
+import transparencySource from '../scripts/fetchers/transparency.fetcher.js'
 import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.js'
 import {
   formatRaw as formatUpperAirRaw,
@@ -219,6 +220,92 @@ test('shared raw payloads expose separate datasets for derived panels', () => {
     new Date('2026-01-01T00:00:00Z'),
   )
   assert.deepEqual(vectorOnly.forecast, upperAir.shearForecast)
+})
+
+test('transparency fetcher preserves both raw payloads and requests aerosols at the same location in UTC', async () => {
+  const requestedUrls = []
+  const sevenTimer = { init: '2026010100', dataseries: [{ timepoint: 0, transparency: 1, seeing: 3 }] }
+  const airQuality = { hourly: { time: ['2026-01-01T00:00'], aerosol_optical_depth: [0.2], dust: [2], pm2_5: [3] } }
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(url)
+    requestedUrls.push(parsed)
+    return {
+      ok: true,
+      json: async () => parsed.hostname === 'air-quality-api.open-meteo.com' ? airQuality : sevenTimer,
+    }
+  }
+  try {
+    const raw = await transparencySource.fetchRaw()
+    assert.deepEqual(raw.dataseries, sevenTimer.dataseries)
+    assert.deepEqual(raw.airQuality, airQuality)
+    const airRequest = requestedUrls.find((url) => url.hostname === 'air-quality-api.open-meteo.com')
+    const astroRequest = requestedUrls.find((url) => url.hostname === 'www.7timer.info')
+    assert.equal(airRequest.searchParams.get('latitude'), astroRequest.searchParams.get('lat'))
+    assert.equal(airRequest.searchParams.get('longitude'), astroRequest.searchParams.get('lon'))
+    assert.equal(airRequest.searchParams.get('hourly'), 'aerosol_optical_depth,dust,pm2_5')
+    assert.equal(airRequest.searchParams.get('timezone'), 'UTC')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('transparency uses the specified mapping and only penalizes AOD above 0.12', () => {
+  const aod = [0, 0.1, 0.12, 0.2, 0.5, null, undefined, -1]
+  const baseValues = [0.25, 0.35, 0.45, 0.55, 0.65, 0.775, 0.925, 1.1]
+  for (const [index, base] of baseValues.entries()) {
+    const raw = {
+      init: '2026010100',
+      dataseries: [{ timepoint: 0, transparency: index + 1, seeing: 3 }],
+      airQuality: {
+        hourly: {
+          time: ['2026-01-01T00:00'],
+          aerosol_optical_depth: [aod[index]],
+          dust: [100],
+          pm2_5: [200],
+        },
+      },
+    }
+    const { forecast, seeingForecast } = formatTransparencyRaw(raw, fixedNow())
+    assert.equal(forecast[0].baseExtinction, base)
+    assert.equal(forecast[0].extinction, base + (index === 3 || index === 4 ? (aod[index] - 0.12) * 1.086 : 0))
+    assert.equal(forecast[0].aerosolOpticalDepth, index >= 5 ? null : aod[index])
+    assert.equal(forecast[0].dust, 100)
+    assert.equal(forecast[0].pm25, 200)
+    assert.deepEqual(seeingForecast, [{ time: '2026-01-01T00:00:00.000Z', rating: 3 }])
+    const legacy = formatTransparencyRaw({ ...raw, airQuality: undefined }, fixedNow())
+    assert.equal(legacy.forecast[0].extinction, base)
+    assert.equal(legacy.forecast[0].aerosolOpticalDepth, null)
+  }
+})
+
+test('transparency interpolates base extinction hourly before joining exact aerosol timestamps', () => {
+  const { forecast } = formatTransparencyRaw({
+    init: '2026010100',
+    dataseries: [
+      { timepoint: 0, transparency: 1 },
+      { timepoint: 3, transparency: 4 },
+    ],
+    airQuality: {
+      hourly: {
+        time: ['2026-01-01T03:00', '2026-01-01T01:00', '2026-01-01T00:00'],
+        aerosol_optical_depth: [0.12, 0.3, 0.1],
+        dust: [null, 4, 0],
+        pm2_5: [null, 5, 0],
+      },
+    },
+  }, fixedNow())
+  assert.equal(forecast.length, 4)
+  assert.ok(Math.abs(forecast[1].baseExtinction - 0.35) < 1e-12)
+  assert.ok(Math.abs(forecast[1].extinction - (0.35 + (0.3 - 0.12) * 1.086)) < 1e-12)
+  assert.equal(forecast[1].dust, 4)
+  assert.equal(forecast[1].pm25, 5)
+  assert.equal(forecast[0].dust, 0)
+  assert.equal(forecast[0].pm25, 0)
+  assert.equal(forecast[2].aerosolOpticalDepth, null)
+  assert.equal(forecast[2].extinction, forecast[2].baseExtinction)
+  assert.equal(forecast[3].extinction, 0.55)
+  assert.equal(forecast[3].dust, null)
 })
 
 test('generated upper-air payload retains vector shear for derived panel', async () => {

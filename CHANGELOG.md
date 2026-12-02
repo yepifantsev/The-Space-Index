@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.6.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.5.0...v1.6.0) (2026-12-02)
+
+### Features
+
+* Incorporated aerosol optical depth + dust + smoke metrics into Atmospheric Transparency chart, with added tooltip displaying detailed values, updated calcualtion formula, updated docs and tests. ([3c531d4](https://github.com/yepifantsev/The-Space-Index/commit/3c531d48a4629ed62deb464f5fd2450ef45fbb9b))
+* pilot feature adding styled tooltips to better present charts hover data; limited to Transparency chart at this time. ([341881e](https://github.com/yepifantsev/The-Space-Index/commit/341881e4b62b0557b1d3e4398d8c2cda76d90586))
+
+### Code Refactoring
+
+* consolidated chart and panel titles to make them reusable; updated formatting for a few tooltip values ([a4e6b6f](https://github.com/yepifantsev/The-Space-Index/commit/a4e6b6ff900dd9a65c9bd55139dffcb006d0464c))
+
+### Styles
+
+* minor styling update for new tooltip ([7596a0b](https://github.com/yepifantsev/The-Space-Index/commit/7596a0bf6afbfe76c2ea38f9866b73d7182ec50d))
+* will display date and time at the top of new tooltip ([99d1946](https://github.com/yepifantsev/The-Space-Index/commit/99d1946f2a290781914c657f397cdcfe65231927))
+
 ## [1.5.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.4.2...v1.5.0) (2026-12-01)
 
 ### Features

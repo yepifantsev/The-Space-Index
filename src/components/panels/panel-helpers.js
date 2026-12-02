@@ -1,5 +1,38 @@
 const EASTERN_TIME_ZONE = 'America/New_York'
 
+export function formatChartValue(value, unit = '', decimals = 2) {
+  return Number.isFinite(value) ? `${value.toFixed(decimals)}${unit}` : 'No data'
+}
+
+export function chartTooltipEvents(tooltip, rows, time) {
+  const show = (event) => tooltip?.show?.(event, rows, time)
+  const hover = (event) => {
+    if (event.pointerType !== 'touch') show(event)
+  }
+  return {
+    pointerenter: hover,
+    pointermove: hover,
+    pointerleave: (event) => {
+      if (event.pointerType !== 'touch') tooltip?.hide?.()
+    },
+    click: (event) => {
+      event.stopPropagation()
+      show(event)
+    },
+    focus: show,
+    blur: () => tooltip?.hide?.(),
+  }
+}
+
+export function bindChartTooltip(element, tooltip, rows, time) {
+  element.setAttribute('tabindex', '0')
+  element.setAttribute('role', 'img')
+  element.setAttribute('aria-label', rows.map((row) => `${row.label}: ${row.value}`).join('\n'))
+  for (const [event, handler] of Object.entries(chartTooltipEvents(tooltip, rows, time))) {
+    element.addEventListener(event, handler)
+  }
+}
+
 export function formatEasternClock(value) {
   return new Intl.DateTimeFormat('en-US', {
     timeZone: EASTERN_TIME_ZONE,

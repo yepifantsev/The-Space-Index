@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
+import ChartTooltip from './ChartTooltip.vue'
 import { renderStandaloneMetric } from './metric-chart.js'
 
 const props = defineProps({
@@ -15,8 +16,10 @@ const props = defineProps({
 })
 
 const chartHost = ref(null)
+const tooltip = ref(null)
 
 function renderChart() {
+  tooltip.value?.hide()
   if (!chartHost.value) return
   chartHost.value.replaceChildren()
 
@@ -28,7 +31,11 @@ function renderChart() {
     return
   }
 
-  chartHost.value.append(renderStandaloneMetric(props.source.data.forecast ?? [], props.metric))
+  chartHost.value.append(renderStandaloneMetric(
+    props.source.data.forecast ?? [],
+    props.metric,
+    tooltip.value,
+  ))
 }
 
 onMounted(renderChart)
@@ -44,5 +51,6 @@ watch(() => [props.source.data, props.metric], renderChart, { deep: true })
     :title-info="metric.titleInfo"
   >
     <div ref="chartHost"></div>
+    <ChartTooltip ref="tooltip" />
   </PanelCard>
 </template>

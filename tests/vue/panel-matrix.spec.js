@@ -54,10 +54,10 @@ const goodFixtures = {
     data: {
       forecast: [{
         time: '2026-01-01T12:00:00Z',
-        rating: 3,
+        extinction: 0.45,
       }],
     },
-    expectedText: 'Atmosphere Transparency',
+    expectedText: 'Extinction (mag / air mass)',
   },
   'astronomical-seeing': {
     data: {
@@ -66,7 +66,7 @@ const goodFixtures = {
         rating: 3,
       }],
     },
-    expectedText: 'Astronomical Seeing',
+    expectedText: 'Seeing (arcseconds)',
   },
   'dew-point': {
     data: {
@@ -93,7 +93,7 @@ const goodFixtures = {
         speed: 30,
       }],
     },
-    expectedText: 'Jet Stream Speed',
+    expectedText: 'Wind Speed (mph)',
   },
   'vector-wind-shear': {
     data: {
@@ -102,7 +102,7 @@ const goodFixtures = {
         speed: 25,
       }],
     },
-    expectedText: 'Vector Wind Shear',
+    expectedText: 'Wind Shear (mph)',
   },
   'night-forecast': {
     data: {
@@ -114,7 +114,7 @@ const goodFixtures = {
         isDay: true,
       }],
     },
-    expectedText: '24-hour',
+    expectedText: 'Cloud cover',
   },
   launches: {
     data: {
@@ -253,6 +253,178 @@ describe('source panel matrix', () => {
       const wrapper = mountPanel(name, fixture.data)
       expect(wrapper.find('.panel-title-info').attributes('title')).toBeTruthy()
     }
+  })
+
+  test('transparency shows an immediate HTML tooltip on hover and hides it on leaving', async () => {
+    const wrapper = mountPanel('transparency', {
+      forecast: [{
+        time: '2026-01-01T12:00:00Z',
+        extinction: 0.443396,
+        aerosolOpticalDepth: 0.206,
+        dust: 12.4,
+        pm25: 6.7,
+      }, {
+        time: '2026-01-01T13:00:00Z',
+        extinction: 0.5,
+      }],
+    })
+    const bar = wrapper.get('rect.night-cell')
+    expect(wrapper.find('svg title').exists()).toBe(false)
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('pointerenter', { clientX: 100, clientY: 100 })
+    const tooltip = document.querySelector('[role="tooltip"]')
+    expect(tooltip).not.toBeNull()
+    expect(tooltip.firstElementChild.className).toBe('chart-tooltip-time')
+    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 7 AM')
+    expect([...tooltip.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    )).toEqual([
+      ['Transparency', '0.44 mag / air mass'],
+      ['AOD (550 nm)', '0.21'],
+      ['Dust', '12 μg/m³'],
+      ['Smoke/PM2.5', '7 μg/m³'],
+    ])
+    await wrapper.findAll('rect.night-cell')[1].trigger('pointerenter')
+    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 8 AM')
+    await bar.trigger('pointermove', { clientX: 150, clientY: 130 })
+    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 7 AM')
+    expect(tooltip.style.left).toBe('162px')
+    expect(tooltip.style.top).toBe('142px')
+    await bar.trigger('pointerleave')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test('transparency supports taps, outside dismissal, keyboard focus and chart navigation', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    const wrapper = mountPanel('transparency', {
+      forecast: Array.from({ length: 48 }, (_, index) => ({
+        time: new Date(Date.UTC(2026, 0, 1, index)).toISOString(),
+        extinction: 0.5,
+      })),
+    })
+    const bar = wrapper.get('rect.night-cell')
+    await bar.trigger('pointerenter', { pointerType: 'touch' })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('click', { clientX: 80, clientY: 100 })
+    await bar.trigger('pointerleave', { pointerType: 'touch' })
+    expect(document.querySelector('[role="tooltip"]').textContent).toContain('No data')
+    document.body.click()
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    await bar.trigger('focus')
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('focus')
+    await bar.trigger('blur')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    await bar.trigger('click')
+    await wrapper.get('[aria-label="Next 24 hours"]').trigger('click')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await wrapper.get('rect.night-cell').trigger('pointerenter')
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
+    await wrapper.setProps({ source: { ...wrapper.props('source'), data: null } })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test('transparency clamps its tooltip within the viewport and dismisses on scroll or resize', async () => {
+    const wrapper = mountPanel('transparency', goodFixtures.transparency.data)
+    const bar = wrapper.get('rect.night-cell')
+    await bar.trigger('pointerenter')
+    const tooltip = document.querySelector('[role="tooltip"]')
+    const bounds = vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 120))
+    await bar.trigger('pointermove', { clientX: window.innerWidth - 2, clientY: window.innerHeight - 2 })
+    await nextTick()
+    expect(tooltip.style.left).toBe(`${window.innerWidth - 248}px`)
+    expect(tooltip.style.top).toBe(`${window.innerHeight - 128}px`)
+    bounds.mockRestore()
+    window.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('pointerenter')
+    window.dispatchEvent(new Event('resize'))
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test.each([
+    ['astronomical-seeing', 'Seeing', '0.75″'],
+    ['dew-point', 'Dew Point Spread', '9 °F'],
+    ['wind', 'Wind Speed', '8 mph'],
+    ['upper-air-wind', 'Jet Stream Speed', '30 mph'],
+    ['vector-wind-shear', 'Vector Wind Shear', '25 mph'],
+  ])('%s shows the plotted value in a shared formatted tooltip', async (name, label, value) => {
+    const wrapper = mountPanel(name, goodFixtures[name].data)
+    const bar = wrapper.get('rect.night-cell')
+    expect(wrapper.find('svg title').exists()).toBe(false)
+    await bar.trigger('pointerenter', { clientX: 100, clientY: 100 })
+    const tooltip = document.querySelector('[role="tooltip"]')
+    expect(tooltip.querySelector('.chart-tooltip-time').textContent).toBe('Jan 1, 7 AM')
+    expect([...tooltip.querySelector('.chart-tooltip-row').children].map((cell) => cell.textContent)).toEqual([label, value])
+    await bar.trigger('pointerleave')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('click')
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
+    document.body.click()
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test('cloud cover shares all three hourly layer readings on every cell, including missing and zero values', async () => {
+    const wrapper = mountPanel('night-forecast', {
+      forecastHours: [{
+        time: '2026-01-01T12:00:00Z',
+        cloudCoverHigh: 0,
+        cloudCoverMid: null,
+        cloudCoverLow: 40,
+      }],
+    })
+    expect(wrapper.find('svg title').exists()).toBe(false)
+    for (const cell of wrapper.findAll('rect.night-cell')) {
+      await cell.trigger('pointerenter')
+      const tooltip = document.querySelector('[role="tooltip"]')
+      expect(tooltip.querySelector('.chart-tooltip-time').textContent).toBe('Jan 1, 7 AM')
+      expect([...tooltip.querySelectorAll('.chart-tooltip-row')].map((row) =>
+        [...row.children].map((element) => element.textContent),
+      )).toEqual([
+        ['High', '0%'],
+        ['Mid', 'No data'],
+        ['Low', '40%'],
+      ])
+      await cell.trigger('pointerleave')
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    }
+    await wrapper.get('rect.night-cell').trigger('click')
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
+    await wrapper.setProps({ source: { ...wrapper.props('source'), data: null } })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test('Space Weather shows the original unrounded Kp reading and interval timestamp', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T15:00:00Z'))
+    const wrapper = mountPanel('space-weather', {
+      kp: [
+        { time: '2026-01-01T09:00:00Z', kp: 0 },
+        { time: '2026-01-01T12:00:00Z', kp: 3.333 },
+      ],
+    })
+    expect(wrapper.find('svg title').exists()).toBe(false)
+    const bars = wrapper.findAll('rect.kp-bar')
+    await bars[1].trigger('pointerenter')
+    const tooltip = document.querySelector('[role="tooltip"]')
+    expect(tooltip.querySelector('.chart-tooltip-time').textContent).toBe('Jan 1, 7 AM')
+    expect([...tooltip.querySelector('.chart-tooltip-row').children].map((cell) => cell.textContent)).toEqual(['Kp', '3.333'])
+    await bars[1].trigger('pointerleave')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bars[0].trigger('click')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row').textContent).toBe('Kp0')
+    await wrapper.setProps({ source: { ...wrapper.props('source'), data: null } })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
   for (const name of Object.keys(vuePanels)) {

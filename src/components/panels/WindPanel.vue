@@ -1,5 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
+import { chartTitle, tooltipLabel } from '../../formatters/wind.formatter.js'
 
 defineProps({
   source: {
@@ -10,8 +11,9 @@ defineProps({
 
 const metric = {
   type: 'wind',
-  title: 'Wind',
-  yLabel: 'Wind Speed (mph)',
+  title: chartTitle,
+  tooltipLabel,
+  yLabel: `${tooltipLabel} (mph)`,
   max: 20,
   ticks: [
     { value: 0, label: '0 mph' },
@@ -20,7 +22,7 @@ const metric = {
     { value: 15, label: '15' },
     { value: 20, label: '≥20 mph' },
   ],
-  legendTitle: 'Wind',
+  legendTitle: chartTitle,
   legendLeft: 'Calm (≤ 5 mph)',
   legendRight: 'Strong (≥ 18 mph)',
   titleInfo: 'Ground-level wind speed indicates how much air currents will vibrate your telescope—calm breezes keep views steady, while gusts shake mounts and blur fine planetary and deep-sky details.',

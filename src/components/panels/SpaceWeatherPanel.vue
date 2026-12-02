@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatEasternDate, formatEasternNavigation, kpColor } from './panel-helpers.js'
+import ChartTooltip from './ChartTooltip.vue'
+import { chartTooltipEvents, formatEasternDate, formatEasternNavigation, kpColor } from './panel-helpers.js'
 
 const props = defineProps({
   source: {
@@ -22,6 +23,12 @@ const plotWidth = right - left
 const plotHeight = bottom - top
 
 const latest = computed(() => props.source.data?.latest ?? null)
+const tooltip = ref(null)
+const tooltipController = {
+  show: (...args) => tooltip.value?.show(...args),
+  hide: () => tooltip.value?.hide(),
+}
+watch(() => props.source.data, () => tooltip.value?.hide(), { deep: true })
 const now = Date.now()
 const start = now - KP_WINDOW_MS
 
@@ -59,6 +66,8 @@ const bars = computed(() => readings.value.map((reading) => {
   if (slotEnd <= slotStart) return null
 
   return {
+    time: reading.time,
+    rows: [{ label: 'Kp', value: String(reading.kp) }],
     x: x(slotStart),
     y: y(reading.kp),
     width: Math.max(0, (x(slotEnd) - x(slotStart)) * 0.84),
@@ -92,7 +101,7 @@ const bars = computed(() => readings.value.map((reading) => {
       <svg
         class="kp-chart"
         :viewBox="`0 0 ${width} ${height}`"
-        role="img"
+        role="group"
         aria-label="Planetary K-index readings over the last 72 hours. The vertical line marks now; times are UTC."
       >
         <template v-for="kp in ticks" :key="kp">
@@ -141,6 +150,10 @@ const bars = computed(() => readings.value.map((reading) => {
           rx="1"
           :fill="bar.color"
           class="kp-bar"
+          tabindex="0"
+          role="img"
+          :aria-label="`Kp: ${bar.rows[0].value}`"
+          v-on="chartTooltipEvents(tooltipController, bar.rows, bar.time)"
         />
 
         <line
@@ -182,5 +195,6 @@ const bars = computed(() => readings.value.map((reading) => {
       <div class="meta">Planetary K-index readings over the last 72 hours.</div>
       <div class="meta">The vertical line marks now; times are UTC.</div>
     </template>
+    <ChartTooltip ref="tooltip" />
   </PanelCard>
 </template>

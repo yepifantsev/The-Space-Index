@@ -1,5 +1,6 @@
 import { h } from '../../h.js'
-import { formatEasternClock, formatEasternNavigation } from './panel-helpers.js'
+import { bindChartTooltip, formatChartValue, formatEasternClock, formatEasternNavigation } from './panel-helpers.js'
+import { transparencyTooltipRows } from '../../formatters/transparency.formatter.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -8,11 +9,6 @@ function svgElement(tag, attrs = {}, text) {
   for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value))
   if (text != null) element.textContent = text
   return element
-}
-
-export function transparencyNumeric(rating) {
-  const values = [0.2, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.1]
-  return values[Math.max(1, Math.min(8, Number(rating))) - 1]
 }
 
 export function transparencyColorForValue(value) {
@@ -100,7 +96,7 @@ export function windShearColor(mph) {
   return '#d66b63'
 }
 
-export function renderStandaloneMetricWindow(hours, start, metric) {
+export function renderStandaloneMetricWindow(hours, start, metric, tooltip = {}) {
   const width = 400
   const height = 280
   const left = 58
@@ -118,10 +114,9 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
   const chart = svgElement('svg', {
     class: 'night-chart',
     viewBox: `0 0 ${width} ${height}`,
-    role: 'img',
+    role: 'group',
     'aria-label': `${metric.title} forecast.`,
   })
-  chart.append(svgElement('title', {}, `24-hour ${metric.title} forecast`))
 
   metric.ticks.forEach((tick) => {
     const tickY = y(tick.value)
@@ -175,6 +170,17 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
       fill,
       class: 'night-cell',
     })
+    const label = metric.tooltipLabel ?? metric.title
+    let rows
+    if (metric.type === 'transparency') rows = transparencyTooltipRows(hour)
+    else if (metric.type === 'seeing') rows = [{ label, value: formatChartValue(hour.seeing, '″') }]
+    else if (metric.type === 'dew') {
+      const spreadF = Number.isFinite(hour.spreadC) ? hour.spreadC * 9 / 5 : null
+      rows = [{ label, value: formatChartValue(spreadF, ' °F', 0) }]
+    } else {
+      rows = [{ label, value: formatChartValue(hour.speed, ' mph', 0) }]
+    }
+    bindChartTooltip(bar, tooltip, rows, hour.time)
     chart.append(bar)
   })
 
@@ -232,7 +238,7 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
   return chart
 }
 
-export function renderStandaloneMetric(hours = [], metric) {
+export function renderStandaloneMetric(hours = [], metric, tooltip = {}) {
   const validHours = hours
     .filter((hour) => Number.isFinite(Date.parse(hour.time)))
     .sort((first, second) => Date.parse(first.time) - Date.parse(second.time))
@@ -258,6 +264,7 @@ export function renderStandaloneMetric(hours = [], metric) {
   const controls = h('div', { class: 'night-chart-controls' }, previous, range, next)
 
   function updateWindow() {
+    tooltip.hide?.()
     const windowStartTime = initialWindowStartTime + windowOffset
     const windowEndTime = windowStartTime + windowMs
     const windowHours = validHours.filter((hour) => {
@@ -266,34 +273,7 @@ export function renderStandaloneMetric(hours = [], metric) {
     })
     if (windowHours.length === 0) return
     let chartHours = windowHours
-    if (metric.type === 'transparency') {
-      chartHours = []
-      for (let time = windowStartTime; time < windowEndTime; time += hourMs) {
-        if (time < earliest) continue
-        const exact = validHours.find((hour) => Date.parse(hour.time) === time)
-        if (exact) {
-          chartHours.push({ time: new Date(time).toISOString(), extinction: transparencyNumeric(exact.rating) })
-          continue
-        }
-        const before = validHours.filter((hour) => Date.parse(hour.time) < time).at(-1)
-        const after = validHours.find((hour) => Date.parse(hour.time) > time)
-        let extinction
-        if (before && after) {
-          const beforeTime = Date.parse(before.time)
-          const afterTime = Date.parse(after.time)
-          extinction = transparencyNumeric(before.rating) +
-            (transparencyNumeric(after.rating) - transparencyNumeric(before.rating)) *
-            ((time - beforeTime) / (afterTime - beforeTime))
-        } else if (before) {
-          extinction = transparencyNumeric(before.rating)
-        } else if (after) {
-          extinction = transparencyNumeric(after.rating)
-        }
-        if (Number.isFinite(extinction)) {
-          chartHours.push({ time: new Date(time).toISOString(), extinction })
-        }
-      }
-    } else if (metric.type === 'seeing') {
+    if (metric.type === 'seeing') {
       chartHours = []
       for (let time = windowStartTime; time < windowEndTime; time += hourMs) {
         if (time < earliest) continue
@@ -324,7 +304,7 @@ export function renderStandaloneMetric(hours = [], metric) {
     previous.disabled = windowOffset <= 0
     next.disabled = windowOffset >= maxWindowOffset
     range.textContent = `${formatEasternNavigation(windowStartTime)} - ${formatEasternNavigation(windowEndTime)}`
-    chartHost.replaceChildren(renderStandaloneMetricWindow(chartHours, windowStartTime, metric))
+    chartHost.replaceChildren(renderStandaloneMetricWindow(chartHours, windowStartTime, metric, tooltip))
   }
 
   previous.addEventListener('click', () => {

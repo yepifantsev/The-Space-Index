@@ -1,5 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
+import { seeingTitle, seeingTooltipLabel } from '../../formatters/transparency.formatter.js'
 
 defineProps({
   source: {
@@ -10,8 +11,9 @@ defineProps({
 
 const metric = {
   type: 'seeing',
-  title: 'Astronomical Seeing',
-  yLabel: 'Seeing (arcseconds)',
+  title: seeingTitle,
+  tooltipLabel: seeingTooltipLabel,
+  yLabel: `${seeingTooltipLabel} (arcseconds)`,
   min: 0.5,
   max: 3.0,
   ticks: [
@@ -22,7 +24,7 @@ const metric = {
     { value: 2.5, label: '2.5″' },
     { value: 3.0, label: '3.0″' },
   ],
-  legendTitle: 'Seeing',
+  legendTitle: seeingTooltipLabel,
   legendLeft: 'Exceptional (≤0.5″)',
   legendRight: 'Poor (≥2.5″)',
   titleInfo: 'Astronomical Seeing measures atmospheric turbulence in arcseconds. Poor seeing makes stars twinkle violently and blurs fine planetary or double-star detail, even on a completely clear night.',

@@ -1,5 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
+import { chartTitle } from '../../formatters/dew-point.formatter.js'
 
 defineProps({
   source: {
@@ -10,8 +11,8 @@ defineProps({
 
 const metric = {
   type: 'dew',
-  title: 'Dew Point Spread',
-  yLabel: 'Dew Point Spread',
+  title: chartTitle,
+  yLabel: chartTitle,
   max: 18,
   ticks: [
     { value: 0, label: '≤ 1°F' },
