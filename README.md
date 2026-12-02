@@ -1,11 +1,14 @@
 # The-Space-Index
-All Things Space
+**Live Dashboard:** [View Live Site](https://yepifantsev.github.io/The-Space-Index/)
 
-A static, database-free site built with Node.js and [Vite](https://vite.dev/).
-A scheduled job pulls data from space-related sources into JSON files, then the
-site is rebuilt with that data baked in. **Visitors never trigger data pulls or
-cross-origin requests** — they only download static files.
+A static, database-free space & atmospheric telemetry dashboard built with Node.js, Vue 3, and Vite. Scheduled GitHub Actions workflows ingest, validate, and bake data from 12+ space and weather APIs into static JSON at build time—**visitors never trigger cross-origin requests or external API calls**.
 
+### Architecture & Engineering Highlights
+* **Zero-Runtime-API Attack Surface:** Upstream data fetching, normalization, and schema validation run exclusively in isolated CI pipelines with last-known-good cache fallbacks.
+* **Automated CI/CD & Test Gates:** Reusable GitHub Actions workflows enforce automated **Vitest** suites and concurrency controls before deploying to GitHub Pages.
+* **AI-Assisted Workflow Governance:** Developed using AI coding assistants constrained by strict architectural rules, environment separation (Node vs. browser formatters), and automated verification gates.
+
+### Site Sections and Sources
 | Section            | Source                                                        | File                       |
 | ------------------ | ------------------------------------------------------------- | -------------------------- |
 | Space weather      | [NOAA SWPC](https://www.swpc.noaa.gov/) planetary K-index     | `data/space-weather.json`  |

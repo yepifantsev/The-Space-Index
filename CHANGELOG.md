@@ -6,6 +6,7 @@
 
 * Incorporated aerosol optical depth + dust + smoke metrics into Atmospheric Transparency chart, with added tooltip displaying detailed values, updated calcualtion formula, updated docs and tests. ([3c531d4](https://github.com/yepifantsev/The-Space-Index/commit/3c531d48a4629ed62deb464f5fd2450ef45fbb9b))
 * pilot feature adding styled tooltips to better present charts hover data; limited to Transparency chart at this time. ([341881e](https://github.com/yepifantsev/The-Space-Index/commit/341881e4b62b0557b1d3e4398d8c2cda76d90586))
+* expanding styled tooltips to all charts, adding a reusable component for it. ([241c2f0](https://github.com/yepifantsev/The-Space-Index/commit/241c2f05509a97ac7a4d65b86f19ffa6c405382c))
 
 ### Code Refactoring
 
