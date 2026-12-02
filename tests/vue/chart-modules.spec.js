@@ -62,13 +62,16 @@ describe('night forecast chart', () => {
       isDay: index % 24 >= 6 && index % 24 < 18,
     }))
 
-    const wrapper = renderNightSkyChart(hours)
+    const tooltip = { hide: vi.fn() }
+    const wrapper = renderNightSkyChart(hours, tooltip)
     const previous = wrapper.querySelector('[aria-label="Previous 24 hours"]')
     const next = wrapper.querySelector('[aria-label="Next 24 hours"]')
 
     expect(previous.disabled).toBe(true)
+    tooltip.hide.mockClear()
     next.click()
     expect(previous.disabled).toBe(false)
+    expect(tooltip.hide).toHaveBeenCalledOnce()
   })
 
   test('renders the 24-hour SVG window with high, middle, and low rows', () => {
@@ -85,6 +88,7 @@ describe('night forecast chart', () => {
 
     expect(chart.tagName.toLowerCase()).toBe('svg')
     expect(chart.querySelectorAll('rect.night-cell')).toHaveLength(3)
+    expect(chart.querySelector('title')).toBeNull()
   })
 
   test('cloud colors handle missing and boundary values', () => {

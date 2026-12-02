@@ -1,5 +1,5 @@
 import { h } from '../../h.js'
-import { formatEasternClock, formatEasternNavigation } from './panel-helpers.js'
+import { bindChartTooltip, formatChartValue, formatEasternClock, formatEasternNavigation } from './panel-helpers.js'
 import { transparencyTooltipRows } from '../../formatters/transparency.formatter.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -114,12 +114,9 @@ export function renderStandaloneMetricWindow(hours, start, metric, tooltip = {})
   const chart = svgElement('svg', {
     class: 'night-chart',
     viewBox: `0 0 ${width} ${height}`,
-    role: metric.type === 'transparency' ? 'group' : 'img',
+    role: 'group',
     'aria-label': `${metric.title} forecast.`,
   })
-  if (metric.type !== 'transparency') {
-    chart.append(svgElement('title', {}, `24-hour ${metric.title} forecast`))
-  }
 
   metric.ticks.forEach((tick) => {
     const tickY = y(tick.value)
@@ -173,27 +170,17 @@ export function renderStandaloneMetricWindow(hours, start, metric, tooltip = {})
       fill,
       class: 'night-cell',
     })
-    if (metric.type === 'transparency') {
-      const rows = transparencyTooltipRows(hour)
-      bar.setAttribute('tabindex', '0')
-      bar.setAttribute('role', 'img')
-      bar.setAttribute('aria-label', rows.map((row) => `${row.label}: ${row.value}`).join('\n'))
-      const show = (event) => tooltip.show?.(event, rows, hour.time)
-      const hover = (event) => {
-        if (event.pointerType !== 'touch') show(event)
-      }
-      bar.addEventListener('pointerenter', hover)
-      bar.addEventListener('pointermove', hover)
-      bar.addEventListener('pointerleave', (event) => {
-        if (event.pointerType !== 'touch') tooltip.hide?.()
-      })
-      bar.addEventListener('click', (event) => {
-        event.stopPropagation()
-        show(event)
-      })
-      bar.addEventListener('focus', show)
-      bar.addEventListener('blur', () => tooltip.hide?.())
+    let rows
+    if (metric.type === 'transparency') rows = transparencyTooltipRows(hour)
+    else if (metric.type === 'seeing') rows = [{ label: 'Seeing', value: formatChartValue(hour.seeing, '″') }]
+    else if (metric.type === 'dew') {
+      const spreadF = Number.isFinite(hour.spreadC) ? hour.spreadC * 9 / 5 : null
+      rows = [{ label: 'Dew Point Spread', value: formatChartValue(spreadF, ' °F') }]
+    } else {
+      const label = metric.type === 'jet' ? 'Jet Stream Speed' : metric.type === 'shear' ? 'Vector Wind Shear' : 'Wind Speed'
+      rows = [{ label, value: formatChartValue(hour.speed, ' mph') }]
     }
+    bindChartTooltip(bar, tooltip, rows, hour.time)
     chart.append(bar)
   })
 

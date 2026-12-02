@@ -49,12 +49,22 @@ using the same configured location for both sources. Adjusted extinction is
 Missing AOD leaves the base estimate unchanged; dust and PM2.5 are contextual only.
 Each chart column's hover tooltip shows adjusted extinction and AOD to two decimal
 places, and dust and Smoke/PM2.5 rounded to whole μg/m³. Missing readings are marked “No data”.
-This HTML tooltip appears immediately on hover, keyboard focus, or a mobile tap.
-Its first row shows the bar's date and hour in the chart's Eastern Time format,
+Astronomical Seeing continues to use only 7Timer! seeing data.
+
+### Chart tooltips
+
+All charts share a styled HTML tooltip that appears immediately on hover,
+keyboard focus, or a mobile tap. Its first row shows the data point's date and
+hour in the chart's Eastern Time format,
 separated from the readings by a subtle divider.
+Speed charts show their calculated mph values; dew point spread shows the
+temperature difference in °F (without adding 32). These values and seeing in
+arcseconds are displayed to two decimal places. Space Weather shows unrounded Kp.
+Cloud Cover shows High, Mid, and Low percentages together, identically on all
+three cells for an hour. Missing readings show “No data”.
 Move off the bar, tap elsewhere, or press Escape to dismiss it. It stays within
 the viewport and closes on scrolling, resizing, or chart navigation.
-Astronomical Seeing continues to use only 7Timer! seeing data.
+Native SVG chart titles are not used; charts retain accessible labels.
 
 ## Local development (Docker)
 

@@ -1,5 +1,5 @@
 import { h } from '../../h.js'
-import { formatEasternClock, formatEasternNavigation } from './panel-helpers.js'
+import { bindChartTooltip, formatChartValue, formatEasternClock, formatEasternNavigation } from './panel-helpers.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -28,7 +28,7 @@ export function cloudColor(value, isDay) {
   return '#9595a7'
 }
 
-export function renderNightSkyWindow(validHours, start) {
+export function renderNightSkyWindow(validHours, start, tooltip = {}) {
   const rows = [
     { label: 'High', key: 'cloudCoverHigh' },
     { label: 'Mid', key: 'cloudCoverMid' },
@@ -45,10 +45,9 @@ export function renderNightSkyWindow(validHours, start) {
   const chart = svgElement('svg', {
     class: 'night-chart',
     viewBox: `0 0 ${width} ${height}`,
-    role: 'img',
+    role: 'group',
     'aria-label': `Hourly cloud cover forecast for ${validHours.length} hours. Daylight uses yellow shades and nighttime uses blue shades. Rows show high, middle, and low clouds. Times are UTC.`,
   })
-  chart.append(svgElement('title', {}, '24-hour cloud-cover heatmap'))
 
   rows.forEach((row, rowIndex) => {
     const rowY = top + rowIndex * rowHeight
@@ -71,8 +70,11 @@ export function renderNightSkyWindow(validHours, start) {
         fill: cloudColor(value, hour.isDay),
         class: 'night-cell',
       })
-      const label = Number.isFinite(value) ? `${value}%` : 'No data'
-      cell.append(svgElement('title', {}, `${hour.time} UTC, ${row.label.toLowerCase()}: ${label}`))
+      const tooltipRows = rows.map((layer) => ({
+        label: layer.label,
+        value: formatChartValue(hour[layer.key], '%', 0),
+      }))
+      bindChartTooltip(cell, tooltip, tooltipRows, hour.time)
       chart.append(cell)
 
       if (rowIndex === 0 && hourIndex % 4 === 0) {
@@ -128,7 +130,7 @@ export function renderNightSkyWindow(validHours, start) {
   return chart
 }
 
-export function renderNightSkyChart(hours = []) {
+export function renderNightSkyChart(hours = [], tooltip = {}) {
   const validHours = hours
     .filter((hour) => Number.isFinite(Date.parse(hour.time)))
     .sort((first, second) => Date.parse(first.time) - Date.parse(second.time))
@@ -145,13 +147,14 @@ export function renderNightSkyChart(hours = []) {
   const controls = h('div', { class: 'night-chart-controls' }, previous, range, next)
 
   function updateWindow() {
+    tooltip.hide?.()
     const windowHours = validHours.slice(windowStart, windowStart + windowSize)
     const windowStartTime = Date.parse(windowHours[0].time)
     const windowEndTime = Math.min(windowStartTime + windowSize * hourMs, Date.parse(windowHours.at(-1).time) + hourMs)
     previous.disabled = windowStart === 0
     next.disabled = windowStart + windowSize >= validHours.length
     range.textContent = `${formatEasternNavigation(windowStartTime)} - ${formatEasternNavigation(windowEndTime)}`
-    chartHost.replaceChildren(renderNightSkyWindow(windowHours, windowStartTime))
+    chartHost.replaceChildren(renderNightSkyWindow(windowHours, windowStartTime, tooltip))
   }
 
   previous.addEventListener('click', () => {
