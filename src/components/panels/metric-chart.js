@@ -178,7 +178,7 @@ export function renderStandaloneMetricWindow(hours, start, metric, tooltip = {})
       bar.setAttribute('tabindex', '0')
       bar.setAttribute('role', 'img')
       bar.setAttribute('aria-label', rows.map((row) => `${row.label}: ${row.value}`).join('\n'))
-      const show = (event) => tooltip.show?.(event, rows)
+      const show = (event) => tooltip.show?.(event, rows, hour.time)
       const hover = (event) => {
         if (event.pointerType !== 'touch') show(event)
       }

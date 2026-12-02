@@ -263,6 +263,9 @@ describe('source panel matrix', () => {
         aerosolOpticalDepth: 0.206,
         dust: 12.4,
         pm25: 6.7,
+      }, {
+        time: '2026-01-01T13:00:00Z',
+        extinction: 0.5,
       }],
     })
     const bar = wrapper.get('rect.night-cell')
@@ -271,15 +274,20 @@ describe('source panel matrix', () => {
     await bar.trigger('pointerenter', { clientX: 100, clientY: 100 })
     const tooltip = document.querySelector('[role="tooltip"]')
     expect(tooltip).not.toBeNull()
+    expect(tooltip.firstElementChild.className).toBe('chart-tooltip-time')
+    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 7 AM')
     expect([...tooltip.querySelectorAll('.chart-tooltip-row')].map((row) =>
-      [row.querySelector('strong').textContent, row.querySelector('span').textContent],
+      [...row.children].map((cell) => cell.textContent),
     )).toEqual([
       ['Transparency', '0.44 mag / air mass'],
-      ['AOD', '0.21'],
+      ['AOD (550 nm)', '0.21'],
       ['Dust', '12 μg/m³'],
       ['Smoke/PM2.5', '7 μg/m³'],
     ])
+    await wrapper.findAll('rect.night-cell')[1].trigger('pointerenter')
+    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 8 AM')
     await bar.trigger('pointermove', { clientX: 150, clientY: 130 })
+    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 7 AM')
     expect(tooltip.style.left).toBe('162px')
     expect(tooltip.style.top).toBe('142px')
     await bar.trigger('pointerleave')

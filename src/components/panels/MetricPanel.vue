@@ -2,6 +2,7 @@
 import { nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import { renderStandaloneMetric } from './metric-chart.js'
+import { formatEasternNavigation } from './panel-helpers.js'
 
 const props = defineProps({
   source: {
@@ -16,17 +17,17 @@ const props = defineProps({
 
 const chartHost = ref(null)
 const tooltipElement = ref(null)
-const tooltip = reactive({ visible: false, x: 0, y: 0, rows: [] })
+const tooltip = reactive({ visible: false, x: 0, y: 0, time: '', rows: [] })
 
 function hideTooltip() {
   tooltip.visible = false
 }
 
-function showTooltip(event, rows) {
+function showTooltip(event, rows, time) {
   const bounds = event.currentTarget.getBoundingClientRect()
   const x = ('clientX' in event ? event.clientX : bounds.right) + 12
   const y = ('clientY' in event ? event.clientY : bounds.top) + 12
-  Object.assign(tooltip, { visible: true, x, y, rows })
+  Object.assign(tooltip, { visible: true, x, y, time: formatEasternNavigation(time), rows })
   nextTick(() => {
     if (!tooltip.visible || !tooltipElement.value) return
     const { width, height } = tooltipElement.value.getBoundingClientRect()
@@ -93,6 +94,7 @@ watch(() => [props.source.data, props.metric], renderChart, { deep: true })
         role="tooltip"
         :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
       >
+        <div class="chart-tooltip-time"><strong>{{ tooltip.time }}</strong></div>
         <div v-for="row in tooltip.rows" :key="row.label" class="chart-tooltip-row">
           <span>{{ row.label }}</span>
           <span>{{ row.value }}</span>
@@ -117,6 +119,12 @@ watch(() => [props.source.data, props.metric], renderChart, { deep: true })
   color: #fff;
   font-size: 0.6rem;
   box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+}
+
+.chart-tooltip-time {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #343b50;
 }
 
 .chart-tooltip-row {

@@ -169,13 +169,13 @@ describe('metric chart', () => {
     expect(bars).toHaveLength(4)
     expect(bars[1].getAttribute('aria-label').split('\n')).toEqual([
       'Transparency: 0.44 mag / air mass',
-      'AOD: 0.21',
+      'AOD (550 nm): 0.21',
       'Dust: 12 μg/m³',
       'Smoke/PM2.5: 7 μg/m³',
     ])
     expect(bars[0].getAttribute('aria-label').split('\n')).toEqual([
       'Transparency: 0.25 mag / air mass',
-      'AOD: No data',
+      'AOD (550 nm): No data',
       'Dust: No data',
       'Smoke/PM2.5: No data',
     ])
@@ -200,13 +200,13 @@ describe('metric chart', () => {
     const bars = [...chart.querySelectorAll('rect.night-cell')]
     expect(bars[0].getAttribute('aria-label').split('\n')).toEqual([
       'Transparency: 0.50 mag / air mass',
-      'AOD: 0.00',
+      'AOD (550 nm): 0.00',
       'Dust: 0 μg/m³',
       'Smoke/PM2.5: 0 μg/m³',
     ])
     expect(bars[1].getAttribute('aria-label').split('\n')).toEqual([
       'Transparency: No data',
-      'AOD: No data',
+      'AOD (550 nm): No data',
       'Dust: No data',
       'Smoke/PM2.5: No data',
     ])

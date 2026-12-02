@@ -50,6 +50,8 @@ Missing AOD leaves the base estimate unchanged; dust and PM2.5 are contextual on
 Each chart column's hover tooltip shows adjusted extinction and AOD to two decimal
 places, and dust and Smoke/PM2.5 rounded to whole μg/m³. Missing readings are marked “No data”.
 This HTML tooltip appears immediately on hover, keyboard focus, or a mobile tap.
+Its first row shows the bar's date and hour in the chart's Eastern Time format,
+separated from the readings by a subtle divider.
 Move off the bar, tap elsewhere, or press Escape to dismiss it. It stays within
 the viewport and closes on scrolling, resizing, or chart navigation.
 Astronomical Seeing continues to use only 7Timer! seeing data.
