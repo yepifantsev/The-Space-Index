@@ -6,6 +6,17 @@ export const attribution = [
 ]
 export const seeingTitle = 'Astronomical Seeing'
 
+export function transparencyTooltipRows(hour) {
+  const reading = (value, unit = '', decimals = 2) =>
+    Number.isFinite(value) ? `${value.toFixed(decimals)}${unit}` : 'No data'
+  return [
+    { label: 'Transparency', value: reading(hour.extinction, ' mag / air mass') },
+    { label: 'AOD', value: reading(hour.aerosolOpticalDepth) },
+    { label: 'Dust', value: reading(hour.dust, ' μg/m³', 0) },
+    { label: 'Smoke/PM2.5', value: reading(hour.pm25, ' μg/m³', 0) },
+  ]
+}
+
 export function transparencyNumeric(rating) {
   const values = [0.25, 0.35, 0.45, 0.55, 0.65, 0.775, 0.925, 1.1]
   return values[rating - 1]

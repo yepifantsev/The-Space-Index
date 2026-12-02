@@ -1,5 +1,6 @@
 import { h } from '../../h.js'
 import { formatEasternClock, formatEasternNavigation } from './panel-helpers.js'
+import { transparencyTooltipRows } from '../../formatters/transparency.formatter.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
@@ -95,7 +96,7 @@ export function windShearColor(mph) {
   return '#d66b63'
 }
 
-export function renderStandaloneMetricWindow(hours, start, metric) {
+export function renderStandaloneMetricWindow(hours, start, metric, tooltip = {}) {
   const width = 400
   const height = 280
   const left = 58
@@ -113,10 +114,12 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
   const chart = svgElement('svg', {
     class: 'night-chart',
     viewBox: `0 0 ${width} ${height}`,
-    role: 'img',
+    role: metric.type === 'transparency' ? 'group' : 'img',
     'aria-label': `${metric.title} forecast.`,
   })
-  chart.append(svgElement('title', {}, `24-hour ${metric.title} forecast`))
+  if (metric.type !== 'transparency') {
+    chart.append(svgElement('title', {}, `24-hour ${metric.title} forecast`))
+  }
 
   metric.ticks.forEach((tick) => {
     const tickY = y(tick.value)
@@ -171,16 +174,25 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
       class: 'night-cell',
     })
     if (metric.type === 'transparency') {
-      const reading = (value, unit = '', decimals = 2) => {
-        if (!Number.isFinite(value)) return 'No data'
-        return `${value.toFixed(decimals)}${unit}`
+      const rows = transparencyTooltipRows(hour)
+      bar.setAttribute('tabindex', '0')
+      bar.setAttribute('role', 'img')
+      bar.setAttribute('aria-label', rows.map((row) => `${row.label}: ${row.value}`).join('\n'))
+      const show = (event) => tooltip.show?.(event, rows)
+      const hover = (event) => {
+        if (event.pointerType !== 'touch') show(event)
       }
-      bar.append(svgElement('title', {}, [
-        `Transparency: ${reading(hour.extinction, ' mag / air mass', 2)}`,
-        `AOD: ${reading(hour.aerosolOpticalDepth)}`,
-        `Dust: ${reading(hour.dust, ' μg/m³', 0)}`,
-        `Smoke/PM2.5: ${reading(hour.pm25, ' μg/m³', 0)}`,
-      ].join('\n')))
+      bar.addEventListener('pointerenter', hover)
+      bar.addEventListener('pointermove', hover)
+      bar.addEventListener('pointerleave', (event) => {
+        if (event.pointerType !== 'touch') tooltip.hide?.()
+      })
+      bar.addEventListener('click', (event) => {
+        event.stopPropagation()
+        show(event)
+      })
+      bar.addEventListener('focus', show)
+      bar.addEventListener('blur', () => tooltip.hide?.())
     }
     chart.append(bar)
   })
@@ -239,7 +251,7 @@ export function renderStandaloneMetricWindow(hours, start, metric) {
   return chart
 }
 
-export function renderStandaloneMetric(hours = [], metric) {
+export function renderStandaloneMetric(hours = [], metric, tooltip = {}) {
   const validHours = hours
     .filter((hour) => Number.isFinite(Date.parse(hour.time)))
     .sort((first, second) => Date.parse(first.time) - Date.parse(second.time))
@@ -265,6 +277,7 @@ export function renderStandaloneMetric(hours = [], metric) {
   const controls = h('div', { class: 'night-chart-controls' }, previous, range, next)
 
   function updateWindow() {
+    tooltip.hide?.()
     const windowStartTime = initialWindowStartTime + windowOffset
     const windowEndTime = windowStartTime + windowMs
     const windowHours = validHours.filter((hour) => {
@@ -304,7 +317,7 @@ export function renderStandaloneMetric(hours = [], metric) {
     previous.disabled = windowOffset <= 0
     next.disabled = windowOffset >= maxWindowOffset
     range.textContent = `${formatEasternNavigation(windowStartTime)} - ${formatEasternNavigation(windowEndTime)}`
-    chartHost.replaceChildren(renderStandaloneMetricWindow(chartHours, windowStartTime, metric))
+    chartHost.replaceChildren(renderStandaloneMetricWindow(chartHours, windowStartTime, metric, tooltip))
   }
 
   previous.addEventListener('click', () => {

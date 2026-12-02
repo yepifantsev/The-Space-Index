@@ -167,13 +167,13 @@ describe('metric chart', () => {
     const wrapper = renderStandaloneMetric(forecast, transparencyMetric)
     const bars = wrapper.querySelectorAll('rect.night-cell')
     expect(bars).toHaveLength(4)
-    expect(bars[1].querySelector('title').textContent.split('\n')).toEqual([
+    expect(bars[1].getAttribute('aria-label').split('\n')).toEqual([
       'Transparency: 0.44 mag / air mass',
       'AOD: 0.21',
       'Dust: 12 μg/m³',
       'Smoke/PM2.5: 7 μg/m³',
     ])
-    expect(bars[0].querySelector('title').textContent.split('\n')).toEqual([
+    expect(bars[0].getAttribute('aria-label').split('\n')).toEqual([
       'Transparency: 0.25 mag / air mass',
       'AOD: No data',
       'Dust: No data',
@@ -197,14 +197,14 @@ describe('metric chart', () => {
       { time: '2026-01-01T00:00:00Z', extinction: 0.5, aerosolOpticalDepth: 0, dust: 0, pm25: 0 },
       { time: '2026-01-01T01:00:00Z', extinction: null, aerosolOpticalDepth: null, dust: NaN, pm25: Infinity },
     ], start, transparencyMetric)
-    const tooltips = [...chart.querySelectorAll('rect.night-cell title')]
-    expect(tooltips[0].textContent.split('\n')).toEqual([
+    const bars = [...chart.querySelectorAll('rect.night-cell')]
+    expect(bars[0].getAttribute('aria-label').split('\n')).toEqual([
       'Transparency: 0.50 mag / air mass',
       'AOD: 0.00',
       'Dust: 0 μg/m³',
       'Smoke/PM2.5: 0 μg/m³',
     ])
-    expect(tooltips[1].textContent.split('\n')).toEqual([
+    expect(bars[1].getAttribute('aria-label').split('\n')).toEqual([
       'Transparency: No data',
       'AOD: No data',
       'Dust: No data',

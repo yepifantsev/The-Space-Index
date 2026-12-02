@@ -57,7 +57,7 @@ const goodFixtures = {
         extinction: 0.45,
       }],
     },
-    expectedText: 'Atmospheric Transparency',
+    expectedText: 'Extinction (mag / air mass)',
   },
   'astronomical-seeing': {
     data: {
@@ -253,6 +253,94 @@ describe('source panel matrix', () => {
       const wrapper = mountPanel(name, fixture.data)
       expect(wrapper.find('.panel-title-info').attributes('title')).toBeTruthy()
     }
+  })
+
+  test('transparency shows an immediate HTML tooltip on hover and hides it on leaving', async () => {
+    const wrapper = mountPanel('transparency', {
+      forecast: [{
+        time: '2026-01-01T12:00:00Z',
+        extinction: 0.443396,
+        aerosolOpticalDepth: 0.206,
+        dust: 12.4,
+        pm25: 6.7,
+      }],
+    })
+    const bar = wrapper.get('rect.night-cell')
+    expect(wrapper.find('svg title').exists()).toBe(false)
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('pointerenter', { clientX: 100, clientY: 100 })
+    const tooltip = document.querySelector('[role="tooltip"]')
+    expect(tooltip).not.toBeNull()
+    expect([...tooltip.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      [row.querySelector('strong').textContent, row.querySelector('span').textContent],
+    )).toEqual([
+      ['Transparency', '0.44 mag / air mass'],
+      ['AOD', '0.21'],
+      ['Dust', '12 μg/m³'],
+      ['Smoke/PM2.5', '7 μg/m³'],
+    ])
+    await bar.trigger('pointermove', { clientX: 150, clientY: 130 })
+    expect(tooltip.style.left).toBe('162px')
+    expect(tooltip.style.top).toBe('142px')
+    await bar.trigger('pointerleave')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test('transparency supports taps, outside dismissal, keyboard focus and chart navigation', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    const wrapper = mountPanel('transparency', {
+      forecast: Array.from({ length: 48 }, (_, index) => ({
+        time: new Date(Date.UTC(2026, 0, 1, index)).toISOString(),
+        extinction: 0.5,
+      })),
+    })
+    const bar = wrapper.get('rect.night-cell')
+    await bar.trigger('pointerenter', { pointerType: 'touch' })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('click', { clientX: 80, clientY: 100 })
+    await bar.trigger('pointerleave', { pointerType: 'touch' })
+    expect(document.querySelector('[role="tooltip"]').textContent).toContain('No data')
+    document.body.click()
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    await bar.trigger('focus')
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('focus')
+    await bar.trigger('blur')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    await bar.trigger('click')
+    await wrapper.get('[aria-label="Next 24 hours"]').trigger('click')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await wrapper.get('rect.night-cell').trigger('pointerenter')
+    expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
+    await wrapper.setProps({ source: { ...wrapper.props('source'), data: null } })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test('transparency clamps its tooltip within the viewport and dismisses on scroll or resize', async () => {
+    const wrapper = mountPanel('transparency', goodFixtures.transparency.data)
+    const bar = wrapper.get('rect.night-cell')
+    await bar.trigger('pointerenter')
+    const tooltip = document.querySelector('[role="tooltip"]')
+    const bounds = vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 120))
+    await bar.trigger('pointermove', { clientX: window.innerWidth - 2, clientY: window.innerHeight - 2 })
+    await nextTick()
+    expect(tooltip.style.left).toBe(`${window.innerWidth - 248}px`)
+    expect(tooltip.style.top).toBe(`${window.innerHeight - 128}px`)
+    bounds.mockRestore()
+    window.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await bar.trigger('pointerenter')
+    window.dispatchEvent(new Event('resize'))
+    await nextTick()
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
   for (const name of Object.keys(vuePanels)) {
