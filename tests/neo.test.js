@@ -4,7 +4,7 @@ import {
   classifyNEO,
   estimateDiameterMeters,
   formatRaw,
-} from '../src/formatters/neo.formatter.js'
+} from '../src/formatters/neo.formatter.ts'
 
 test('NEO diameter estimate uses the NASA moderate-albedo conversion', () => {
   assert.equal(estimateDiameterMeters(null), null)

@@ -1,6 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
-import { title } from '../../formatters/upper-air-wind.formatter.js'
+import { title } from '../../formatters/upper-air-wind.formatter.ts'
 
 defineProps({
   source: {

@@ -1,6 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
-import { chartTitle } from '../../formatters/dew-point.formatter.js'
+import { chartTitle } from '../../formatters/dew-point.formatter.ts'
 
 defineProps({
   source: {

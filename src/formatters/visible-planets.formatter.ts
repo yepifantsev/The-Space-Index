@@ -1,5 +1,51 @@
+import type { AttributionLink, ClockInput } from './transparency.formatter'
+
+/* 
+ * This formatter processes raw data from NASA/JPL Horizons to produce
+ * a list of visible planets with their rise, set, and maximum elevation times.
+ */
+
+export interface HorizonsPosition {
+  time: string
+  ra: number
+  dec: number
+  azimuth: number
+  altitude: number
+  apparentMagnitude: number | null
+}
+
+export interface FormattedPlanet {
+  name: string
+  icon: string
+  aboveHorizon: boolean
+  altitude: number | null
+  azimuth: number | null
+  constellation: string | null
+  rise: string | null
+  set: string | null
+  maximumElevation: number | null
+  maximumElevationTime: string | null
+  apparentMagnitude: number | null
+}
+
+export interface VisiblePlanetsRawPayload {
+  location?: unknown
+  horizons?: Array<{
+    name: string
+    text: string
+  }>
+}
+
+export interface FormattedVisiblePlanetsData {
+  location: unknown
+  planets: FormattedPlanet[]
+}
+
 export const title = 'Visible Planets Tonight'
-export const attribution = { label: 'NASA/JPL Horizons', url: 'https://ssd.jpl.nasa.gov/horizons/' }
+export const attribution: AttributionLink = {
+  label: 'NASA/JPL Horizons',
+  url: 'https://nasa.gov',
+}
 
 const PLANETS = [
   { name: 'Mercury', id: '199', icon: '☿' },
@@ -9,11 +55,11 @@ const PLANETS = [
   { name: 'Saturn', id: '699', icon: '♄' },
   { name: 'Uranus', id: '799', icon: '⛢' },
   { name: 'Neptune', id: '899', icon: '♆' },
-]
+] as const
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-function constellationFromRa(raHours) {
+function constellationFromRa(raHours: number): string {
   if (raHours < 2) return 'Pisces'
   if (raHours < 4) return 'Aries'
   if (raHours < 6) return 'Taurus'
@@ -29,10 +75,11 @@ function constellationFromRa(raHours) {
   return 'Pisces'
 }
 
-function parseHorizons(text) {
-  const positions = []
+// Parses the raw Horizons text data
+function parseHorizons(text: string): HorizonsPosition[] {
+  const positions: HorizonsPosition[] = []
   const re = /^ (\d{4}-[A-Z][a-z]{2}-\d{2})\s+(\d{2}:\d{2})\s+(.*)$/gm
-  let match
+  let match: RegExpExecArray | null
   while ((match = re.exec(text)) !== null) {
     const monthIndex = MONTHS.indexOf(match[1].slice(5, 8))
     const [year, , day] = match[1].split('-')
@@ -51,9 +98,10 @@ function parseHorizons(text) {
   return positions
 }
 
-function nextRiseSet(positions, nowMs) {
-  let rise = null
-  let set = null
+// Determines the next rise and set times
+function nextRiseSet(positions: HorizonsPosition[], nowMs: number): { rise: string | null; set: string | null } {
+  let rise: string | null = null
+  let set: string | null = null
   for (let index = 1; index < positions.length; index += 1) {
     const previous = positions[index - 1]
     const current = positions[index]
@@ -61,29 +109,37 @@ function nextRiseSet(positions, nowMs) {
     if (time < nowMs) continue
     if (previous.altitude <= 0 && current.altitude > 0 && !rise) {
       const previousTime = Date.parse(previous.time)
-      rise = new Date(previousTime + (time - previousTime) * (-previous.altitude / (current.altitude - previous.altitude))).toISOString()
+      rise = new Date(
+        previousTime + (time - previousTime) * (-previous.altitude / (current.altitude - previous.altitude)),
+      ).toISOString()
     }
     if (previous.altitude >= 0 && current.altitude < 0 && !set) {
       const previousTime = Date.parse(previous.time)
-      set = new Date(previousTime + (time - previousTime) * (previous.altitude / (previous.altitude - current.altitude))).toISOString()
+      set = new Date(
+        previousTime + (time - previousTime) * (previous.altitude / (previous.altitude - current.altitude)),
+      ).toISOString()
     }
   }
   return { rise, set }
 }
 
-export function formatRaw(raw, now = new Date()) {
+export function formatRaw(
+  raw: VisiblePlanetsRawPayload,
+  now: ClockInput = new Date(),
+): FormattedVisiblePlanetsData {
   const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
   const planets = (raw.horizons ?? []).map((planet) => {
     const positions = parseHorizons(planet.text)
-    const nearest = positions.reduce((best, position) => {
+    const nearest = positions.reduce<(HorizonsPosition & { distance: number }) | null>((best, position) => {
       const distance = Math.abs(Date.parse(position.time) - at.getTime())
       return !best || distance < best.distance ? { ...position, distance } : best
     }, null)
     const { rise, set } = nextRiseSet(positions, at.getTime())
     const upcoming = positions.filter((position) => Date.parse(position.time) >= at.getTime())
-    const maximum = upcoming.reduce((best, position) =>
-      !best || position.altitude > best.altitude ? position : best,
-    null)
+    const maximum = upcoming.reduce<HorizonsPosition | null>(
+      (best, position) => (!best || position.altitude > best.altitude ? position : best),
+      null,
+    )
     const definition = PLANETS.find((candidate) => candidate.name === planet.name)
     return {
       name: planet.name,

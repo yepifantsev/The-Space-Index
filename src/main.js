@@ -8,16 +8,16 @@ import {
   attribution as moonAttribution,
   formatMoonTimeline,
 } from './formatters/moon-timeline.formatter.js'
-import * as spaceWeatherSource from './formatters/space-weather.formatter.js'
-import * as nightForecastSource from './formatters/night-forecast.formatter.js'
+import * as spaceWeatherSource from './formatters/space-weather.formatter.ts'
+import * as nightForecastSource from './formatters/night-forecast.formatter.ts'
 import * as transparencySource from './formatters/transparency.formatter.ts'
-import * as dewPointSource from './formatters/dew-point.formatter.js'
-import * as windSource from './formatters/wind.formatter.js'
-import * as upperAirWindSource from './formatters/upper-air-wind.formatter.js'
+import * as dewPointSource from './formatters/dew-point.formatter.ts'
+import * as windSource from './formatters/wind.formatter.ts'
+import * as upperAirWindSource from './formatters/upper-air-wind.formatter.ts'
 import * as launchesSource from './formatters/launches.formatter.ts'
-import * as visiblePlanetsSource from './formatters/visible-planets.formatter.js'
+import * as visiblePlanetsSource from './formatters/visible-planets.formatter.ts'
 import * as celestialEventsSource from './formatters/celestial-events.formatter.ts'
-import * as neoSource from './formatters/neo.formatter.js'
+import * as neoSource from './formatters/neo.formatter.ts'
 import * as newsSource from './formatters/news.formatter.ts'
 import * as satellitesSource from './formatters/satellites.formatter.ts'
 

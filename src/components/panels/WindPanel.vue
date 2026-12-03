@@ -1,6 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
-import { chartTitle, tooltipLabel } from '../../formatters/wind.formatter.js'
+import { chartTitle, tooltipLabel } from '../../formatters/wind.formatter.ts'
 
 defineProps({
   source: {

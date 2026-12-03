@@ -1,6 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
-import { vectorShearTitle } from '../../formatters/upper-air-wind.formatter.js'
+import { vectorShearTitle } from '../../formatters/upper-air-wind.formatter.ts'
 
 defineProps({
   source: {
