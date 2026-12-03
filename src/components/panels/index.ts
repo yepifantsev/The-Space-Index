@@ -1,3 +1,4 @@
+import type { Component } from 'vue'
 import VisiblePlanetsPanel from './VisiblePlanetsPanel.vue'
 import SpaceWeatherPanel from './SpaceWeatherPanel.vue'
 import TransparencyPanel from './TransparencyPanel.vue'
@@ -15,7 +16,7 @@ import SatellitesPanel from './SatellitesPanel.vue'
 import NewsPanel from './NewsPanel.vue'
 import UnknownSourcePanel from './UnknownSourcePanel.vue'
 
-export const vuePanels = {
+export const vuePanels: Record<string, Component> = {
   'visible-planets': VisiblePlanetsPanel,
   'space-weather': SpaceWeatherPanel,
   transparency: TransparencyPanel,
@@ -33,6 +34,6 @@ export const vuePanels = {
   news: NewsPanel,
 }
 
-export function getVuePanel(sourceName) {
+export function getVuePanel(sourceName: string): Component {
   return vuePanels[sourceName] ?? UnknownSourcePanel
 }

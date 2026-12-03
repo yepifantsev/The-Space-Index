@@ -1,14 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatEasternNavigation } from './panel-helpers.js'
+import { formatEasternNavigation } from './panel-helpers'
+import type { PanelSource } from './MetricPanel.vue'
+import type { FormattedCelestialEventsData, MeteorShowerItem } from '../../formatters/celestial-events.formatter'
 
-const props = defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+interface ShowerViewItem extends MeteorShowerItem {
+  name?: string
+  zhr?: number
+}
+
+const props = defineProps<{
+  source: PanelSource<Omit<FormattedCelestialEventsData, 'showers'> & { showers: ShowerViewItem[] }>
+}>()
 
 const showers = computed(() => props.source.data?.showers ?? [])
 const comets = computed(() => props.source.data?.comets ?? [])
@@ -31,7 +35,7 @@ const comets = computed(() => props.source.data?.comets ?? [])
             <strong>{{ shower.name }}</strong>
             <div class="muted">
               Peak ZHR:
-              <strong><em>{{ Number.isFinite(shower.zhr) ? String(Math.round(shower.zhr)) : '—' }}</em></strong>
+              <strong><em>{{ typeof shower.zhr === 'number' && Number.isFinite(shower.zhr) ? String(Math.round(shower.zhr)) : '—' }}</em></strong>
               <template v-if="shower.peakUtc"> ({{ formatEasternNavigation(shower.peakUtc) }})</template>
             </div>
             <div class="zhr-meter">

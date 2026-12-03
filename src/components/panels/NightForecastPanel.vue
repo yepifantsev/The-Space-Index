@@ -1,22 +1,25 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import ChartTooltip from './ChartTooltip.vue'
-import { renderNightSkyChart } from './night-forecast-chart.js'
+import { renderNightSkyChart, type NightSkyHourPoint } from './night-forecast-chart'
+import type { PanelSource } from './MetricPanel.vue'
 
-const props = defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+export interface NightForecastPanelData {
+  forecastHours?: NightSkyHourPoint[]
+  nightHours?: NightSkyHourPoint[]
+}
 
-const chartHost = ref(null)
-const tooltip = ref(null)
+const props = defineProps<{
+  source: PanelSource<NightForecastPanelData>
+}>()
+
+const chartHost = ref<HTMLDivElement | null>(null)
+const tooltip = ref<InstanceType<typeof ChartTooltip> | null>(null)
 const titleInfo = 'Cloud cover by altitude shows where moisture is blocking the sky—low and mid-level clouds hide celestial targets completely, while thin high-level clouds create haze and halos that dim faint objects.'
 
-function renderChart() {
-  tooltip.value?.hide()
+function renderChart(): void {
+  tooltip.value?.hide?.()
   if (!chartHost.value) return
   chartHost.value.replaceChildren()
 
@@ -31,7 +34,7 @@ function renderChart() {
   chartHost.value.append(
     renderNightSkyChart(
       props.source.data.forecastHours ?? props.source.data.nightHours ?? [],
-      tooltip.value,
+      tooltip.value ?? undefined,
     ),
   )
 }

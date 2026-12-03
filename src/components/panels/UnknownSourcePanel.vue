@@ -1,12 +1,10 @@
-<script setup>
+<script setup lang="ts">
 import PanelCard from './PanelCard.vue'
+import type { PanelSource } from './MetricPanel.vue'
 
-defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+defineProps<{
+  source: Omit<PanelSource, 'title'> & { title?: string }
+}>()
 </script>
 
 <template>

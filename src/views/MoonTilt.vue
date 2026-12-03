@@ -1,9 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import { marked } from 'marked'
 import guideContent from '../../assets/moon-tilt-implementation-summary.md?raw'
 
-const renderedHtml = computed(() => marked.parse(guideContent))
+const renderedHtml = computed<string>(() => marked.parse(guideContent, { async: false }))
 </script>
 
 <template>

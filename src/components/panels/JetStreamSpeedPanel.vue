@@ -1,15 +1,12 @@
-<script setup>
-import MetricPanel from './MetricPanel.vue'
-import { title } from '../../formatters/upper-air-wind.formatter.ts'
+<script setup lang="ts">
+import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
+import { title } from '../../formatters/upper-air-wind.formatter'
 
-defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+defineProps<{
+  source: PanelSource<MetricPanelData>
+}>()
 
-const metric = {
+const metric: MetricPanelConfig = {
   type: 'jet',
   title,
   yLabel: 'Wind Speed (mph)',

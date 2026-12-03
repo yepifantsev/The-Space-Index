@@ -10,7 +10,7 @@ export interface TooltipRow {
 
 // show/hide tooltip controller interface
 export interface ChartTooltipController {
-  show?: (event: Event, rows: TooltipRow[], time?: string) => void
+  show?: (event: Event, rows: TooltipRow[], time?: DateInput) => void
   hide?: () => void
 }
 
@@ -39,7 +39,7 @@ export function formatChartValue(value: number | null | undefined, unit = '', de
 export function chartTooltipEvents(
   tooltip: ChartTooltipController | null | undefined,
   rows: TooltipRow[],
-  time?: string,
+  time?: DateInput,
 ) {
   const show = (event: Event) => tooltip?.show?.(event, rows, time)
   const hover = (event: PointerEvent) => {
@@ -68,7 +68,7 @@ export function bindChartTooltip(
   element: Element,
   tooltip: ChartTooltipController | null | undefined,
   rows: TooltipRow[],
-  time?: string,
+  time?: DateInput,
 ): void {
   element.setAttribute('tabindex', '0')
   element.setAttribute('role', 'img')

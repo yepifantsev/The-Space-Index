@@ -1,15 +1,31 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import ChartTooltip from './ChartTooltip.vue'
-import { chartTooltipEvents, formatEasternDate, formatEasternNavigation, kpColor } from './panel-helpers.js'
+import {
+  chartTooltipEvents,
+  formatEasternDate,
+  formatEasternNavigation,
+  kpColor,
+  type ChartTooltipController,
+  type TooltipRow,
+} from './panel-helpers'
+import type { PanelSource } from './MetricPanel.vue'
+import type { FormattedSpaceWeatherData } from '../../formatters/space-weather.formatter'
 
-const props = defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+interface KpBarItem {
+  time: number
+  rows: TooltipRow[]
+  x: number
+  y: number
+  width: number
+  height: number
+  color: string
+}
+
+const props = defineProps<{
+  source: PanelSource<FormattedSpaceWeatherData>
+}>()
 
 const KP_INTERVAL_MS = 3 * 60 * 60 * 1000
 const KP_WINDOW_MS = 24 * KP_INTERVAL_MS
@@ -23,17 +39,17 @@ const plotWidth = right - left
 const plotHeight = bottom - top
 
 const latest = computed(() => props.source.data?.latest ?? null)
-const tooltip = ref(null)
-const tooltipController = {
-  show: (...args) => tooltip.value?.show(...args),
-  hide: () => tooltip.value?.hide(),
+const tooltip = ref<InstanceType<typeof ChartTooltip> | null>(null)
+const tooltipController: ChartTooltipController = {
+  show: (event, rows, time) => tooltip.value?.show?.(event, rows, time),
+  hide: () => tooltip.value?.hide?.(),
 }
-watch(() => props.source.data, () => tooltip.value?.hide(), { deep: true })
+watch(() => props.source.data, () => tooltip.value?.hide?.(), { deep: true })
 const now = Date.now()
 const start = now - KP_WINDOW_MS
 
-const x = (time) => left + ((time - start) / KP_WINDOW_MS) * plotWidth
-const y = (kp) => bottom - (kp / 9) * plotHeight
+const x = (time: number): number => left + ((time - start) / KP_WINDOW_MS) * plotWidth
+const y = (kp: number): number => bottom - (kp / 9) * plotHeight
 
 const readings = computed(() => {
   const rows = props.source.data?.kp
@@ -44,11 +60,12 @@ const readings = computed(() => {
       time: Date.parse(reading.time),
       kp: Number(reading.kp),
     }))
-    .filter((reading) =>
-      Number.isFinite(reading.time)
-      && Number.isFinite(reading.kp)
-      && reading.kp >= 0
-      && reading.kp <= 9,
+    .filter(
+      (reading) =>
+        Number.isFinite(reading.time) &&
+        Number.isFinite(reading.kp) &&
+        reading.kp >= 0 &&
+        reading.kp <= 9,
     )
     .sort((first, second) => first.time - second.time)
 })
@@ -60,21 +77,25 @@ const dateTicks = computed(() =>
     .map((reading) => reading.time),
 )
 
-const bars = computed(() => readings.value.map((reading) => {
-  const slotStart = Math.max(start, reading.time)
-  const slotEnd = Math.min(now, reading.time + KP_INTERVAL_MS)
-  if (slotEnd <= slotStart) return null
+const bars = computed<KpBarItem[]>(() =>
+  readings.value
+    .map((reading): KpBarItem | null => {
+      const slotStart = Math.max(start, reading.time)
+      const slotEnd = Math.min(now, reading.time + KP_INTERVAL_MS)
+      if (slotEnd <= slotStart) return null
 
-  return {
-    time: reading.time,
-    rows: [{ label: 'Kp', value: String(reading.kp) }],
-    x: x(slotStart),
-    y: y(reading.kp),
-    width: Math.max(0, (x(slotEnd) - x(slotStart)) * 0.84),
-    height: Math.max(1, bottom - y(reading.kp)),
-    color: kpColor(reading.kp),
-  }
-}).filter(Boolean))
+      return {
+        time: reading.time,
+        rows: [{ label: 'Kp', value: String(reading.kp) }],
+        x: x(slotStart),
+        y: y(reading.kp),
+        width: Math.max(0, (x(slotEnd) - x(slotStart)) * 0.84),
+        height: Math.max(1, bottom - y(reading.kp)),
+        color: kpColor(reading.kp),
+      }
+    })
+    .filter((bar): bar is KpBarItem => bar !== null),
+)
 </script>
 
 <template>
@@ -189,7 +210,7 @@ const bars = computed(() => readings.value.map((reading) => {
           Eastern Time
         </text>
       </svg>
-      </template>
+    </template>
 
     <template v-if="source.data != null">
       <div class="meta">Planetary K-index readings over the last 72 hours.</div>
