@@ -1,14 +1,27 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatLocationNavigation } from './panel-helpers.js'
+import { formatLocationNavigation } from '../../utils/panel-helpers'
+import type { PanelSource } from './MetricPanel.vue'
 
-const props = defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+export interface SatelliteNextPass {
+  time: string
+  maxAltitude?: number | null
+  direction?: string | null
+}
+
+export interface SatelliteItem {
+  name: string
+  nextPass?: SatelliteNextPass | null
+}
+
+export interface SatellitesPanelData {
+  satellites?: SatelliteItem[]
+}
+
+const props = defineProps<{
+  source: PanelSource<SatellitesPanelData>
+}>()
 
 const satellites = computed(() =>
   [...(props.source.data?.satellites ?? [])].sort((a, b) => {
@@ -20,7 +33,7 @@ const satellites = computed(() =>
   }),
 )
 
-function displayName(name) {
+function displayName(name: unknown): string {
   const base = typeof name === 'string' ? name : 'Unknown'
   return typeof name === 'string' && /^((CSS|ISS)(?:\s|$))/i.test(name) ? `${base} ⭐ ` : base
 }
@@ -38,12 +51,12 @@ function displayName(name) {
       <li
         v-for="satellite in satellites"
         :key="satellite.name"
-        :class="`satellite-item${satellite.nextPass?.maxAltitude < 30 ? ' satellite-row-muted' : ''}`"
+        :class="`satellite-item${(satellite.nextPass?.maxAltitude ?? Infinity) < 30 ? ' satellite-row-muted' : ''}`"
       >
         <strong>{{ displayName(satellite.name) }}</strong>
         <span v-if="satellite.nextPass" class="satellite-details">
           Next pass: {{ formatLocationNavigation(satellite.nextPass.time) }}
-          · {{ Number.isFinite(satellite.nextPass.maxAltitude) ? satellite.nextPass.maxAltitude.toFixed(0) : '—' }}°
+          · {{ typeof satellite.nextPass.maxAltitude === 'number' && Number.isFinite(satellite.nextPass.maxAltitude) ? satellite.nextPass.maxAltitude.toFixed(0) : '—' }}°
           · {{ typeof satellite.nextPass.direction === 'string' ? satellite.nextPass.direction : '—' }}
         </span>
       </li>

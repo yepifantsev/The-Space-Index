@@ -1,6 +1,6 @@
 import { fetchJson } from '../lib/http.js'
 import { DEFAULT_LOCATION } from '../lib/location.js'
-import { title, attribution, formatRaw } from '../../src/formatters/upper-air-wind.formatter.js'
+import { title, attribution, formatRaw } from '../../src/formatters/upper-air-wind.formatter.ts'
 
 export default {
   name: 'upper-air-wind',

@@ -1,18 +1,40 @@
-<script setup>
+<script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { formatEasternNavigation } from './panel-helpers.js'
+import {
+  formatEasternNavigation,
+  type ChartTooltipController,
+  type DateInput,
+  type TooltipRow,
+} from '../../utils/panel-helpers'
 
-const tooltipElement = ref(null)
-const tooltip = reactive({ visible: false, x: 0, y: 0, time: '', rows: [] })
+interface TooltipState {
+  visible: boolean
+  x: number
+  y: number
+  time: string
+  rows: TooltipRow[]
+}
 
-function hide() {
+const tooltipElement = ref<HTMLDivElement | null>(null)
+const tooltip = reactive<TooltipState>({
+  visible: false,
+  x: 0,
+  y: 0,
+  time: '',
+  rows: [],
+})
+
+function hide(): void {
   tooltip.visible = false
 }
 
-function show(event, rows, time) {
-  const bounds = event.currentTarget.getBoundingClientRect()
-  const x = ('clientX' in event ? event.clientX : bounds.right) + 12
-  const y = ('clientY' in event ? event.clientY : bounds.top) + 12
+function show(event: Event, rows: TooltipRow[], time?: DateInput): void {
+  const target = event.currentTarget instanceof Element ? event.currentTarget : null
+  const bounds = target?.getBoundingClientRect()
+  const clientX = 'clientX' in event && typeof event.clientX === 'number' ? event.clientX : (bounds?.right ?? 0)
+  const clientY = 'clientY' in event && typeof event.clientY === 'number' ? event.clientY : (bounds?.top ?? 0)
+  const x = clientX + 12
+  const y = clientY + 12
   Object.assign(tooltip, { visible: true, x, y, time: formatEasternNavigation(time), rows })
   nextTick(() => {
     if (!tooltip.visible || !tooltipElement.value) return
@@ -22,7 +44,7 @@ function show(event, rows, time) {
   })
 }
 
-function onKeydown(event) {
+function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') hide()
 }
 
@@ -41,7 +63,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', hide)
 })
 
-defineExpose({ show, hide })
+defineExpose<ChartTooltipController>({ show, hide })
 </script>
 
 <template>

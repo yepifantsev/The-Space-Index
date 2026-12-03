@@ -1,43 +1,37 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { isSafeUrl } from '../../h.js'
-import { formatLocationNavigation } from './panel-helpers.js'
+import { isSafeUrl } from '../../h'
+import { formatLocationNavigation, type DateInput } from '../../utils/panel-helpers'
+import type { AttributionLink } from '../../formatters/transparency.formatter'
 
-const props = defineProps({
-  id: {
-    type: String,
-    required: true,
+const props = withDefaults(
+  defineProps<{
+    id: string
+    title: string
+    updatedAt?: DateInput | null
+    attribution?: AttributionLink | AttributionLink[] | null
+    titleInfo?: string | null
+  }>(),
+  {
+    updatedAt: null,
+    attribution: null,
+    titleInfo: null,
   },
-  title: {
-    type: String,
-    required: true,
-  },
-  updatedAt: {
-    type: [String, Number, Date],
-    default: null,
-  },
-  attribution: {
-    type: [Object, Array],
-    default: null,
-  },
-  titleInfo: {
-    type: String,
-    default: null,
-  },
-})
+)
 
-const attributionLinks = computed(() => {
+// Format the updatedAt date for display
+const attributionLinks = computed<AttributionLink[]>(() => {
   const items = Array.isArray(props.attribution)
     ? props.attribution
     : props.attribution
       ? [props.attribution]
       : []
 
-  return items.filter((item) =>
-    item
-    && typeof item.label === 'string'
-    && typeof item.url === 'string'
-    && isSafeUrl(item.url),
+  return items.filter((item): item is AttributionLink =>
+    Boolean(item) &&
+    typeof item.label === 'string' &&
+    typeof item.url === 'string' &&
+    isSafeUrl(item.url),
   )
 })
 </script>

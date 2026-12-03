@@ -1,14 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatTime } from '../../h.js'
+import { formatTime } from '../../h'
+import type { PanelSource } from './MetricPanel.vue'
+import type { FormattedVisiblePlanetsData } from '../../formatters/visible-planets.formatter'
 
-const props = defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+const props = defineProps<{
+  source: PanelSource<FormattedVisiblePlanetsData>
+}>()
 
 const planets = computed(() => props.source.data?.planets ?? [])
 </script>

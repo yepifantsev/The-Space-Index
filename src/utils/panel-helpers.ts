@@ -1,21 +1,60 @@
 const EASTERN_TIME_ZONE = 'America/New_York'
 
-export function formatChartValue(value, unit = '', decimals = 2) {
-  return Number.isFinite(value) ? `${value.toFixed(decimals)}${unit}` : 'No data'
+export const SVG_NS = 'http://www.w3.org/2000/svg'
+
+// Chart tooltip row interface
+export interface TooltipRow {
+  label: string
+  value: string | number
 }
 
-export function chartTooltipEvents(tooltip, rows, time) {
-  const show = (event) => tooltip?.show?.(event, rows, time)
-  const hover = (event) => {
+// show/hide tooltip controller interface
+export interface ChartTooltipController {
+  show?: (event: Event, rows: TooltipRow[], time?: DateInput) => void
+  hide?: () => void
+}
+
+export type DateInput = string | number | Date
+
+// Shared helper function
+export function svgElement<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number> = {},
+  text?: string | null,
+): SVGElementTagNameMap[K] {
+  const element = document.createElementNS(SVG_NS, tag) as SVGElementTagNameMap[K]
+  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value))
+  if (text != null) element.textContent = text
+  return element
+}
+
+// Format chart value with unit and decimals, fallback to 'No data' if value is not a number
+export function formatChartValue(value: number | null | undefined, unit = '', decimals = 2): string {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? `${value.toFixed(decimals)}${unit}`
+    : 'No data'
+}
+
+// Tooltip event handlers for chart elements
+export function chartTooltipEvents(
+  tooltip: ChartTooltipController | null | undefined,
+  rows: TooltipRow[],
+  time?: DateInput,
+) {
+  const show = (event: Event) => tooltip?.show?.(event, rows, time)
+  const hover = (event: PointerEvent) => {
+    // Only show tooltip for non-touch events
     if (event.pointerType !== 'touch') show(event)
   }
+
   return {
     pointerenter: hover,
     pointermove: hover,
-    pointerleave: (event) => {
+    pointerleave: (event: PointerEvent) => {
+      // Only hide tooltip for non-touch events
       if (event.pointerType !== 'touch') tooltip?.hide?.()
     },
-    click: (event) => {
+    click: (event: MouseEvent) => {
       event.stopPropagation()
       show(event)
     },
@@ -24,16 +63,23 @@ export function chartTooltipEvents(tooltip, rows, time) {
   }
 }
 
-export function bindChartTooltip(element, tooltip, rows, time) {
+// Bind tooltip event handlers to a chart element
+export function bindChartTooltip(
+  element: Element,
+  tooltip: ChartTooltipController | null | undefined,
+  rows: TooltipRow[],
+  time?: DateInput,
+): void {
   element.setAttribute('tabindex', '0')
   element.setAttribute('role', 'img')
   element.setAttribute('aria-label', rows.map((row) => `${row.label}: ${row.value}`).join('\n'))
   for (const [event, handler] of Object.entries(chartTooltipEvents(tooltip, rows, time))) {
-    element.addEventListener(event, handler)
+    element.addEventListener(event, handler as EventListener)
   }
 }
 
-export function formatEasternClock(value) {
+// Format time as H[:MM] AM/PM
+export function formatEasternClock(value: DateInput): string {
   return new Intl.DateTimeFormat('en-US', {
     timeZone: EASTERN_TIME_ZONE,
     hour: 'numeric',
@@ -41,7 +87,8 @@ export function formatEasternClock(value) {
   }).format(new Date(value)).replace(':00', '')
 }
 
-export function formatEasternNavigation(value) {
+// Format date/time to Month Date, H[:MM] AM/PM
+export function formatEasternNavigation(value: DateInput | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
@@ -50,7 +97,8 @@ export function formatEasternNavigation(value) {
   return `${month} ${day}, ${formatEasternClock(date)}`
 }
 
-export function formatLocationNavigation(value) {
+// Format date/time to Month Date, H[:MM] AM/PM in site time zone
+export function formatLocationNavigation(value: DateInput | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
@@ -64,15 +112,17 @@ export function formatLocationNavigation(value) {
   return `${month} ${day}, ${time}`
 }
 
-export function formatEasternDate(value) {
+// Format as Month Date in Eastern Time Zone
+export function formatEasternDate(value: DateInput): string {
   const date = new Date(value)
   const month = new Intl.DateTimeFormat('en-US', { timeZone: EASTERN_TIME_ZONE, month: 'short' }).format(date)
   const day = new Intl.DateTimeFormat('en-US', { timeZone: EASTERN_TIME_ZONE, day: 'numeric' }).format(date)
   return `${month} ${day}`
 }
 
-export function formatLaunchStatus(status) {
-  const labels = {
+// Launch status code to human-readable label
+export function formatLaunchStatus(status: string): string {
+  const labels: Record<string, string> = {
     Go: 'Go for launch',
     Success: 'Succeeded',
     TBC: 'To be confirmed',
@@ -84,8 +134,9 @@ export function formatLaunchStatus(status) {
   return labels[status] ?? status
 }
 
-export function launchStatusStyle(status) {
-  const colors = {
+// Launch status code to CSS color style
+export function launchStatusStyle(status: string): string | undefined {
+  const colors: Record<string, string> = {
     Go: '#67c9a2',
     Success: '#67c9a2',
     Hold: '#e5c95f',
@@ -95,11 +146,14 @@ export function launchStatusStyle(status) {
   return colors[status] ? `color: ${colors[status]}` : undefined
 }
 
-export function formatCneosDate(value) {
+// Format CNEOS date string to Eastern Time Zone date and time
+export function formatCneosDate(value: string): string {
+  // Parse CNEOS date string in the format "YYYY-MMM-DD HH:MM"
   const match = /^(\d{4})-([A-Z][a-z]{2})-(\d{2}) (\d{2}:\d{2})$/.exec(value)
   if (!match) return String(value)
   const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(match[2])
   if (monthIndex < 0) return String(value)
+  // Construct a Date object in UTC based on the parsed components
   const date = new Date(Date.UTC(
     Number(match[1]),
     monthIndex,
@@ -116,8 +170,9 @@ export function formatCneosDate(value) {
   }).format(date)
 }
 
-export function kpColor(kp) {
-  if (!Number.isFinite(kp)) return '#67c9a2'
+// Kp index to CSS color style
+export function kpColor(kp: number | null | undefined): string {
+  if (typeof kp !== 'number' || !Number.isFinite(kp)) return '#67c9a2'
   if (kp >= 7) return '#f06b64'
   if (kp >= 5) return '#f2a65a'
   if (kp >= 3) return '#e5c95f'

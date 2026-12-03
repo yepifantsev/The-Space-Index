@@ -1,15 +1,12 @@
-<script setup>
-import MetricPanel from './MetricPanel.vue'
-import { title } from '../../formatters/transparency.formatter.js'
+<script setup lang="ts">
+import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
+import { title } from '../../formatters/transparency.formatter'
 
-defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+defineProps<{
+  source: PanelSource<MetricPanelData>
+}>()
 
-const metric = {
+const metric: MetricPanelConfig = {
   type: 'transparency',
   title,
   yLabel: 'Extinction (mag / air mass)',

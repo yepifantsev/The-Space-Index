@@ -1,15 +1,12 @@
-<script setup>
-import MetricPanel from './MetricPanel.vue'
-import { chartTitle } from '../../formatters/dew-point.formatter.js'
+<script setup lang="ts">
+import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
+import { chartTitle } from '../../formatters/dew-point.formatter'
 
-defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+defineProps<{
+  source: PanelSource<MetricPanelData>
+}>()
 
-const metric = {
+const metric: MetricPanelConfig = {
   type: 'dew',
   title: chartTitle,
   yLabel: chartTitle,

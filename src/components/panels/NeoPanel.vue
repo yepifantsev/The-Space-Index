@@ -1,19 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatCneosDate } from './panel-helpers.js'
-import { isSafeUrl } from '../../h.js'
+import { formatCneosDate } from '../../utils/panel-helpers'
+import { isSafeUrl } from '../../h'
+import type { PanelSource } from './MetricPanel.vue'
+import type { FormattedNeoData, NeoApproachItem } from '../../formatters/neo.formatter'
 
-const props = defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+const props = defineProps<{
+  source: PanelSource<FormattedNeoData>
+}>()
 
 const approaches = computed(() => props.source.data?.approaches ?? [])
 
-function asteroidRotation(name) {
+function asteroidRotation(name: string): string {
   if (typeof name !== 'string' || name.length < 2) return '0deg'
   const rotation =
     (name.charCodeAt(name.length - 2) * 7)
@@ -21,21 +20,21 @@ function asteroidRotation(name) {
   return `${rotation % 360}deg`
 }
 
-function approachClass(object) {
+function approachClass(object: NeoApproachItem): string {
   if (object.classification === 'critical') return 'neo-approach neo-approach-critical'
   if (object.classification === 'closer') return 'neo-approach neo-approach-closer'
   if (object.classification === 'close') return 'neo-approach neo-approach-close'
   return 'neo-approach'
 }
 
-function diameter(object) {
+function diameter(object: NeoApproachItem): string {
   if (object.estimatedDiameterKm == null) return '—'
   return Number.isFinite(object.estimatedDiameterKm)
     ? `${Math.round(object.estimatedDiameterKm * 1000).toLocaleString()} m Ø`
     : '—'
 }
 
-function impactWatchLabel(object) {
+function impactWatchLabel(object: NeoApproachItem): string {
   if (!object.impactWatch) return ''
   return `Impact Watch — Torino ${object.torinoMax}, Palermo ${object.palermoMax ?? '—'}`
 }

@@ -1,5 +1,5 @@
 import { fetchJson } from '../lib/http.js'
-import { title, attribution, formatRaw } from '../../src/formatters/neo.formatter.js'
+import { title, attribution, formatRaw } from '../../src/formatters/neo.formatter.ts'
 
 export default {
   name: 'neo',

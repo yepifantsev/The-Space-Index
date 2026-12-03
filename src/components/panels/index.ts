@@ -1,3 +1,4 @@
+import type { Component } from 'vue'
 import VisiblePlanetsPanel from './VisiblePlanetsPanel.vue'
 import SpaceWeatherPanel from './SpaceWeatherPanel.vue'
 import TransparencyPanel from './TransparencyPanel.vue'
@@ -9,13 +10,13 @@ import JetStreamSpeedPanel from './JetStreamSpeedPanel.vue'
 import VectorWindShearPanel from './VectorWindShearPanel.vue'
 import NightForecastPanel from './NightForecastPanel.vue'
 import LaunchesPanel from './LaunchesPanel.vue'
-import MoonTimelinePanel from './MoonTimelinePanel.vue'
+import MoonLivePanel from './MoonLivePanel.vue'
 import CelestialEventsPanel from './CelestialEventsPanel.vue'
 import SatellitesPanel from './SatellitesPanel.vue'
 import NewsPanel from './NewsPanel.vue'
 import UnknownSourcePanel from './UnknownSourcePanel.vue'
 
-export const vuePanels = {
+export const vuePanels: Record<string, Component> = {
   'visible-planets': VisiblePlanetsPanel,
   'space-weather': SpaceWeatherPanel,
   transparency: TransparencyPanel,
@@ -27,12 +28,12 @@ export const vuePanels = {
   'vector-wind-shear': VectorWindShearPanel,
   'night-forecast': NightForecastPanel,
   launches: LaunchesPanel,
-  'moon-timeline': MoonTimelinePanel,
+  'moon-live': MoonLivePanel,
   'celestial-events': CelestialEventsPanel,
   satellites: SatellitesPanel,
   news: NewsPanel,
 }
 
-export function getVuePanel(sourceName) {
+export function getVuePanel(sourceName: string): Component {
   return vuePanels[sourceName] ?? UnknownSourcePanel
 }

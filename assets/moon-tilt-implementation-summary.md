@@ -5,9 +5,9 @@ configured observing location and time. The project's installed
 `astronomy-engine` 2.1.19 supplies the positions needed for the calculation,
 but does not directly export bright-limb or parallactic-angle functions. The
 calculations are implemented in
-[`moon-timeline.formatter.js`](../src/formatters/moon-timeline.formatter.js);
+[`moon-live.formatter.ts`](../src/formatters/moon-live.formatter.ts);
 the emoji rotation is applied in
-[`MoonTimelinePanel.vue`](../src/components/panels/MoonTimelinePanel.vue).
+[`MoonLivePanel.vue`](../src/components/panels/MoonLivePanel.vue).
 
 ## Angles
 

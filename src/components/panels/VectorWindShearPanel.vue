@@ -1,15 +1,12 @@
-<script setup>
-import MetricPanel from './MetricPanel.vue'
-import { vectorShearTitle } from '../../formatters/upper-air-wind.formatter.js'
+<script setup lang="ts">
+import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
+import { vectorShearTitle } from '../../formatters/upper-air-wind.formatter'
 
-defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-})
+defineProps<{
+  source: PanelSource<MetricPanelData>
+}>()
 
-const metric = {
+const metric: MetricPanelConfig = {
   type: 'shear',
   title: vectorShearTitle,
   yLabel: 'Wind Shear (mph)',

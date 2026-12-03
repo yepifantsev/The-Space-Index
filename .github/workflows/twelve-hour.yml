@@ -12,5 +12,5 @@ jobs:
       id-token: write
     uses: ./.github/workflows/reusable-deploy.yml
     with:
-      source_names: "moon-timeline celestial-events"
+      source_names: "moon-live celestial-events"
       run_label: "12-hour moon and meteors"

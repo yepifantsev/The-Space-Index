@@ -147,8 +147,8 @@ test('neo: requests a dynamic 30-day window within 0.05 AU', async () => {
   assert.equal(sentryRequest.searchParams.has('ps-min'), false)
 })
 
-test('moon-timeline: source outages fall back to local lunar calculations', async () => {
-  const source = sources.find((candidate) => candidate.name === 'moon-timeline')
+test('moon-live: source outages fall back to local lunar calculations', async () => {
+  const source = sources.find((candidate) => candidate.name === 'moon-live')
   const original = globalThis.fetch
   globalThis.fetch = async (url) => {
     const parsedUrl = new URL(String(url))

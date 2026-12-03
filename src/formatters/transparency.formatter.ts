@@ -1,0 +1,191 @@
+/* Shared formatters for atmospheric transparency and seeing data */
+
+import type { TooltipRow } from '../utils/panel-helpers'
+
+/* Interfaces modeling weather data structures */
+
+export interface AttributionLink {
+  label: string
+  url: string
+}
+
+export interface TransparencyTooltipInput {
+  extinction?: number | null
+  aerosolOpticalDepth?: number | null
+  dust?: number | null
+  pm25?: number | null
+}
+
+export interface SevenTimerForecastPoint {
+  time: string
+  rating: number
+}
+
+export interface TransparencyHourPoint {
+  time: string
+  rating?: number
+  baseExtinction: number
+  aerosolOpticalDepth: number | null
+  dust: number | null
+  pm25: number | null
+  extinction: number
+}
+
+export interface OpenMeteoAirQualityHourly {
+  time?: Array<string | null>
+  aerosol_optical_depth?: Array<number | null>
+  dust?: Array<number | null>
+  pm2_5?: Array<number | null>
+}
+
+export interface SevenTimerRawRow {
+  timepoint?: number | string
+  transparency?: number | string
+  seeing?: number | string
+}
+
+export interface SevenTimerRawPayload {
+  init?: string | number
+  location?: unknown
+  dataseries?: SevenTimerRawRow[]
+  airQuality?: {
+    hourly?: OpenMeteoAirQualityHourly
+  }
+}
+
+export interface FormattedTransparencyData {
+  location: unknown
+  forecast: TransparencyHourPoint[]
+  seeingForecast: SevenTimerForecastPoint[]
+}
+
+export interface FormattedSeeingData {
+  location: unknown
+  forecast: SevenTimerForecastPoint[]
+}
+
+export type ClockInput = Date | { now?: Date }
+
+export const title = 'Atmospheric Transparency'
+export const seeingAttribution: AttributionLink = { label: '7Timer!', url: 'https://7timer.info' }
+export const attribution: AttributionLink[] = [
+  seeingAttribution,
+  { label: 'Open-Meteo / CAMS', url: 'https://open-meteo.com' },
+]
+export const seeingTitle = 'Astronomical Seeing'
+export const seeingTooltipLabel = 'Seeing'
+
+
+/* functions */
+
+// Returns an array of tooltip rows for a given hour
+export function transparencyTooltipRows(hour: TransparencyTooltipInput): TooltipRow[] {
+  const reading = (value: number | null | undefined, unit = '', decimals = 2): string =>
+    typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(decimals)}${unit}` : 'No data'
+  return [
+    { label: 'Transparency', value: reading(hour.extinction, ' mag / air mass') },
+    { label: 'AOD (550 nm)', value: reading(hour.aerosolOpticalDepth) },
+    { label: 'Dust', value: reading(hour.dust, ' μg/m³', 0) },
+    { label: 'Smoke/PM2.5', value: reading(hour.pm25, ' μg/m³', 0) },
+  ]
+}
+
+// Converts a transparency to numeric extinction value
+export function transparencyNumeric(rating: number): number | undefined {
+  const values = [0.25, 0.35, 0.45, 0.55, 0.65, 0.775, 0.925, 1.1]
+  return values[rating - 1]
+}
+
+// Make sure aerosol value is valid
+function aerosolValue(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+}
+
+// Combines and formats Transparency chart data
+export function formatTransparencyForecast(
+  forecast: SevenTimerForecastPoint[],
+  hourly: OpenMeteoAirQualityHourly = {},
+): TransparencyHourPoint[] {
+  const hourMs = 3600000
+  const samples = forecast
+    .map((row) => ({ ...row, timestamp: Date.parse(row.time), baseExtinction: transparencyNumeric(row.rating) }))
+    .filter((row): row is SevenTimerForecastPoint & { timestamp: number; baseExtinction: number } =>
+      Number.isFinite(row.timestamp) && typeof row.baseExtinction === 'number' && Number.isFinite(row.baseExtinction),
+    )
+    .sort((a, b) => a.timestamp - b.timestamp)
+  if (!samples.length) return []
+
+  // Open-Meteo is requested in UTC; its ISO timestamps omit the zone suffix.
+  const aerosols = new Map((hourly.time ?? []).map((time, index) => [
+    typeof time === 'string' ? Date.parse(time.endsWith('Z') ? time : `${time}Z`) : NaN,
+    {
+      aerosolOpticalDepth: aerosolValue(hourly.aerosol_optical_depth?.[index]),
+      dust: aerosolValue(hourly.dust?.[index]),
+      pm25: aerosolValue(hourly.pm2_5?.[index]),
+    },
+  ]))
+  const hours: TransparencyHourPoint[] = []
+  let index = 0
+  for (let time = samples[0].timestamp; time <= samples[samples.length - 1].timestamp; time += hourMs) {
+    while (index + 1 < samples.length && samples[index + 1].timestamp <= time) index += 1
+    const before = samples[index]
+    const after = samples[index + 1] ?? before
+    const fraction = after.timestamp === before.timestamp ? 0 : (time - before.timestamp) / (after.timestamp - before.timestamp)
+    const baseExtinction = before.baseExtinction + (after.baseExtinction - before.baseExtinction) * fraction
+    const aerosol = aerosols.get(time) ?? { aerosolOpticalDepth: null, dust: null, pm25: null }
+    const excessAodPenalty = aerosol.aerosolOpticalDepth == null
+      ? 0
+      : Math.max(0, (aerosol.aerosolOpticalDepth - 0.12) * 1.086)
+    hours.push({
+      time: new Date(time).toISOString(),
+      ...(time === before.timestamp ? { rating: before.rating } : {}),
+      baseExtinction,
+      ...aerosol,
+      extinction: baseExtinction + excessAodPenalty,
+    })
+  }
+  return hours
+}
+
+// Formats the raw 7Timer forecast data into an array of 
+// SevenTimerForecastPoint objects, filtering out points older 
+// than 24 hours from the reference time.
+function formatSevenTimerForecast(
+  raw: SevenTimerRawPayload | null | undefined,
+  ratingField: 'transparency' | 'seeing',
+  now?: ClockInput,
+): SevenTimerForecastPoint[] {
+  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const init = String(raw?.init ?? '')
+  const initIso = init.length === 10
+    ? `${init.slice(0, 4)}-${init.slice(4, 6)}-${init.slice(6, 8)}T${init.slice(8, 10)}:00:00Z`
+    : null
+  const initMs = initIso ? Date.parse(initIso) : NaN
+  return (raw?.dataseries ?? [])
+    .map((row) => ({
+      time: Number.isFinite(initMs)
+        ? new Date(initMs + Number(row.timepoint) * 3600000).toISOString()
+        : null,
+      rating: Number(row[ratingField]),
+    }))
+    .filter((row): row is SevenTimerForecastPoint =>
+      typeof row.time === 'string' &&
+      Date.parse(row.time) >= at.getTime() - 24 * 3600000,
+    )
+}
+
+// Formats raw 7Timer forecast into FormattedTransparencyData
+export function formatRaw(raw: SevenTimerRawPayload | null | undefined, now: ClockInput = new Date()): FormattedTransparencyData {
+  const forecast = formatTransparencyForecast(
+    formatSevenTimerForecast(raw, 'transparency', now),
+    raw?.airQuality?.hourly,
+  )
+  const seeingForecast = formatSevenTimerForecast(raw, 'seeing', now)
+  return { location: raw?.location ?? null, forecast, seeingForecast }
+}
+
+// Formats raw 7Timer forecast into FormattedSeeingData
+export function formatSeeingRaw(raw: SevenTimerRawPayload | null | undefined, now: ClockInput = new Date()): FormattedSeeingData {
+  const forecast = formatSevenTimerForecast(raw, 'seeing', now)
+  return { location: raw?.location ?? null, forecast }
+}
