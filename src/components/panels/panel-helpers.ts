@@ -1,5 +1,7 @@
 const EASTERN_TIME_ZONE = 'America/New_York'
 
+export const SVG_NS = 'http://www.w3.org/2000/svg'
+
 // Chart tooltip row interface
 export interface TooltipRow {
   label: string
@@ -13,6 +15,18 @@ export interface ChartTooltipController {
 }
 
 export type DateInput = string | number | Date
+
+// Shared helper function
+export function svgElement<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | number> = {},
+  text?: string | null,
+): SVGElementTagNameMap[K] {
+  const element = document.createElementNS(SVG_NS, tag) as SVGElementTagNameMap[K]
+  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value))
+  if (text != null) element.textContent = text
+  return element
+}
 
 // Format chart value with unit and decimals, fallback to 'No data' if value is not a number
 export function formatChartValue(value: number | null | undefined, unit = '', decimals = 2): string {

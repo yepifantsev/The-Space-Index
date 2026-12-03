@@ -1,17 +1,25 @@
-import { h } from '../../h.js'
-import { bindChartTooltip, formatChartValue, formatEasternClock, formatEasternNavigation } from './panel-helpers.js'
+import { h } from '../../h'
+import {
+  bindChartTooltip,
+  formatChartValue,
+  formatEasternClock,
+  formatEasternNavigation,
+  svgElement,
+  type ChartTooltipController,
+} from './panel-helpers'
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
-
-function svgElement(tag, attrs = {}, text) {
-  const element = document.createElementNS(SVG_NS, tag)
-  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value))
-  if (text != null) element.textContent = text
-  return element
+export interface NightSkyHourPoint {
+  time: string
+  isDay?: boolean
+  cloudCoverHigh?: number | null
+  cloudCoverMid?: number | null
+  cloudCoverLow?: number | null
 }
 
-export function cloudColor(value, isDay) {
-  if (!Number.isFinite(value)) return '#343b50'
+type CloudLayerKey = 'cloudCoverHigh' | 'cloudCoverMid' | 'cloudCoverLow'
+
+export function cloudColor(value: number | null | undefined, isDay?: boolean): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '#343b50'
   if (isDay) {
     const amount = Math.max(0, Math.min(100, value)) / 100
     const clear = [255, 242, 0]
@@ -28,8 +36,12 @@ export function cloudColor(value, isDay) {
   return '#9595a7'
 }
 
-export function renderNightSkyWindow(validHours, start, tooltip = {}) {
-  const rows = [
+export function renderNightSkyWindow(
+  validHours: NightSkyHourPoint[],
+  start: number,
+  tooltip: ChartTooltipController = {},
+): SVGSVGElement {
+  const rows: Array<{ label: string; key: CloudLayerKey }> = [
     { label: 'High', key: 'cloudCoverHigh' },
     { label: 'Mid', key: 'cloudCoverMid' },
     { label: 'Low', key: 'cloudCoverLow' },
@@ -41,7 +53,7 @@ export function renderNightSkyWindow(validHours, start, tooltip = {}) {
   const top = 0
   const rowHeight = 56
   const end = start + 24 * 60 * 60 * 1000
-  const x = (time) => left + ((time - start) / (end - start)) * (right - left)
+  const x = (time: number) => left + ((time - start) / (end - start)) * (right - left)
   const chart = svgElement('svg', {
     class: 'night-chart',
     viewBox: `0 0 ${width} ${height}`,
@@ -90,7 +102,7 @@ export function renderNightSkyWindow(validHours, start, tooltip = {}) {
   if (validHours.some((hour) => Date.parse(hour.time) === currentHourStart)) {
     const cellX = x(currentHourStart) + 1
     const cellWidth = Math.max(1, x(currentHourStart + 60 * 60 * 1000) - x(currentHourStart) - 2)
-    rows.forEach((row, rowIndex) => {
+    rows.forEach((_row, rowIndex) => {
       chart.append(svgElement('rect', {
         x: cellX,
         y: rowIndex * rowHeight + 3,
@@ -130,7 +142,10 @@ export function renderNightSkyWindow(validHours, start, tooltip = {}) {
   return chart
 }
 
-export function renderNightSkyChart(hours = [], tooltip = {}) {
+export function renderNightSkyChart(
+  hours: NightSkyHourPoint[] = [],
+  tooltip: ChartTooltipController = {},
+): HTMLElement {
   const validHours = hours
     .filter((hour) => Number.isFinite(Date.parse(hour.time)))
     .sort((first, second) => Date.parse(first.time) - Date.parse(second.time))
@@ -146,11 +161,11 @@ export function renderNightSkyChart(hours = [], tooltip = {}) {
   const chartHost = h('div', { class: 'night-chart-host' })
   const controls = h('div', { class: 'night-chart-controls' }, previous, range, next)
 
-  function updateWindow() {
+  function updateWindow(): void {
     tooltip.hide?.()
     const windowHours = validHours.slice(windowStart, windowStart + windowSize)
     const windowStartTime = Date.parse(windowHours[0].time)
-    const windowEndTime = Math.min(windowStartTime + windowSize * hourMs, Date.parse(windowHours.at(-1).time) + hourMs)
+    const windowEndTime = Math.min(windowStartTime + windowSize * hourMs, Date.parse(windowHours[windowHours.length - 1].time) + hourMs)
     previous.disabled = windowStart === 0
     next.disabled = windowStart + windowSize >= validHours.length
     range.textContent = `${formatEasternNavigation(windowStartTime)} - ${formatEasternNavigation(windowEndTime)}`
