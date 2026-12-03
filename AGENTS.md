@@ -34,7 +34,7 @@ Every dashboard panel follows a strict 3-layer separation to enable instant Vite
 ## Verification & Quality Gates
 Before finishing any task or committing changes, run and pass:
 1. `npm run typecheck` (`vue-tsc --noEmit`)
-2. `npm test -- --run`
+2. `npm test`
 3. `npm run build` (when modifying build config, imports, or asset paths)
 
 ## Checklist: Adding or Updating a Panel

@@ -14,12 +14,12 @@ import * as transparencySource from './formatters/transparency.formatter.ts'
 import * as dewPointSource from './formatters/dew-point.formatter.js'
 import * as windSource from './formatters/wind.formatter.js'
 import * as upperAirWindSource from './formatters/upper-air-wind.formatter.js'
-import * as launchesSource from './formatters/launches.formatter.js'
+import * as launchesSource from './formatters/launches.formatter.ts'
 import * as visiblePlanetsSource from './formatters/visible-planets.formatter.js'
-import * as celestialEventsSource from './formatters/celestial-events.formatter.js'
+import * as celestialEventsSource from './formatters/celestial-events.formatter.ts'
 import * as neoSource from './formatters/neo.formatter.js'
-import * as newsSource from './formatters/news.formatter.js'
-import * as satellitesSource from './formatters/satellites.formatter.js'
+import * as newsSource from './formatters/news.formatter.ts'
+import * as satellitesSource from './formatters/satellites.formatter.ts'
 
 // Data JSON files are produced by `npm run fetch` and bundled at build time,
 // so visitors never make requests to third-party APIs.
