@@ -3,13 +3,13 @@ import { DEFAULT_LOCATION } from '../lib/location.js'
 import {
   attribution,
   title,
-  formatMoonTimeline,
-} from '../../src/formatters/moon-timeline.formatter.js'
+  formatMoonLive,
+} from '../../src/formatters/moon-live.formatter.ts'
 
-export { formatMoonTimeline }
+export { formatMoonLive}
 
 export default {
-  name: 'moon-timeline',
+  name: 'moon-live',
   title,
   attribution,
   async fetchRaw() {
@@ -29,7 +29,7 @@ export default {
     }
   },
   formatRaw(raw, { now = new Date() } = {}) {
-    return formatMoonTimeline(raw, now)
+    return formatMoonLive(raw, now)
   },
   async fetch({ now = new Date() } = {}) {
     const raw = await this.fetchRaw()

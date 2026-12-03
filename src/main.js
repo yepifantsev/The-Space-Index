@@ -6,8 +6,8 @@ import { getVuePanel } from './components/panels/index.js'
 import {
   title as moonTitle,
   attribution as moonAttribution,
-  formatMoonTimeline,
-} from './formatters/moon-timeline.formatter.js'
+  formatMoonLive,
+} from './formatters/moon-live.formatter.ts'
 import * as spaceWeatherSource from './formatters/space-weather.formatter.ts'
 import * as nightForecastSource from './formatters/night-forecast.formatter.ts'
 import * as transparencySource from './formatters/transparency.formatter.ts'
@@ -34,8 +34,7 @@ const order = [
   'vector-wind-shear', 
   'dew-point', 
   'space-weather', 
-
-  'moon-timeline', 
+  'moon-live', 
   'visible-planets', 
   'celestial-events', 
   'neo', 
@@ -49,10 +48,10 @@ const sources = Object.values(modules).sort(
 )
 
 const sharedSources = {
-  'moon-timeline': {
+  'moon-live': {
     title: moonTitle,
     attribution: moonAttribution,
-    formatRaw: formatMoonTimeline,
+    formatRaw: formatMoonLive,
   },
   'space-weather': spaceWeatherSource,
   'night-forecast': nightForecastSource,

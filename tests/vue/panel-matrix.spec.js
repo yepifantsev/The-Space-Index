@@ -127,7 +127,7 @@ const goodFixtures = {
     },
     expectedText: 'Falcon 9',
   },
-  'moon-timeline': {
+  'moon-live': {
     data: {
       moon: {
         name: 'Waxing Crescent',
@@ -194,7 +194,7 @@ describe('source panel matrix', () => {
     vi.useFakeTimers()
     const newMoon = Date.parse('2026-11-09T07:02:42.392Z')
     vi.setSystemTime(new Date(newMoon + 22.0048 * 86400000))
-    const wrapper = mountPanel('moon-timeline', {
+    const wrapper = mountPanel('moon-live', {
       location: { lat: 30.3322, lon: -81.6556 },
       moon: {},
     })
@@ -214,7 +214,7 @@ describe('source panel matrix', () => {
   ])('moon glyph points toward the Sun at %s (%s, %s)', async (date, lat, lon, glyph, rotation) => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(date))
-    const wrapper = mountPanel('moon-timeline', {
+    const wrapper = mountPanel('moon-live', {
       location: { lat, lon },
       moon: {},
     })
@@ -227,14 +227,14 @@ describe('source panel matrix', () => {
   })
 
   test('moon glyph remains unrotated when its tilt is unavailable', () => {
-    const wrapper = mountPanel('moon-timeline', { moon: { glyph: '🌗' } })
+    const wrapper = mountPanel('moon-live', { moon: { glyph: '🌗' } })
     expect(wrapper.get('.moon-glyph').element.style.transform).toBe('rotate(0deg)')
   })
 
   test('moon glyph rotation updates when the live phase changes', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-01T12:24:55Z'))
-    const wrapper = mountPanel('moon-timeline', {
+    const wrapper = mountPanel('moon-live', {
       location: { lat: 30.3322, lon: -81.6556 },
       moon: {},
     })

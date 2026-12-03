@@ -9,7 +9,7 @@ import JetStreamSpeedPanel from './JetStreamSpeedPanel.vue'
 import VectorWindShearPanel from './VectorWindShearPanel.vue'
 import NightForecastPanel from './NightForecastPanel.vue'
 import LaunchesPanel from './LaunchesPanel.vue'
-import MoonTimelinePanel from './MoonTimelinePanel.vue'
+import MoonLivePanel from './MoonLivePanel.vue'
 import CelestialEventsPanel from './CelestialEventsPanel.vue'
 import SatellitesPanel from './SatellitesPanel.vue'
 import NewsPanel from './NewsPanel.vue'
@@ -27,7 +27,7 @@ export const vuePanels = {
   'vector-wind-shear': VectorWindShearPanel,
   'night-forecast': NightForecastPanel,
   launches: LaunchesPanel,
-  'moon-timeline': MoonTimelinePanel,
+  'moon-live': MoonLivePanel,
   'celestial-events': CelestialEventsPanel,
   satellites: SatellitesPanel,
   news: NewsPanel,

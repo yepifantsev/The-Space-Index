@@ -7,7 +7,7 @@ import {
   altitudeStatus,
   azimuthToCompass,
   calculateLiveMoon,
-} from '../../formatters/moon-timeline.formatter.js'
+} from '../../formatters/moon-live.formatter.ts'
 
 const props = defineProps({
   source: {

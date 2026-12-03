@@ -8,8 +8,8 @@ import {
   calculateParallacticAngle,
   calculateBrightLimbAngle,
   calculateMoonLimbTilt,
-  formatMoonTimeline,
-} from '../src/formatters/moon-timeline.formatter.js'
+  formatMoonLive,
+} from '../src/formatters/moon-live.formatter.ts'
 
 test('calculateLiveMoon returns current phase and horizontal coordinates', () => {
   const moon = calculateLiveMoon(
@@ -32,7 +32,7 @@ test('calculateLiveMoon returns current phase and horizontal coordinates', () =>
 test('lunar age measures elapsed days since the previous new Moon', () => {
   const moon = calculateLiveMoon(30.3322, -81.6556, new Date('2026-12-01T18:39:48Z'))
   assert.ok(Math.abs(moon.ageDays - 22.4841) < 0.0001)
-  const formatted = formatMoonTimeline({}, new Date('2026-12-01T18:39:48Z'))
+  const formatted = formatMoonLive({}, new Date('2026-12-01T18:39:48Z'))
   assert.ok(Math.abs(formatted.moon.ageDays - 22.4841) < 0.0001)
 })
 
