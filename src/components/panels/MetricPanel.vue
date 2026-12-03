@@ -1,25 +1,41 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import ChartTooltip from './ChartTooltip.vue'
-import { renderStandaloneMetric } from './metric-chart.js'
+import {
+  renderStandaloneMetric,
+  type MetricChartConfig,
+  type MetricHourPoint,
+} from './metric-chart'
+import type { DateInput } from './panel-helpers'
+import type { AttributionLink } from '../../formatters/transparency.formatter'
 
-const props = defineProps({
-  source: {
-    type: Object,
-    required: true,
-  },
-  metric: {
-    type: Object,
-    required: true,
-  },
-})
+export interface PanelSource<T = unknown> {
+  name: string
+  title: string
+  updatedAt?: DateInput | null
+  attribution?: AttributionLink | AttributionLink[] | null
+  data?: T | null
+}
 
-const chartHost = ref(null)
-const tooltip = ref(null)
+export interface MetricPanelData {
+  forecast?: MetricHourPoint[]
+}
 
-function renderChart() {
-  tooltip.value?.hide()
+export interface MetricPanelConfig extends MetricChartConfig {
+  titleInfo?: string | null
+}
+
+const props = defineProps<{
+  source: PanelSource<MetricPanelData>
+  metric: MetricPanelConfig
+}>()
+
+const chartHost = ref<HTMLDivElement | null>(null)
+const tooltip = ref<InstanceType<typeof ChartTooltip> | null>(null)
+
+function renderChart(): void {
+  tooltip.value?.hide?.()
   if (!chartHost.value) return
   chartHost.value.replaceChildren()
 
@@ -31,11 +47,13 @@ function renderChart() {
     return
   }
 
-  chartHost.value.append(renderStandaloneMetric(
-    props.source.data.forecast ?? [],
-    props.metric,
-    tooltip.value,
-  ))
+  chartHost.value.append(
+    renderStandaloneMetric(
+      props.source.data.forecast ?? [],
+      props.metric,
+      tooltip.value ?? undefined,
+    ),
+  )
 }
 
 onMounted(renderChart)
