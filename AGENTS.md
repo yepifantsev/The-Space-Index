@@ -20,6 +20,20 @@ Every dashboard panel follows a strict 3-layer separation to enable instant Vite
    - **Shared panel utilities:** Keep reusable display formatting and status helpers in `src/components/panels/panel-helpers.js`.
    - **Chart ownership:** Chart DOM/SVG implementations are panel-local: `night-forecast-chart.js` for Cloud Cover and `metric-chart.js` for transparency, dew point, and wind. Panels own the card and mount these chart modules.
 
+## TypeScript Migration Rules (`js_to_ts` branch)
+- **Strict Typing:** Do not use `any` or `@ts-ignore` to silence compiler errors. Define interfaces for raw API payloads and transformed panel models in `src/types/`, or use `unknown` with proper type narrowing.
+- **Layer Alignment:**
+  - `src/types/*.types.ts`: Shared interfaces for raw JSON structures (`data/raw/`) and formatted panel view-models.
+  - `src/formatters/*.formatter.ts`: Pure TypeScript transforms with explicit parameter and return types (no Node built-ins).
+  - `src/components/panels/*Panel.vue`: Use `<script setup lang="ts">` with type-based `defineProps<{ ... }>()` and `defineEmits<{ ... }>()`.
+- **Imports:** Omit `.ts` extensions on relative imports unless required by Vite/Node. Keep existing Vitest unit tests passing after every file conversion.
+
+## Verification & Quality Gates
+Before finishing any task or committing changes, run and pass:
+1. `npm run typecheck` (`vue-tsc --noEmit`)
+2. `npm test -- --run`
+3. `npm run build` (when modifying build config, imports, or asset paths)
+
 ## Checklist: Adding or Updating a Panel
 - Changing API endpoints or auth? -> Edit `scripts/fetchers/<name>.fetcher.js` and run `npm run fetch`.
 - Changing labels, copy, thresholds, or data formatting? -> Edit `src/formatters/<name>.formatter.js`.
