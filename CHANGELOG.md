@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.6.2](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.1...v1.6.2) (2026-12-03)
+
+### Code Refactoring
+
+* **formatters:** last update - Moon formatter (largest) + renamed all moon conponents and variables in all files that use it. ([0bc266f](https://github.com/yepifantsev/The-Space-Index/commit/0bc266f0202b633c45b67ed536a4ba7664f4a970))
+* **formatters:** most of the other formatters converted ([7079209](https://github.com/yepifantsev/The-Space-Index/commit/7079209c6d65099da36e821d7086e32117f09476))
+* **formatters:** next batch converting a few simple formatters ([439ab1f](https://github.com/yepifantsev/The-Space-Index/commit/439ab1f3b178ee35e85751913a23aeebda1911cd))
+* **helpers:** converted the rest of helpers in src/components/panels while factoring out shared functions and constants for better reuse ([69ebc0c](https://github.com/yepifantsev/The-Space-Index/commit/69ebc0ceedf05a5b64594f22005961b2864d4757))
+* **helpers:** pilot conversion of single file, panel-helpers, from JS to TS ([0f56247](https://github.com/yepifantsev/The-Space-Index/commit/0f56247874eace99785b5fb86b5aba31dfa943e7))
+* **panels:** convert remaining Vue panels, index, and main entry to TypeScript ([ae27c86](https://github.com/yepifantsev/The-Space-Index/commit/ae27c86a69e0c8fd92e95ab86fea033b7cf242bc))
+* **panels:** pilot run to convert 3 shared vue components. ([178d178](https://github.com/yepifantsev/The-Space-Index/commit/178d17803cb0aeb8479907b08ed87ced427b3b3a))
+
+### Miscellaneous Chores
+
+* **ts:** CI hooks for typecheck ([aa2f4d1](https://github.com/yepifantsev/The-Space-Index/commit/aa2f4d1bc2877dbc40dc5445a79eebe6090f8eb5))
+* **ts:** enable strict TypeScript mode without allowJs and move chart and panel helpers into src/utils ([82a07db](https://github.com/yepifantsev/The-Space-Index/commit/82a07dbc754b57286e94b159bf3b4787a3ab1dad))
+* **ts:** init permissive TypeScript baseline + install vue-tsc ([721e6d5](https://github.com/yepifantsev/The-Space-Index/commit/721e6d5fa13242a0126df704b3f7d36ac4348bd5))
+
 ## [1.6.1](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.0...v1.6.1) (2026-12-02)
 
 ### Documentation
