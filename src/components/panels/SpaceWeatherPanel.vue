@@ -9,7 +9,7 @@ import {
   kpColor,
   type ChartTooltipController,
   type TooltipRow,
-} from './panel-helpers'
+} from '../../utils/panel-helpers'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedSpaceWeatherData } from '../../formatters/space-weather.formatter'
 

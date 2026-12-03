@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatLocationNavigation, formatLaunchStatus, launchStatusStyle } from './panel-helpers'
+import { formatLocationNavigation, formatLaunchStatus, launchStatusStyle } from '../../utils/panel-helpers'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedLaunchesData } from '../../formatters/launches.formatter'
 

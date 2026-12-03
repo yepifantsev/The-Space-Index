@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { isSafeUrl } from '../../h'
-import { formatLocationNavigation, type DateInput } from './panel-helpers'
+import { formatLocationNavigation, type DateInput } from '../../utils/panel-helpers'
 import type { AttributionLink } from '../../formatters/transparency.formatter'
 
 const props = withDefaults(

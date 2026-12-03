@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatCneosDate } from './panel-helpers'
+import { formatCneosDate } from '../../utils/panel-helpers'
 import { isSafeUrl } from '../../h'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedNeoData, NeoApproachItem } from '../../formatters/neo.formatter'

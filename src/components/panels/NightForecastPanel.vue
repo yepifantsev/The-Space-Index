@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import ChartTooltip from './ChartTooltip.vue'
-import { renderNightSkyChart, type NightSkyHourPoint } from './night-forecast-chart'
+import { renderNightSkyChart, type NightSkyHourPoint } from '../../utils/night-forecast-chart'
 import type { PanelSource } from './MetricPanel.vue'
 
 export interface NightForecastPanelData {

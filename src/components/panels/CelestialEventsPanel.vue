@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatEasternNavigation } from './panel-helpers'
+import { formatEasternNavigation } from '../../utils/panel-helpers'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedCelestialEventsData, MeteorShowerItem } from '../../formatters/celestial-events.formatter'
 

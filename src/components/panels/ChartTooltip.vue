@@ -5,7 +5,7 @@ import {
   type ChartTooltipController,
   type DateInput,
   type TooltipRow,
-} from './panel-helpers'
+} from '../../utils/panel-helpers'
 
 interface TooltipState {
   visible: boolean

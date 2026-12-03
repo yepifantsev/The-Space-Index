@@ -1,11 +1,12 @@
 # The-Space-Index
 **Live Dashboard:** [View Live Site](https://yepifantsev.github.io/The-Space-Index/)
 
-A static, database-free space & atmospheric telemetry dashboard built with Node.js, Vue 3, and Vite. Scheduled GitHub Actions workflows ingest, validate, and bake data from 12+ space and weather APIs into static JSON at build time—**visitors never trigger cross-origin requests or external API calls**.
+A static, database-free space & atmospheric telemetry dashboard built with Node.js, Vue 3, TypeScript, and Vite. Scheduled GitHub Actions workflows ingest, validate, and bake data from 12+ space and weather APIs into static JSON at build time—**visitors never trigger cross-origin requests or external API calls**.
 
 ### Architecture & Engineering Highlights
 * **Zero-Runtime-API Attack Surface:** Upstream data fetching, normalization, and schema validation run exclusively in isolated CI pipelines with last-known-good cache fallbacks.
-* **Automated CI/CD & Test Gates:** Reusable GitHub Actions workflows enforce automated **Vitest** suites and concurrency controls before deploying to GitHub Pages.
+* **End-to-End Strict TypeScript:** The frontend and shared data formatters are written in strict TypeScript (`strict: true`, `allowJs: false`) and validated via `vue-tsc` against raw API payload contracts and panel view-models.
+* **Automated CI/CD & Test Gates:** Reusable GitHub Actions workflows enforce automated `vue-tsc` type-checking, **Vitest** suites, and concurrency controls before deploying to GitHub Pages.
 * **AI-Assisted Workflow Governance:** Developed using AI coding assistants constrained by strict architectural rules, environment separation (Node vs. browser formatters), and automated verification gates.
 
 ### Site Sections and Sources
@@ -30,20 +31,21 @@ A static, database-free space & atmospheric telemetry dashboard built with Node.
 scripts/fetchers/*.fetcher.js  --(npm run fetch)-->  data/*.json  --(npm run build)-->  dist/  -->  GitHub Pages
 ```
 
-- `scripts/fetchers/` – one Node fetcher module per source exporting `{ name, title, attribution, fetchRaw, formatRaw, fetch }`.
-  Register new fetchers in `scripts/fetchers/index.js`.
-- `src/formatters/` – browser-safe metadata, normalization, formatting, and calculations shared with Node.
- A shared module can supply `title`, `attribution`, and `formatRaw`.
- Metric panels reuse formatter titles rather than repeating them. Where wording
- differs, `chartTitle` preserves the shorter chart title; metric configuration can
- supply `tooltipLabel`, otherwise single-value tooltips use the chart title.
-- `scripts/fetch-data.js` – runs every source and writes `data/raw/<name>.json` plus `data/<name>.json`.
+- `scripts/fetchers/` – one Node fetcher module per source exporting `{ name, title, attribution, fetchRaw, formatRaw, fetch }` [0.1.31].
+  Register new fetchers in `scripts/fetchers/index.js` [0.1.31].
+- `src/formatters/*.formatter.ts` – typed, browser-safe metadata, normalization, formatting, and calculations shared with Node [0.1.31].
+  A shared module can supply `title`, `attribution`, and `formatRaw` [0.1.31].
+  Metric panels reuse formatter titles rather than repeating them. Where wording
+  differs, `chartTitle` preserves the shorter chart title; metric configuration can
+  supply `tooltipLabel`, otherwise single-value tooltips use the chart title [0.1.31].
+- `src/utils/` – shared TypeScript DOM/SVG chart renderers (`metric-chart.ts`, `night-forecast-chart.ts`) and formatting/tooltip helpers (`panel-helpers.ts`).
+- `scripts/fetch-data.js` – runs every source and writes `data/raw/<name>.json` plus `data/<name>.json` [0.1.31].
   If a source fails, its previous file is kept (or a placeholder is written), so a
-  build never breaks because one API is down.
-- `src/` – the front end. `data/*.json` is imported at build time via
-  `import.meta.glob`, and each panel is rendered by a Vue component in
-  `src/components/panels/`.
-- `data/*.json` is generated and git-ignored.
+  build never breaks because one API is down [0.1.31].
+- `src/` – the strict TypeScript front end (`main.ts`). `data/*.json` is imported at build time via
+  `import.meta.glob`, and each panel is rendered by a typed Vue 3 component in
+  `src/components/panels/` [0.1.31].
+- `data/*.json` is generated and git-ignored [0.1.31].
 
 ### Atmospheric Transparency
 
@@ -88,6 +90,7 @@ Requires Node.js 22.12+ (see `.nvmrc`).
 npm install
 npm run fetch          # pull all sources (or e.g. `npm run fetch -- news launches`)
 npm run dev            # http://localhost:5173
+npm run typecheck      # run vue-tsc strict type checks
 npm run build          # static site in dist/
 npm run preview        # serve dist/ locally
 npm test

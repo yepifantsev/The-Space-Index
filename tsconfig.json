@@ -8,9 +8,9 @@
     "types": ["vite/client", "node"],
 
     /* Gradual Migration Settings */
-    "allowJs": true,
+    "allowJs": false,
     "checkJs": false,
-    "strict": false,
+    "strict": true,
     "noImplicitAny": false,
     "skipLibCheck": true,
 

@@ -3,7 +3,7 @@ import {
   renderNightSkyChart,
   renderNightSkyWindow,
   cloudColor,
-} from '../../src/components/panels/night-forecast-chart.js'
+} from '../../src/utils/night-forecast-chart.ts'
 import { calcVectorWindShear, metersPerSecondToMph } from '../../src/formatters/upper-air-wind.formatter.ts'
 import { formatRaw as formatTransparencyRaw } from '../../src/formatters/transparency.formatter.ts'
 import {
@@ -18,7 +18,7 @@ import {
   windSpeedColor,
   jetSpeedColor,
   windShearColor,
-} from '../../src/components/panels/metric-chart.js'
+} from '../../src/utils/metric-chart.ts'
 
 const transparencyMetric = {
   type: 'transparency',

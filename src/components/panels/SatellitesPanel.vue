@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatLocationNavigation } from './panel-helpers'
+import { formatLocationNavigation } from '../../utils/panel-helpers'
 import type { PanelSource } from './MetricPanel.vue'
 
 export interface SatelliteNextPass {

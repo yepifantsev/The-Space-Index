@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatEasternNavigation } from './panel-helpers'
+import { formatEasternNavigation } from '../../utils/panel-helpers'
 import {
   altitudeStatus,
   azimuthToCompass,
@@ -10,8 +10,6 @@ import {
   type LiveMoonData,
 } from '../../formatters/moon-live.formatter'
 import type { PanelSource } from './MetricPanel.vue'
-
-type MoonMergedView = Partial<FormattedMoonLiveData['moon'] & LiveMoonData>
 
 const props = defineProps<{
   source: PanelSource<FormattedMoonLiveData>
@@ -40,10 +38,11 @@ onUnmounted(() => {
   if (timer != null) window.clearInterval(timer)
 })
 
-const moon = computed<MoonMergedView>(() => ({
+const moon = computed(() => ({
   ...(props.source.data?.moon ?? {}),
   ...(liveMoon.value ?? {}),
 }))
+
 
 const moonGlyphStyle = computed(() => {
   const { glyph, tiltRelativeToHorizon: tilt } = moon.value

@@ -1,6 +1,6 @@
 /* Shared formatters for atmospheric transparency and seeing data */
 
-import type { TooltipRow } from '../components/panels/panel-helpers'
+import type { TooltipRow } from '../utils/panel-helpers'
 
 /* Interfaces modeling weather data structures */
 

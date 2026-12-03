@@ -1,4 +1,4 @@
-import { h } from '../../h'
+import { h } from '../h'
 import {
   bindChartTooltip,
   formatChartValue,
@@ -8,7 +8,7 @@ import {
   type ChartTooltipController,
   type TooltipRow,
 } from './panel-helpers'
-import { transparencyTooltipRows } from '../../formatters/transparency.formatter.ts'
+import { transparencyTooltipRows } from '../formatters/transparency.formatter.ts'
 
 export type MetricType = 'transparency' | 'seeing' | 'dew' | 'jet' | 'shear' | 'wind'
 

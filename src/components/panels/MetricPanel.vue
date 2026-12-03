@@ -6,8 +6,8 @@ import {
   renderStandaloneMetric,
   type MetricChartConfig,
   type MetricHourPoint,
-} from './metric-chart'
-import type { DateInput } from './panel-helpers'
+} from '../../utils/metric-chart'
+import type { DateInput } from '../../utils/panel-helpers'
 import type { AttributionLink } from '../../formatters/transparency.formatter'
 
 export interface PanelSource<T = unknown> {
