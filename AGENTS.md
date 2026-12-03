@@ -26,7 +26,10 @@ Every dashboard panel follows a strict 3-layer separation to enable instant Vite
   - `src/types/*.types.ts`: Shared interfaces for raw JSON structures (`data/raw/`) and formatted panel view-models.
   - `src/formatters/*.formatter.ts`: Pure TypeScript transforms with explicit parameter and return types (no Node built-ins).
   - `src/components/panels/*Panel.vue`: Use `<script setup lang="ts">` with type-based `defineProps<{ ... }>()` and `defineEmits<{ ... }>()`.
-- **Imports:** Omit `.ts` extensions on relative imports unless required by Vite/Node. Keep existing Vitest unit tests passing after every file conversion.
+- **Imports:**
+  - Inside `src/` (Vite/Vue): Use extensionless relative imports (e.g., `'./panel-helpers'`) or `.ts`.
+  - Inside `scripts/` (Node ESM): **Always include the explicit `.ts` extension** when importing from `src/formatters/*.formatter.ts` so native Node ESM resolution succeeds during `npm run fetch` and `npm test`.
+  - Keep existing Vitest unit tests passing after every file conversion.
 
 ## Verification & Quality Gates
 Before finishing any task or committing changes, run and pass:

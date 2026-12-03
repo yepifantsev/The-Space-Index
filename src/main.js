@@ -10,7 +10,7 @@ import {
 } from './formatters/moon-timeline.formatter.js'
 import * as spaceWeatherSource from './formatters/space-weather.formatter.js'
 import * as nightForecastSource from './formatters/night-forecast.formatter.js'
-import * as transparencySource from './formatters/transparency.formatter.js'
+import * as transparencySource from './formatters/transparency.formatter.ts'
 import * as dewPointSource from './formatters/dew-point.formatter.js'
 import * as windSource from './formatters/wind.formatter.js'
 import * as upperAirWindSource from './formatters/upper-air-wind.formatter.js'

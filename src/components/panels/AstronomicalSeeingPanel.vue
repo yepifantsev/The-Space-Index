@@ -1,6 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
-import { seeingTitle, seeingTooltipLabel } from '../../formatters/transparency.formatter.js'
+import { seeingTitle, seeingTooltipLabel } from '../../formatters/transparency.formatter.ts'
 
 defineProps({
   source: {

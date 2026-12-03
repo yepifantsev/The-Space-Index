@@ -5,7 +5,7 @@ import {
   cloudColor,
 } from '../../src/components/panels/night-forecast-chart.js'
 import { calcVectorWindShear, metersPerSecondToMph } from '../../src/formatters/upper-air-wind.formatter.js'
-import { formatRaw as formatTransparencyRaw } from '../../src/formatters/transparency.formatter.js'
+import { formatRaw as formatTransparencyRaw } from '../../src/formatters/transparency.formatter.ts'
 import {
   renderStandaloneMetric,
   renderStandaloneMetricWindow,

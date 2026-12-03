@@ -8,7 +8,7 @@ import sources from '../scripts/fetchers/index.js'
 import { cleanGeneratedData } from '../scripts/clean-data.js'
 import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.js'
 import transparencySource from '../scripts/fetchers/transparency.fetcher.js'
-import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.js'
+import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.ts'
 import {
   formatRaw as formatUpperAirRaw,
   formatVectorShearRaw,

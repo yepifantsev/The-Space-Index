@@ -1,6 +1,6 @@
 <script setup>
 import MetricPanel from './MetricPanel.vue'
-import { title } from '../../formatters/transparency.formatter.js'
+import { title } from '../../formatters/transparency.formatter.ts'
 
 defineProps({
   source: {
