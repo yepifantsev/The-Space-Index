@@ -3,9 +3,9 @@ import {
   renderNightSkyChart,
   renderNightSkyWindow,
   cloudColor,
-} from '../../src/utils/night-forecast-chart.ts'
-import { calcVectorWindShear, metersPerSecondToMph } from '../../src/formatters/upper-air-wind.formatter.ts'
-import { formatRaw as formatTransparencyRaw } from '../../src/formatters/transparency.formatter.ts'
+} from '../../src/utils/night-forecast-chart'
+import { calcVectorWindShear, metersPerSecondToMph } from '../../src/formatters/upper-air-wind.formatter'
+import { formatRaw as formatTransparencyRaw } from '../../src/formatters/transparency.formatter'
 import {
   renderStandaloneMetric,
   renderStandaloneMetricWindow,
@@ -18,7 +18,8 @@ import {
   windSpeedColor,
   jetSpeedColor,
   windShearColor,
-} from '../../src/utils/metric-chart.ts'
+  type MetricChartConfig,
+} from '../../src/utils/metric-chart'
 
 const transparencyMetric = {
   type: 'transparency',
@@ -31,7 +32,7 @@ const transparencyMetric = {
   legendLeft: 'Exceptional',
   legendRight: 'Poor',
   gradient: [{ offset: '0%', color: '#061160' }],
-}
+} satisfies MetricChartConfig
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -64,13 +65,15 @@ describe('night forecast chart', () => {
 
     const tooltip = { hide: vi.fn() }
     const wrapper = renderNightSkyChart(hours, tooltip)
-    const previous = wrapper.querySelector('[aria-label="Previous 24 hours"]')
-    const next = wrapper.querySelector('[aria-label="Next 24 hours"]')
+    const previous = wrapper.querySelector<HTMLButtonElement>('[aria-label="Previous 24 hours"]')
+    const next = wrapper.querySelector<HTMLButtonElement>('[aria-label="Next 24 hours"]')
 
-    expect(previous.disabled).toBe(true)
+    expect(previous).not.toBeNull()
+    expect(next).not.toBeNull()
+    expect(previous!.disabled).toBe(true)
     tooltip.hide.mockClear()
-    next.click()
-    expect(previous.disabled).toBe(false)
+    next!.click()
+    expect(previous!.disabled).toBe(false)
     expect(tooltip.hide).toHaveBeenCalledOnce()
   })
 
@@ -116,10 +119,10 @@ describe('metric chart', () => {
   })
 
   test.each([
-    ['jet', 'Upper wind', { speed: 30 }, 'Upper wind: 30 mph'],
-    ['shear', undefined, { speed: 25 }, 'Custom chart: 25 mph'],
-    ['dew', 'Spread', { spreadC: 5 }, 'Spread: 9 °F'],
-    ['seeing', 'Star blur', { seeing: 1.25 }, 'Star blur: 1.25″'],
+    ['jet' as const, 'Upper wind', { speed: 30 }, 'Upper wind: 30 mph'],
+    ['shear' as const, undefined, { speed: 25 }, 'Custom chart: 25 mph'],
+    ['dew' as const, 'Spread', { spreadC: 5 }, 'Spread: 9 °F'],
+    ['seeing' as const, 'Star blur', { seeing: 1.25 }, 'Star blur: 1.25″'],
   ])('%s uses configured tooltip wording rather than a hardcoded metric label', (type, tooltipLabel, reading, expected) => {
     const time = '2026-01-01T12:00:00Z'
     const chart = renderStandaloneMetricWindow([{ time, ...reading }], Date.parse(time), {
@@ -132,7 +135,7 @@ describe('metric chart', () => {
     })
 
     expect(chart.getAttribute('aria-label')).toBe('Custom chart forecast.')
-    expect(chart.querySelector('rect.night-cell').getAttribute('aria-label')).toBe(expected)
+    expect(chart.querySelector('rect.night-cell')?.getAttribute('aria-label')).toBe(expected)
   })
 
   test('navigation disables previous at the first window', () => {
@@ -143,11 +146,13 @@ describe('metric chart', () => {
     }))
 
     const wrapper = renderStandaloneMetric(hours, transparencyMetric)
-    const previous = wrapper.querySelector('[aria-label="Previous 24 hours"]')
-    const next = wrapper.querySelector('[aria-label="Next 24 hours"]')
+    const previous = wrapper.querySelector<HTMLButtonElement>('[aria-label="Previous 24 hours"]')
+    const next = wrapper.querySelector<HTMLButtonElement>('[aria-label="Next 24 hours"]')
 
-    expect(previous.disabled).toBe(true)
-    expect(next.disabled).toBe(false)
+    expect(previous).not.toBeNull()
+    expect(next).not.toBeNull()
+    expect(previous!.disabled).toBe(true)
+    expect(next!.disabled).toBe(false)
   })
 
   test('metric chart navigation restores the initial now window after a round trip', () => {
@@ -157,17 +162,19 @@ describe('metric chart', () => {
       extinction: 0.45,
     }))
     const wrapper = renderStandaloneMetric(hours, transparencyMetric)
-    const initialRange = wrapper.querySelector('.night-chart-range').textContent
-    const previous = wrapper.querySelector('[aria-label="Previous 24 hours"]')
-    const next = wrapper.querySelector('[aria-label="Next 24 hours"]')
+    const initialRange = wrapper.querySelector('.night-chart-range')?.textContent
+    const previous = wrapper.querySelector<HTMLButtonElement>('[aria-label="Previous 24 hours"]')
+    const next = wrapper.querySelector<HTMLButtonElement>('[aria-label="Next 24 hours"]')
 
-    next.click()
-    next.click()
-    previous.click()
-    previous.click()
+    expect(previous).not.toBeNull()
+    expect(next).not.toBeNull()
+    next!.click()
+    next!.click()
+    previous!.click()
+    previous!.click()
 
-    expect(wrapper.querySelector('.night-chart-range').textContent).toBe(initialRange)
-    expect(previous.disabled).toBe(true)
+    expect(wrapper.querySelector('.night-chart-range')?.textContent).toBe(initialRange)
+    expect(previous!.disabled).toBe(true)
   })
 
   test('rounds tooltip readings to their display precision while preserving bar values', () => {
@@ -188,16 +195,19 @@ describe('metric chart', () => {
       },
     }, new Date())
 
-    const wrapper = renderStandaloneMetric(forecast, transparencyMetric)
+    const wrapper = renderStandaloneMetric(
+      forecast.map((point) => ({ ...point })),
+      transparencyMetric,
+    )
     const bars = wrapper.querySelectorAll('rect.night-cell')
     expect(bars).toHaveLength(4)
-    expect(bars[1].getAttribute('aria-label').split('\n')).toEqual([
+    expect(bars[1].getAttribute('aria-label')?.split('\n')).toEqual([
       'Transparency: 0.44 mag / air mass',
       'AOD (550 nm): 0.21',
       'Dust: 12 μg/m³',
       'Smoke/PM2.5: 7 μg/m³',
     ])
-    expect(bars[0].getAttribute('aria-label').split('\n')).toEqual([
+    expect(bars[0].getAttribute('aria-label')?.split('\n')).toEqual([
       'Transparency: 0.25 mag / air mass',
       'AOD (550 nm): No data',
       'Dust: No data',
@@ -207,7 +217,7 @@ describe('metric chart', () => {
       { ...forecast[1], extinction: forecast[1].baseExtinction },
     ], Date.parse(forecast[0].time), transparencyMetric)
     expect(Number(bars[1].getAttribute('height'))).toBeGreaterThan(
-      Number(chart.querySelector('rect.night-cell').getAttribute('height')),
+      Number(chart.querySelector('rect.night-cell')?.getAttribute('height')),
     )
     expect(Number(bars[1].getAttribute('height'))).toBeCloseTo(
       (forecast[1].extinction - transparencyMetric.min) / (transparencyMetric.max - transparencyMetric.min) * 190,
@@ -222,13 +232,13 @@ describe('metric chart', () => {
       { time: '2026-01-01T01:00:00Z', extinction: null, aerosolOpticalDepth: null, dust: NaN, pm25: Infinity },
     ], start, transparencyMetric)
     const bars = [...chart.querySelectorAll('rect.night-cell')]
-    expect(bars[0].getAttribute('aria-label').split('\n')).toEqual([
+    expect(bars[0].getAttribute('aria-label')?.split('\n')).toEqual([
       'Transparency: 0.50 mag / air mass',
       'AOD (550 nm): 0.00',
       'Dust: 0 μg/m³',
       'Smoke/PM2.5: 0 μg/m³',
     ])
-    expect(bars[1].getAttribute('aria-label').split('\n')).toEqual([
+    expect(bars[1].getAttribute('aria-label')?.split('\n')).toEqual([
       'Transparency: No data',
       'AOD (550 nm): No data',
       'Dust: No data',
@@ -242,7 +252,7 @@ describe('metric chart', () => {
       { time: '2026-01-01T00:00:00Z', rating: 1 },
       { time: '2026-01-01T02:00:00Z', rating: 5 },
     ]
-    const seeingMetric = {
+    const seeingMetric: MetricChartConfig = {
       type: 'seeing',
       title: 'Astronomical Seeing',
       yLabel: 'Seeing',
@@ -262,7 +272,7 @@ describe('metric chart', () => {
   test('seeing current-hour outline matches the chart bar height', () => {
     vi.setSystemTime(new Date('2026-01-01T00:30:00Z'))
     const start = Date.parse('2026-01-01T00:00:00Z')
-    const seeingMetric = {
+    const seeingMetric: MetricChartConfig = {
       type: 'seeing',
       title: 'Astronomical Seeing',
       yLabel: 'Seeing',
@@ -279,10 +289,11 @@ describe('metric chart', () => {
     ], start, seeingMetric)
     const bar = chart.querySelector('rect.night-cell')
     const currentHour = chart.querySelector('rect.night-current-hour')
-
+    
+    expect(bar).not.toBeNull()
     expect(currentHour).not.toBeNull()
-    expect(currentHour.getAttribute('y')).toBe(bar.getAttribute('y'))
-    expect(currentHour.getAttribute('height')).toBe(bar.getAttribute('height'))
+    expect(currentHour!.getAttribute('y')).toBe(bar!.getAttribute('y'))
+    expect(currentHour!.getAttribute('height')).toBe(bar!.getAttribute('height'))
   })
 
   test('metric helpers handle numeric boundaries and missing values', () => {

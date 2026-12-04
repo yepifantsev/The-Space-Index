@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { vuePanels } from '../../src/components/panels/index.js'
+import { vuePanels } from '../../src/components/panels'
 
-const wrappers = []
+type PanelName = keyof typeof vuePanels
+
+const wrappers: VueWrapper[] = []
 
 afterEach(() => {
   for (const wrapper of wrappers) wrapper.unmount()
@@ -11,7 +13,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function mountPanel(name, data) {
+function mountPanel(name: PanelName, data: unknown): VueWrapper {
   const wrapper = mount(vuePanels[name], {
     props: {
       source: {
@@ -27,7 +29,20 @@ function mountPanel(name, data) {
   return wrapper
 }
 
-const goodFixtures = {
+function clearSourceData(wrapper: VueWrapper, name: PanelName): Promise<void> {
+  return wrapper.setProps({
+    source: {
+      name,
+      title: name,
+      updatedAt: null,
+      attribution: null,
+      data: null,
+    },
+  })
+}
+
+
+const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> = {
   'visible-planets': {
     data: {
       planets: [{
@@ -221,14 +236,14 @@ describe('source panel matrix', () => {
     await nextTick()
 
     expect(wrapper.get('.moon-glyph').text()).toBe(glyph)
-    const transform = wrapper.get('.moon-glyph').element.style.transform
+    const transform = (wrapper.get('.moon-glyph').element as HTMLElement).style.transform
     expect(transform).toMatch(/^rotate\(-?[\d.]+deg\)$/)
     expect(Number.parseFloat(transform.slice(7))).toBeCloseTo(rotation, 5)
   })
 
   test('moon glyph remains unrotated when its tilt is unavailable', () => {
     const wrapper = mountPanel('moon-live', { moon: { glyph: '🌗' } })
-    expect(wrapper.get('.moon-glyph').element.style.transform).toBe('rotate(0deg)')
+    expect((wrapper.get('.moon-glyph').element as HTMLElement).style.transform).toBe('rotate(0deg)')
   })
 
   test('moon glyph rotation updates when the live phase changes', async () => {
@@ -239,16 +254,16 @@ describe('source panel matrix', () => {
       moon: {},
     })
     await nextTick()
-    expect(wrapper.get('.moon-glyph').element.style.transform).toBe('rotate(0deg)')
+    expect((wrapper.get('.moon-glyph').element as HTMLElement).style.transform).toBe('rotate(0deg)')
 
     vi.setSystemTime(new Date('2026-11-18T00:00:00Z'))
     await vi.advanceTimersByTimeAsync(60_000)
     expect(wrapper.get('.moon-glyph').text()).toBe('🌓')
-    expect(wrapper.get('.moon-glyph').element.style.transform).not.toBe('rotate(0deg)')
+    expect((wrapper.get('.moon-glyph').element as HTMLElement).style.transform).not.toBe('rotate(0deg)')
   })
 
   test('chart panels expose title information tooltips', () => {
-    for (const name of ['night-forecast', 'transparency', 'dew-point', 'wind']) {
+    for (const name of ['night-forecast', 'transparency', 'dew-point', 'wind'] as const) {
       const fixture = goodFixtures[name]
       const wrapper = mountPanel(name, fixture.data)
       expect(wrapper.find('.panel-title-info').attributes('title')).toBeTruthy()
@@ -272,11 +287,11 @@ describe('source panel matrix', () => {
     expect(wrapper.find('svg title').exists()).toBe(false)
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
     await bar.trigger('pointerenter', { clientX: 100, clientY: 100 })
-    const tooltip = document.querySelector('[role="tooltip"]')
+    const tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')
     expect(tooltip).not.toBeNull()
-    expect(tooltip.firstElementChild.className).toBe('chart-tooltip-time')
-    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 7 AM')
-    expect([...tooltip.querySelectorAll('.chart-tooltip-row')].map((row) =>
+    expect(tooltip!.firstElementChild?.className).toBe('chart-tooltip-time')
+    expect(tooltip!.firstElementChild?.textContent).toBe('Jan 1, 7 AM')
+    expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
       [...row.children].map((cell) => cell.textContent),
     )).toEqual([
       ['Transparency', '0.44 mag / air mass'],
@@ -285,11 +300,11 @@ describe('source panel matrix', () => {
       ['Smoke/PM2.5', '7 μg/m³'],
     ])
     await wrapper.findAll('rect.night-cell')[1].trigger('pointerenter')
-    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 8 AM')
+    expect(tooltip!.firstElementChild?.textContent).toBe('Jan 1, 8 AM')
     await bar.trigger('pointermove', { clientX: 150, clientY: 130 })
-    expect(tooltip.firstElementChild.textContent).toBe('Jan 1, 7 AM')
-    expect(tooltip.style.left).toBe('162px')
-    expect(tooltip.style.top).toBe('142px')
+    expect(tooltip!.firstElementChild?.textContent).toBe('Jan 1, 7 AM')
+    expect(tooltip!.style.left).toBe('162px')
+    expect(tooltip!.style.top).toBe('142px')
     await bar.trigger('pointerleave')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
@@ -308,7 +323,7 @@ describe('source panel matrix', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
     await bar.trigger('click', { clientX: 80, clientY: 100 })
     await bar.trigger('pointerleave', { pointerType: 'touch' })
-    expect(document.querySelector('[role="tooltip"]').textContent).toContain('No data')
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('No data')
     document.body.click()
     await nextTick()
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
@@ -327,7 +342,7 @@ describe('source panel matrix', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
     await wrapper.get('rect.night-cell').trigger('pointerenter')
     expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
-    await wrapper.setProps({ source: { ...wrapper.props('source'), data: null } })
+    await clearSourceData(wrapper, 'transparency')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
@@ -335,12 +350,13 @@ describe('source panel matrix', () => {
     const wrapper = mountPanel('transparency', goodFixtures.transparency.data)
     const bar = wrapper.get('rect.night-cell')
     await bar.trigger('pointerenter')
-    const tooltip = document.querySelector('[role="tooltip"]')
-    const bounds = vi.spyOn(tooltip, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 120))
+    const tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(tooltip).not.toBeNull()
+    const bounds = vi.spyOn(tooltip!, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 240, 120))
     await bar.trigger('pointermove', { clientX: window.innerWidth - 2, clientY: window.innerHeight - 2 })
     await nextTick()
-    expect(tooltip.style.left).toBe(`${window.innerWidth - 248}px`)
-    expect(tooltip.style.top).toBe(`${window.innerHeight - 128}px`)
+    expect(tooltip!.style.left).toBe(`${window.innerWidth - 248}px`)
+    expect(tooltip!.style.top).toBe(`${window.innerHeight - 128}px`)
     bounds.mockRestore()
     window.dispatchEvent(new Event('scroll'))
     await nextTick()
@@ -352,19 +368,22 @@ describe('source panel matrix', () => {
   })
 
   test.each([
-    ['astronomical-seeing', 'Seeing', '0.75″'],
-    ['dew-point', 'Dew Point Spread', '9 °F'],
-    ['wind', 'Wind Speed', '8 mph'],
-    ['upper-air-wind', 'Jet Stream Speed', '30 mph'],
-    ['vector-wind-shear', 'Vector Wind Shear', '25 mph'],
+    ['astronomical-seeing' as const, 'Seeing', '0.75″'],
+    ['dew-point' as const, 'Dew Point Spread', '9 °F'],
+    ['wind' as const, 'Wind Speed', '8 mph'],
+    ['upper-air-wind' as const, 'Jet Stream Speed', '30 mph'],
+    ['vector-wind-shear' as const, 'Vector Wind Shear', '25 mph'],
   ])('%s shows the plotted value in a shared formatted tooltip', async (name, label, value) => {
     const wrapper = mountPanel(name, goodFixtures[name].data)
     const bar = wrapper.get('rect.night-cell')
     expect(wrapper.find('svg title').exists()).toBe(false)
     await bar.trigger('pointerenter', { clientX: 100, clientY: 100 })
     const tooltip = document.querySelector('[role="tooltip"]')
-    expect(tooltip.querySelector('.chart-tooltip-time').textContent).toBe('Jan 1, 7 AM')
-    expect([...tooltip.querySelector('.chart-tooltip-row').children].map((cell) => cell.textContent)).toEqual([label, value])
+    expect(tooltip).not.toBeNull()
+    expect(tooltip!.querySelector('.chart-tooltip-time')?.textContent).toBe('Jan 1, 7 AM')
+    const row = tooltip!.querySelector('.chart-tooltip-row')
+    expect(row).not.toBeNull()
+    expect([...row!.children].map((cell) => cell.textContent)).toEqual([label, value])
     await bar.trigger('pointerleave')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
     await bar.trigger('click')
@@ -387,8 +406,9 @@ describe('source panel matrix', () => {
     for (const cell of wrapper.findAll('rect.night-cell')) {
       await cell.trigger('pointerenter')
       const tooltip = document.querySelector('[role="tooltip"]')
-      expect(tooltip.querySelector('.chart-tooltip-time').textContent).toBe('Jan 1, 7 AM')
-      expect([...tooltip.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      expect(tooltip).not.toBeNull()
+      expect(tooltip!.querySelector('.chart-tooltip-time')?.textContent).toBe('Jan 1, 7 AM')
+      expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
         [...row.children].map((element) => element.textContent),
       )).toEqual([
         ['High', '0%'],
@@ -400,7 +420,7 @@ describe('source panel matrix', () => {
     }
     await wrapper.get('rect.night-cell').trigger('click')
     expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
-    await wrapper.setProps({ source: { ...wrapper.props('source'), data: null } })
+    await clearSourceData(wrapper, 'night-forecast')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
@@ -417,17 +437,20 @@ describe('source panel matrix', () => {
     const bars = wrapper.findAll('rect.kp-bar')
     await bars[1].trigger('pointerenter')
     const tooltip = document.querySelector('[role="tooltip"]')
-    expect(tooltip.querySelector('.chart-tooltip-time').textContent).toBe('Jan 1, 7 AM')
-    expect([...tooltip.querySelector('.chart-tooltip-row').children].map((cell) => cell.textContent)).toEqual(['Kp', '3.333'])
+    expect(tooltip).not.toBeNull()
+    expect(tooltip!.querySelector('.chart-tooltip-time')?.textContent).toBe('Jan 1, 7 AM')
+    const row = tooltip!.querySelector('.chart-tooltip-row')
+    expect(row).not.toBeNull()
+    expect([...row!.children].map((cell) => cell.textContent)).toEqual(['Kp', '3.333'])
     await bars[1].trigger('pointerleave')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
     await bars[0].trigger('click')
-    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row').textContent).toBe('Kp0')
-    await wrapper.setProps({ source: { ...wrapper.props('source'), data: null } })
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp0')
+    await clearSourceData(wrapper, 'space-weather')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
-  for (const name of Object.keys(vuePanels)) {
+  for (const name of Object.keys(vuePanels) as PanelName[]) {
     test(`${name}: missing data renders a safe fallback`, () => {
       const wrapper = mountPanel(name, null)
       expect(wrapper.find('section.card').exists()).toBe(true)
@@ -443,7 +466,7 @@ describe('source panel matrix', () => {
     })
   }
 
-  for (const [name, fixture] of Object.entries(goodFixtures)) {
+  for (const [name, fixture] of Object.entries(goodFixtures) as Array<[PanelName, { data: unknown; expectedText: string }]>) {
     test(`${name}: renders representative good data`, () => {
       const wrapper = mountPanel(name, fixture.data)
       expect(wrapper.text()).toContain(fixture.expectedText)
