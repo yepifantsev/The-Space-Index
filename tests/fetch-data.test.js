@@ -6,7 +6,7 @@ import path from 'node:path'
 import { runSources } from '../scripts/fetch-data.ts'
 import sources from '../scripts/fetchers/index.js'
 import { cleanGeneratedData } from '../scripts/clean-data.ts'
-import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.js'
+import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.ts'
 import transparencySource from '../scripts/fetchers/transparency.fetcher.js'
 import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.ts'
 import {
