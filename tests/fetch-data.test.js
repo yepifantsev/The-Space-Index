@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { runSources } from '../scripts/fetch-data.js'
-import sources from '../scripts/fetchers/index.js'
-import { cleanGeneratedData } from '../scripts/clean-data.js'
-import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.js'
-import transparencySource from '../scripts/fetchers/transparency.fetcher.js'
+import { runSources } from '../scripts/fetch-data.ts'
+import sources from '../scripts/fetchers/index.ts'
+import { cleanGeneratedData } from '../scripts/clean-data.ts'
+import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.ts'
+import transparencySource from '../scripts/fetchers/transparency.fetcher.ts'
 import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.ts'
 import {
   formatRaw as formatUpperAirRaw,
@@ -357,7 +357,7 @@ test('browser formatter modules contain no external fetch calls', async () => {
 })
 
 test('toUtcIso normalizes offset-less UTC timestamps', async () => {
-  const { toUtcIso } = await import('../scripts/lib/time.js')
+  const { toUtcIso } = await import('../scripts/lib/time.ts')
   assert.equal(toUtcIso('2026-01-01 00:00:00'), '2026-01-01T00:00:00Z')
   assert.equal(toUtcIso('2026-01-01T18:00'), '2026-01-01T18:00Z')
   assert.equal(toUtcIso('2026-01-01T18:00:00Z'), '2026-01-01T18:00:00Z')

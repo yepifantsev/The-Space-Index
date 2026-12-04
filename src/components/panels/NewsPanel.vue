@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatTime, isSafeUrl } from '../../h'
+import { isSafeUrl } from '../../h'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedNewsData } from '../../formatters/news.formatter'
+import { formatLocationNavigation } from '../../utils/panel-helpers.ts'
 
 const props = defineProps<{
   source: PanelSource<FormattedNewsData>
@@ -32,7 +33,7 @@ const articles = computed(() => props.source.data?.articles ?? [])
         </a>
         <span v-else>{{ article.title }}</span>
         <br />
-        <span class="muted">{{ article.site }} · {{ formatTime(article.publishedAt) }}</span>
+        <span class="muted">{{ article.site }} · {{ formatLocationNavigation(article.publishedAt) }}</span>
       </li>
     </ul>
   </PanelCard>

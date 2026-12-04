@@ -27,25 +27,14 @@ A static, database-free space & atmospheric telemetry dashboard built with Node.
 
 ## How it works
 
-```
-scripts/fetchers/*.fetcher.js  --(npm run fetch)-->  data/*.json  --(npm run build)-->  dist/  -->  GitHub Pages
-```
+    scripts/fetchers/*.fetcher.js  --(npm run fetch)-->  data/*.json  --(npm run build)-->  dist/  -->  GitHub Pages
 
-- `scripts/fetchers/` – one Node fetcher module per source exporting `{ name, title, attribution, fetchRaw, formatRaw, fetch }` [0.1.31].
-  Register new fetchers in `scripts/fetchers/index.js` [0.1.31].
-- `src/formatters/*.formatter.ts` – typed, browser-safe metadata, normalization, formatting, and calculations shared with Node [0.1.31].
-  A shared module can supply `title`, `attribution`, and `formatRaw` [0.1.31].
-  Metric panels reuse formatter titles rather than repeating them. Where wording
-  differs, `chartTitle` preserves the shorter chart title; metric configuration can
-  supply `tooltipLabel`, otherwise single-value tooltips use the chart title [0.1.31].
-- `src/utils/` – shared TypeScript DOM/SVG chart renderers (`metric-chart.ts`, `night-forecast-chart.ts`) and formatting/tooltip helpers (`panel-helpers.ts`).
-- `scripts/fetch-data.js` – runs every source and writes `data/raw/<name>.json` plus `data/<name>.json` [0.1.31].
-  If a source fails, its previous file is kept (or a placeholder is written), so a
-  build never breaks because one API is down [0.1.31].
-- `src/` – the strict TypeScript front end (`main.ts`). `data/*.json` is imported at build time via
-  `import.meta.glob`, and each panel is rendered by a typed Vue 3 component in
-  `src/components/panels/` [0.1.31].
-- `data/*.json` is generated and git-ignored [0.1.31].
+The pipeline flows from fetcher scripts to JSON data and the dist directory for GitHub Pages. Key components include:
+
+* **Fetchers & Data Generation**: `scripts/fetchers/*.fetcher.ts` modules (registered in `scripts/fetchers/index.ts`) generate `data/*.json` files via `scripts/fetch-data.ts`, preserving old data on failure.
+* **Formatters & Utils**: `src/formatters/*.formatter.ts` handles shared metadata and custom formatting (`chartTitle`, `tooltipLabel`), while `src/utils/` provides chart renderers and helpers.
+* **Frontend & Output**: The TypeScript frontend in `src/` (rendered via Vue 3 components) imports the git-ignored `data/*.json` files.
+
 
 ### Atmospheric Transparency
 

@@ -21,8 +21,8 @@ export interface UpperAirWindRawPayload {
 
 export interface FormattedUpperAirWindData {
   location: unknown
-  forecast: WindHourPoint[]
-  shearForecast: WindHourPoint[]
+  forecast: WindHourPoint[]       // Jet Stream Speed
+  shearForecast: WindHourPoint[]  // Vector Wind Shear
 }
 
 export interface FormattedVectorShearData {

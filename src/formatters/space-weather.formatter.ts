@@ -12,6 +12,8 @@ export interface FormattedSpaceWeatherData {
   kp: KpPoint[]
 }
 
+export type SpaceWeatherRawPayload = RawKpRecord[] | [string[], ...unknown[][]]
+
 interface RawKpRecord {
   time_tag?: unknown
   Kp?: unknown

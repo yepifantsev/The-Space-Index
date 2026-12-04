@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import fetchers from '../../scripts/fetchers/index.js'
+import fetchers from '../../scripts/fetchers/index.ts'
 import { getVuePanel, vuePanels } from '../../src/components/panels/index.js'
 import UnknownSourcePanel from '../../src/components/panels/UnknownSourcePanel.vue'
 

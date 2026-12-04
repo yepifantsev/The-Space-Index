@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import sources from '../scripts/fetchers/index.js'
+import sources from '../scripts/fetchers/index.ts'
 
 function mockResponse(mode) {
   return async (url) => {
