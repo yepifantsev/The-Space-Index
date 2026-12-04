@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.3](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.2...v1.6.3) (2026-12-04)
+
+### Code Refactoring
+
+* **fetchers:** converted remaining fetchers, shared clean and fetch scripts, all places where fetchers are imported. ([1dfe31a](https://github.com/yepifantsev/The-Space-Index/commit/1dfe31a354fe9d43bbfd49a8e9129f2126277a49))
+* **scripts:** convert shared Node helpers in lib ([6217d3e](https://github.com/yepifantsev/The-Space-Index/commit/6217d3e433a95691b5cd1494a61c5c344f58661e))
+* **scripts:** convert the runners ([48a797b](https://github.com/yepifantsev/The-Space-Index/commit/48a797b41b1425da566e27127aa7ca1e91232443))
+* **scripts:** pilot run to convert wind fetchers ([63f47f9](https://github.com/yepifantsev/The-Space-Index/commit/63f47f9ff222084bb28c9cef681c8e1f0ae6bee8))
+
+### Documentation
+
+* **readme:** Readme cleanup. ([7f2ec5a](https://github.com/yepifantsev/The-Space-Index/commit/7f2ec5ab29df9c68b98804e4001bb8cdd647d98f))
+
 ## [1.6.2](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.1...v1.6.2) (2026-12-03)
 
 ### Code Refactoring
