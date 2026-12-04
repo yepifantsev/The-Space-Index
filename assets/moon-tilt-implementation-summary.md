@@ -116,8 +116,8 @@ the unrounded angles before rounding the result.
 - The bright-limb direction can be poorly defined near exact alignment of
   the Sun and Moon, and the local vertical direction is undefined at the
   zenith. The current implementation does not explicitly flag these cases.
-- [`moon.test.js`](../tests/moon.test.js) covers the angle calculations and
-  live data. [`panel-matrix.spec.js`](../tests/vue/panel-matrix.spec.js)
+- [`moon.test.ts`](../tests/moon.test.ts) covers the angle calculations and
+  live data. [`panel-matrix.spec.ts`](../tests/vue/panel-matrix.spec.ts)
   checks fixed-time waxing and waning rotations, a southern-hemisphere
   case, fallback behavior, and live updates.
 
