@@ -1,8 +1,8 @@
-import { fetchJson, fetchText } from '../lib/http.js'
+import { fetchJson, fetchText } from '../lib/http.ts'
 import * as satellite from 'satellite.js'
-import { DEFAULT_LOCATION } from '../lib/location.js'
+import { DEFAULT_LOCATION } from '../lib/location.ts'
 import { title, attribution } from '../../src/formatters/satellites.formatter.ts'
-import { toUtcIso } from '../lib/time.js'
+import { toUtcIso } from '../lib/time.ts'
 
 // CelesTrak general perturbations (GP) elements for the visual-satellite group.
 const ENDPOINT = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=TLE'

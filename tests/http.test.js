@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fetchJson, fetchText } from '../scripts/lib/http.js'
+import { fetchJson, fetchText } from '../scripts/lib/http.ts'
 
 test('fetchJson returns a successful JSON response', async () => {
   const original = globalThis.fetch

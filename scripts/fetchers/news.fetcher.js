@@ -1,4 +1,4 @@
-import { fetchJson } from '../lib/http.js'
+import { fetchJson } from '../lib/http.ts'
 import { title, attribution, formatRaw } from '../../src/formatters/news.formatter.ts'
 
 // Spaceflight News API v4.

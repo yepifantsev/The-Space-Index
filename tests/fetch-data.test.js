@@ -357,7 +357,7 @@ test('browser formatter modules contain no external fetch calls', async () => {
 })
 
 test('toUtcIso normalizes offset-less UTC timestamps', async () => {
-  const { toUtcIso } = await import('../scripts/lib/time.js')
+  const { toUtcIso } = await import('../scripts/lib/time.ts')
   assert.equal(toUtcIso('2026-01-01 00:00:00'), '2026-01-01T00:00:00Z')
   assert.equal(toUtcIso('2026-01-01T18:00'), '2026-01-01T18:00Z')
   assert.equal(toUtcIso('2026-01-01T18:00:00Z'), '2026-01-01T18:00:00Z')

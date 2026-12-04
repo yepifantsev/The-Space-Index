@@ -1,5 +1,5 @@
-import { fetchJson } from '../lib/http.js'
-import { DEFAULT_LOCATION } from '../lib/location.js'
+import { fetchJson } from '../lib/http.ts'
+import { DEFAULT_LOCATION } from '../lib/location.ts'
 import { title, attribution, formatRaw } from '../../src/formatters/night-forecast.formatter.ts'
 
 // Open-Meteo hourly cloud cover for the configured observing location.

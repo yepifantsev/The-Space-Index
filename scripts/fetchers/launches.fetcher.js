@@ -1,4 +1,4 @@
-import { fetchJson } from '../lib/http.js'
+import { fetchJson } from '../lib/http.ts'
 import { title, attribution, formatRaw } from '../../src/formatters/launches.formatter.ts'
 
 // The Space Devs Launch Library 2 (free tier is rate-limited to ~15 req/hour).
