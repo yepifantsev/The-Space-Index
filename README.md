@@ -31,7 +31,7 @@ A static, database-free space & atmospheric telemetry dashboard built with Node.
 
 The pipeline flows from fetcher scripts to JSON data and the dist directory for GitHub Pages. Key components include:
 
-* **Fetchers & Data Generation**: `scripts/fetchers/*.fetcher.js` modules (registered in `scripts/fetchers/index.js`) generate `data/*.json` files via `scripts/fetch-data.js`, preserving old data on failure.
+* **Fetchers & Data Generation**: `scripts/fetchers/*.fetcher.js` modules (registered in `scripts/fetchers/index.js`) generate `data/*.json` files via `scripts/fetch-data.ts`, preserving old data on failure.
 * **Formatters & Utils**: `src/formatters/*.formatter.ts` handles shared metadata and custom formatting (`chartTitle`, `tooltipLabel`), while `src/utils/` provides chart renderers and helpers.
 * **Frontend & Output**: The TypeScript frontend in `src/` (rendered via Vue 3 components) imports the git-ignored `data/*.json` files.
 

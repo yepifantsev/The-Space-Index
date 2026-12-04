@@ -2,21 +2,29 @@ import { readdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import defaultSources from './fetchers/index.js'
+import type { FetcherSource } from './lib/fetcher.types.ts'
 
+export interface CleanGeneratedDataOptions {
+  dataDir?: string
+  sources?: ReadonlyArray<Pick<FetcherSource, 'name'>>
+}
+
+// Cleans up stale data files in the generated data directory. 
+// Removes any JSON files that do not correspond to the current set of fetcher sources. 
 export async function cleanGeneratedData({
   dataDir = fileURLToPath(new URL('../data/', import.meta.url)),
   sources = defaultSources,
-} = {}) {
+}: CleanGeneratedDataOptions = {}): Promise<string[]> {
   const names = new Set(sources.map((source) => source.name))
-  const removed = []
+  const removed: string[] = []
 
   for (const relativeDir of ['', 'raw']) {
     const dir = path.join(dataDir, relativeDir)
-    let files
+    let files: string[]
     try {
       files = await readdir(dir)
     } catch (error) {
-      if (error?.code === 'ENOENT') continue
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') continue
       throw error
     }
 
@@ -32,8 +40,12 @@ export async function cleanGeneratedData({
   return removed
 }
 
-const isMain = process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+/* If this script is run directly, clean up stale data files and log the removed files. */
+
+const isMain = Boolean(
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url),
+)
 
 if (isMain) {
   const removed = await cleanGeneratedData()

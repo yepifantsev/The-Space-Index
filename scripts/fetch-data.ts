@@ -9,10 +9,23 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import defaultSources from './fetchers/index.js'
+import type { FetcherSource } from './lib/fetcher.types.ts'
 
 export const DATA_DIR = fileURLToPath(new URL('../data/', import.meta.url))
 
-async function readExisting(file) {
+export interface RunSourcesOptions {
+  outDir?: string
+  now?: () => Date
+}
+
+export interface SourceRunResult {
+  name: string
+  ok: boolean
+  error?: string
+  keptPrevious?: boolean
+}
+
+async function readExisting(file: string): Promise<unknown> {
   try {
     return JSON.parse(await readFile(file, 'utf8'))
   } catch {
@@ -20,16 +33,19 @@ async function readExisting(file) {
   }
 }
 
-export async function runSources(sources = defaultSources, { outDir = DATA_DIR, now = () => new Date() } = {}) {
+export async function runSources(
+  sources: ReadonlyArray<FetcherSource> = defaultSources,
+  { outDir = DATA_DIR, now = () => new Date() }: RunSourcesOptions = {},
+): Promise<SourceRunResult[]> {
   await mkdir(outDir, { recursive: true })
   await mkdir(path.join(outDir, 'raw'), { recursive: true })
 
   const results = await Promise.all(
-    sources.map(async (source) => {
+    sources.map(async (source): Promise<SourceRunResult> => {
       const file = path.join(outDir, `${source.name}.json`)
       const meta = { name: source.name, title: source.title, attribution: source.attribution ?? null }
       try {
-        let data
+        let data: unknown
         if (typeof source.fetchRaw === 'function' && typeof source.formatRaw === 'function') {
           const raw = await source.fetchRaw()
           const rawFile = path.join(outDir, 'raw', `${source.name}.json`)
@@ -42,7 +58,7 @@ export async function runSources(sources = defaultSources, { outDir = DATA_DIR, 
         await writeFile(file, JSON.stringify(payload, null, 2) + '\n')
         return { name: source.name, ok: true }
       } catch (err) {
-        const message = err?.message ?? String(err)
+        const message = err instanceof Error ? err.message : String(err)
         const existing = await readExisting(file)
         if (!existing) {
           // No previous data: write a placeholder so the site can show the section as unavailable.
@@ -56,7 +72,9 @@ export async function runSources(sources = defaultSources, { outDir = DATA_DIR, 
   return results
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+const isMain = Boolean(
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url),
+)
 
 if (isMain) {
   const only = process.argv.slice(2)
