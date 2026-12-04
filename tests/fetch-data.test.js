@@ -4,10 +4,10 @@ import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { runSources } from '../scripts/fetch-data.ts'
-import sources from '../scripts/fetchers/index.js'
+import sources from '../scripts/fetchers/index.ts'
 import { cleanGeneratedData } from '../scripts/clean-data.ts'
 import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.ts'
-import transparencySource from '../scripts/fetchers/transparency.fetcher.js'
+import transparencySource from '../scripts/fetchers/transparency.fetcher.ts'
 import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.ts'
 import {
   formatRaw as formatUpperAirRaw,

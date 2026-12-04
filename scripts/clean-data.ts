@@ -1,7 +1,7 @@
 import { readdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import defaultSources from './fetchers/index.js'
+import defaultSources from './fetchers/index.ts'
 import type { FetcherSource } from './lib/fetcher.types.ts'
 
 export interface CleanGeneratedDataOptions {

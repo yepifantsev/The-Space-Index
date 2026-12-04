@@ -3,7 +3,7 @@
 ## Core Pattern: Separated Data Pipeline
 Every dashboard panel follows a strict 3-layer separation to enable instant Vite HMR without re-fetching external APIs:
 
-1. **Fetch Layer (`scripts/fetchers/*.fetcher.js`)**
+1. **Fetch Layer (`scripts/fetchers/*.fetcher.ts`)**
    - **Environment:** Node.js only (`npm run fetch`).
    - **Responsibility:** Calls external APIs and writes raw, unmodified payloads to `data/raw/<name>.json`.
    - **Rules:** Do NOT put UI text, labels, or formatting logic here. Never import these files into `src/`.
@@ -36,7 +36,7 @@ Before finishing any task or committing changes, run and pass:
 3. `npm run build` (when modifying build config, imports, or asset paths)
 
 ## Checklist: Adding or Updating a Panel
-- Changing API endpoints or auth? -> Edit `scripts/fetchers/<name>.fetcher.js` and run `npm run fetch`.
+- Changing API endpoints or auth? -> Edit `scripts/fetchers/<name>.fetcher.ts` and run `npm run fetch`.
 - Changing labels, copy, thresholds, or data formatting? -> Edit `src/formatters/<name>.formatter.ts`.
 - Changing chart rendering or shared formatting helpers? -> Edit `src/utils/<module>.ts`.
 - Changing layout, styling, or component markup? -> Edit `src/components/panels/<Name>Panel.vue` (and register new panels in `src/components/panels/index.ts`).

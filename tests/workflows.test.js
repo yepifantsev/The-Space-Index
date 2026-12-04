@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from 'yaml'
-import sources from '../scripts/fetchers/index.js'
+import sources from '../scripts/fetchers/index.ts'
 
 const workflowDir = path.resolve('.github/workflows')
 
