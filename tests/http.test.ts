@@ -4,12 +4,8 @@ import { fetchJson, fetchText } from '../scripts/lib/http.ts'
 
 test('fetchJson returns a successful JSON response', async () => {
   const original = globalThis.fetch
-  globalThis.fetch = async () => ({
-    ok: true,
-    status: 200,
-    statusText: 'OK',
-    json: async () => ({ value: 42 }),
-  })
+  globalThis.fetch = async () =>
+    Response.json({ value: 42 }, { status: 200, statusText: 'OK' })
   try {
     await assert.doesNotReject(() => fetchJson('https://example.test/data.json'))
     assert.deepEqual(await fetchJson('https://example.test/data.json'), { value: 42 })
@@ -24,14 +20,9 @@ test('fetchJson retries retryable HTTP failures', async () => {
   globalThis.fetch = async () => {
     calls += 1
     if (calls === 1) {
-      return { ok: false, status: 503, statusText: 'Unavailable', json: async () => ({}) }
+      return Response.json({}, { status: 503, statusText: 'Unavailable' })
     }
-    return {
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-      json: async () => ({ recovered: true }),
-    }
+    return Response.json({ recovered: true }, { status: 200, statusText: 'OK' })
   }
   try {
     const result = await fetchJson('https://example.test/retry.json', { retryDelayMs: 0 })

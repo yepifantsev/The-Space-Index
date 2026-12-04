@@ -1,12 +1,14 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 
-const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
-const normalizeLocationName = (value) =>
+const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string
+}
+const normalizeLocationName = (value: string | undefined): string =>
   value == null ? 'Greenwich, UK' : String(value).replace(/^["']|["']$/g, '').trim()
-const normalizeTimeZone = (value) =>
+const normalizeTimeZone = (value: string | undefined): string =>
   value == null ? 'America/New_York' : String(value).replace(/^["']|["']$/g, '').trim()
 
 export default defineConfig({
@@ -21,7 +23,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    include: ['tests/vue/**/*.spec.js', 'src/**/*.spec.js'],
+    include: ['tests/vue/**/*.spec.ts', 'src/**/*.spec.ts'],
   },
   // GitHub Pages project sites are served from /<repo>/. The deploy workflow sets BASE_PATH.
   base: process.env.BASE_PATH || '/',

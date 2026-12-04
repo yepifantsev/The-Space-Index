@@ -13,7 +13,7 @@
     "fetch": "node --env-file-if-exists=.env scripts/fetch-data.ts",
     "clean-data": "node scripts/clean-data.ts",
     "test": "npm run test:node && npm run test:vue",
-    "test:node": "node --test tests/*.test.js",
+    "test:node": "node --test tests/*.test.ts",
     "test:vue": "vitest run",
     "release": "release-it",
     "typecheck": "vue-tsc --noEmit"
