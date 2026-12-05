@@ -21,9 +21,6 @@ import * as celestialEventsSource from './formatters/celestial-events.formatter'
 import * as neoSource from './formatters/neo.formatter'
 import * as newsSource from './formatters/news.formatter'
 import * as satellitesSource from './formatters/satellites.formatter'
-// Import twose 2 explicitly and lazy-load the rest on demand
-import transparencyRawData from '../data/raw/transparency.json'
-import upperAirRawData from '../data/raw/upper-air-wind.json'
 
 interface SharedSourceFormatter {
   title?: string
@@ -34,11 +31,17 @@ interface SharedSourceFormatter {
 // Data JSON files are produced by `npm run fetch` and bundled at build time,
 // so visitors never make requests to third-party APIs.
 const modules = import.meta.glob<PanelSource>('../data/*.json', { eager: true, import: 'default' })
+
 // Switching to tiny 2-entry map to avoid bundling all 13 raw files!
+const rawModules = import.meta.glob<unknown>(
+  ['../data/raw/transparency.json', '../data/raw/upper-air-wind.json'],
+  { eager: true, import: 'default' },
+)
 const rawBySource: Record<string, unknown> = {
-  transparency: transparencyRawData,
-  'upper-air-wind': upperAirRawData,
+  transparency: rawModules['../data/raw/transparency.json'],
+  'upper-air-wind': rawModules['../data/raw/upper-air-wind.json'],
 }
+
 const order = [
   'night-forecast',
   'transparency',
