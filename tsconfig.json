@@ -24,11 +24,13 @@
     /* Path Aliases: don't need baseUrl or paths with our vite config */
   },
   "include": [
+    "vite.config.ts",
     "src/**/*.ts",
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
   ],
   "exclude": ["node_modules", "dist"]
 }

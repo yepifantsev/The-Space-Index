@@ -170,7 +170,7 @@ if (buildVersion) {
   const version = `v${__APP_VERSION__}`
   buildVersion.textContent = version
   const changelogAnchor = __APP_VERSION__.replaceAll('.', '')
-  buildVersion.href = `https://github.com{version}/CHANGELOG.md#${changelogAnchor}`
+  buildVersion.href = `https://github.com/yepifantsev/The-Space-Index/blob/${version}/CHANGELOG.md#${changelogAnchor}`
 }
 
 const locationTime = document.querySelector('#site-location-time')

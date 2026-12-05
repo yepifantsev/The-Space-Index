@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import fetchers from '../../scripts/fetchers/index.ts'
-import { getVuePanel, vuePanels } from '../../src/components/panels/index.js'
+import { getVuePanel, vuePanels } from '../../src/components/panels'
 import UnknownSourcePanel from '../../src/components/panels/UnknownSourcePanel.vue'
 
 describe('Vue panel registry', () => {

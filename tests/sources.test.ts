@@ -2,16 +2,19 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import sources from '../scripts/fetchers/index.ts'
 
-function mockResponse(mode) {
+type MockMode = 'good' | 'bad' | 'none'
+
+function mockResponse(mode: MockMode): typeof globalThis.fetch {
   return async (url) => {
     const textUrl = String(url)
     const parsedUrl = new URL(textUrl, 'http://localhost')
     const host = parsedUrl.hostname
     const path = parsedUrl.pathname
     const query = parsedUrl.search
-    const json = () => {
+
+    const buildJson = (): unknown => {
       if (mode === 'bad') {
-        if (textUrl.includes('planetary-k-index')) return [[ 'time_tag', 'Kp' ], ['bad', 'bad']]
+        if (textUrl.includes('planetary-k-index')) return [['time_tag', 'Kp'], ['bad', 'bad']]
         if (host === 'api.open-meteo.com') return { hourly: {}, daily: {} }
         if (host === 'api.pl') return { dataseries: [{ timepoint: 'bad', transparency: 'bad' }] }
         if (host === 'cads.api' || host === 'cad.api') return { fields: [], data: [] }
@@ -22,39 +25,60 @@ function mockResponse(mode) {
       }
       if (mode === 'good') {
         if (textUrl.includes('planetary-k-index')) return [['time_tag', 'Kp'], ['2026-01-01T12:00:00Z', 3]]
-        if (host === 'll.thespacedevs.com') return { results: [{ id: '1', name: 'Falcon 9', net: '2026-01-01T12:00:00Z', status: { abbrev: 'Go' } }] }
+        if (host === 'll.thespacedevs.com') {
+          return {
+            results: [{ id: '1', name: 'Falcon 9', net: '2026-01-01T12:00:00Z', status: { abbrev: 'Go' } }],
+          }
+        }
         if (host === 'api.open-meteo.com') {
-          if (query.includes('daily=sunrise')) return { daily: { sunrise: ['2026-01-01T12:00'], sunset: ['2026-01-01T22:00'] } }
+          if (query.includes('daily=sunrise')) {
+            return { daily: { sunrise: ['2026-01-01T12:00'], sunset: ['2026-01-01T22:00'] } }
+          }
           return {
             hourly: {
               time: ['2026-01-01T12:00'],
-              cloud_cover: [20],
-              cloud_cover_high: [10],
-              cloud_cover_mid: [15],
-              cloud_cover_low: [25],
-              temperature_2m: [20],
-              dew_point_2m: [15],
-              wind_speed_10m: [8],
-              wind_speed_250hPa: [30],
-              wind_speed_300hPa: [28],
-              wind_speed_500hPa: [12],
-              wind_direction_250hPa: [240],
-              wind_direction_500hPa: [220],
+              cloud_cover: [ 20 ],
+              cloud_cover_high: [ 10 ],
+              cloud_cover_mid: [ 15 ],
+              cloud_cover_low: [ 25 ],
+              temperature_2m: [ 20 ],
+              dew_point_2m: [ 15 ],
+              wind_speed_10m: [ 8 ],
+              wind_speed_250hPa: [ 30 ],
+              wind_speed_300hPa: [ 28 ],
+              wind_speed_500hPa: [ 12 ],
+              wind_direction_250hPa: [ 240 ],
+              wind_direction_500hPa: [ 220 ],
             },
           }
         }
         if (host === 'api.pl') return { init: '2026010112', dataseries: [{ timepoint: 1, transparency: 0.3, seeing: 3 }] }
-        if (host === 'ssd-api.jpl.nasa.gov' && path === '/cad.api') return { fields: ['des', 'cd', 'dist', 'v_rel', 'h'], data: [['2026 AA', '2026-Jan-01 12:00', '0.01', '10000', '20']] }
-        if (host === 'ssd-api.jpl.nasa.gov' && path === '/sentry.api') return { fields: ['des', 'ts_max', 'ps_max'], data: [] }
-        if (host === 'meteorshowercal.com' && path.includes('/api/v1/tonight')) return { shower: { code: 'QUA', name: 'Quadrantids', zhr: 30 }, alsoActive: [], verdict: { headline: 'Active' } }
-        if (host === 'meteorshowercal.com' && path.includes('/api/v1/shower')) return { peak: { utc: '2026-01-01T12:00:00Z' } }
+        if (host === 'ssd-api.jpl.nasa.gov' && path === '/cad.api') {
+          return {
+            fields: ['des', 'cd', 'dist', 'v_rel', 'h'],
+            data: [['2026 AA', '2026-Jan-01 12:00', '0.01', '10000', '20']],
+          }
+        }
+        if (host === 'ssd-api.jpl.nasa.gov' && path === '/sentry.api') {
+          return { fields: ['des', 'ts_max', 'ps_max'], data: [] }
+        }
+        if (host === 'meteorshowercal.com' && path.includes('/api/v1/tonight')) {
+          return { shower: { code: 'QUA', name: 'Quadrantids', zhr: 30 }, alsoActive: [], verdict: { headline: 'Active' } }
+        }
+        if (host === 'meteorshowercal.com' && path.includes('/api/v1/shower')) {
+          return { peak: { utc: '2026-01-01T12:00:00Z' } }
+        }
         if (host === 'cobs.si') return { objects: [{ fullname: 'Comet A', is_active: true, current_mag: 5 }] }
-        if (textUrl.includes('articles')) return { results: [{ id: 1, title: 'News', url: 'https://example.com', news_site: 'Example', published_at: '2026-01-01T12:00:00Z' }] }
+        if (textUrl.includes('articles')) {
+          return {
+            results: [{ id: 1, title: 'News', url: 'https://example.com', news_site: 'Example', published_at: '2026-01-01T12:00:00Z' }],
+          }
+        }
       }
-      if (mode === 'none') return {}
       return {}
     }
-    const text = async () => {
+
+    const buildText = (): string => {
       if (mode === 'bad') return 'bad malformed data'
       if (mode === 'none') return ''
       if (textUrl.includes('GROUP=visual')) {
@@ -65,7 +89,11 @@ function mockResponse(mode) {
       }
       return ''
     }
-    return { ok: true, status: 200, statusText: 'OK', json, text }
+
+    const isTextEndpoint = textUrl.includes('GROUP=visual') || host === 'horizons.api'
+    return isTextEndpoint
+      ? new Response(buildText(), { status: 200, statusText: 'OK' })
+      : Response.json(buildJson(), { status: 200, statusText: 'OK' })
   }
 }
 
@@ -104,28 +132,17 @@ for (const source of sources) {
 
 test('neo: requests a dynamic 30-day window within 0.05 AU', async () => {
   const source = sources.find((candidate) => candidate.name === 'neo')
+  assert.ok(source)
   const original = globalThis.fetch
-  const requestedUrls = []
+  const requestedUrls: string[] = []
   globalThis.fetch = async (url) => {
     const requestedUrl = String(url)
     requestedUrls.push(requestedUrl)
     const parsedUrl = new URL(requestedUrl)
     if (parsedUrl.pathname === '/sentry.api') {
-      return {
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        json: async () => ({ fields: ['des', 'ts_max', 'ps_max'], data: [] }),
-        text: async () => '',
-      }
+      return Response.json({ fields: ['des', 'ts_max', 'ps_max'], data: [] }, { status: 200 })
     }
-    return {
-      ok: true,
-      status: 200,
-      statusText: 'OK',
-      json: async () => ({ fields: ['des', 'cd', 'dist', 'v_rel', 'h'], data: [] }),
-      text: async () => '',
-    }
+    return Response.json({ fields: ['des', 'cd', 'dist', 'v_rel', 'h'], data: [] }, { status: 200 })
   }
 
   try {
@@ -138,35 +155,32 @@ test('neo: requests a dynamic 30-day window within 0.05 AU', async () => {
   const sentryRequest = requestedUrls.map((url) => new URL(url)).find((url) => url.pathname === '/sentry.api')
   assert.ok(cadRequest)
   assert.ok(sentryRequest)
-  const url = cadRequest
-  assert.equal(url.hostname, 'ssd-api.jpl.nasa.gov')
-  assert.equal(url.pathname, '/cad.api')
-  assert.equal(url.searchParams.get('date-min'), '2026-01-01')
-  assert.equal(url.searchParams.get('date-max'), '2026-01-31')
-  assert.equal(url.searchParams.get('dist-max'), '0.05')
+  assert.equal(cadRequest.hostname, 'ssd-api.jpl.nasa.gov')
+  assert.equal(cadRequest.pathname, '/cad.api')
+  assert.equal(cadRequest.searchParams.get('date-min'), '2026-01-01')
+  assert.equal(cadRequest.searchParams.get('date-max'), '2026-01-31')
+  assert.equal(cadRequest.searchParams.get('dist-max'), '0.05')
   assert.equal(sentryRequest.searchParams.has('ps-min'), false)
 })
 
 test('moon-live: source outages fall back to local lunar calculations', async () => {
   const source = sources.find((candidate) => candidate.name === 'moon-live')
+  assert.ok(source)
   const original = globalThis.fetch
   globalThis.fetch = async (url) => {
     const parsedUrl = new URL(String(url))
     if (parsedUrl.hostname === 'api.open-meteo.com') {
-      return {
-        ok: true,
-        status: 200,
-        statusText: 'OK',
-        json: async () => ({
+      return Response.json(
+        {
           daily: {
             sunrise: ['2026-01-01T12:00'],
             sunset: ['2026-01-01T22:00'],
             moonrise: ['2026-01-01T14:00'],
             moonset: ['2026-01-02T02:00'],
           },
-        }),
-        text: async () => '',
-      }
+        },
+        { status: 200 },
+      )
     }
     throw new Error('External Moon endpoint unavailable')
   }

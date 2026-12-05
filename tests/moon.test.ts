@@ -37,7 +37,7 @@ test('lunar age measures elapsed days since the previous new Moon', () => {
 })
 
 test('lunar age resets at the new Moon', () => {
-  const ageAt = (time) => calculateLiveMoon(30.3322, -81.6556, new Date(time)).ageDays
+  const ageAt = (time: string): number => calculateLiveMoon(30.3322, -81.6556, new Date(time)).ageDays
   assert.ok(ageAt('2026-11-09T07:01:42Z') > 29)
   assert.ok(ageAt('2026-11-09T07:02:42.000Z') > 29)
   assert.ok(ageAt('2026-11-09T07:02:42.392Z') < 0.0001)
@@ -75,11 +75,11 @@ test('calculateBrightLimbAngle returns a valid angle', () => {
 
 test('calculateMoonLimbTilt returns all three angles', () => {
   const tilt = calculateMoonLimbTilt(40.7128, -74.0060, new Date('2026-11-27T12:00:00Z'))
-  
+
   assert.equal(typeof tilt.brightLimbPositionAngle, 'number')
   assert.equal(typeof tilt.parallacticAngle, 'number')
   assert.equal(typeof tilt.tiltRelativeToHorizon, 'number')
-  
+
   assert.ok(Number.isFinite(tilt.brightLimbPositionAngle))
   assert.ok(Number.isFinite(tilt.parallacticAngle))
   assert.ok(Number.isFinite(tilt.tiltRelativeToHorizon))

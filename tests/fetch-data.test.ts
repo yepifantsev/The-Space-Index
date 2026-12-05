@@ -16,14 +16,14 @@ import {
   metersPerSecondToMph,
 } from '../src/formatters/upper-air-wind.formatter.ts'
 
-const fixedNow = () => new Date('2026-01-01T00:00:00Z')
+const fixedNow = (): Date => new Date('2026-01-01T00:00:00Z')
 
-async function tempDir() {
+async function tempDir(): Promise<string> {
   return mkdtemp(path.join(tmpdir(), 'space-index-'))
 }
 
-async function readJson(file) {
-  return JSON.parse(await readFile(file, 'utf8'))
+async function readJson<T = Record<string, unknown>>(file: string): Promise<T> {
+  return JSON.parse(await readFile(file, 'utf8')) as T
 }
 
 test('every source has a unique name, title and fetch function', () => {
@@ -43,7 +43,9 @@ test('writes fetched data to <name>.json', async () => {
     { outDir, now: fixedNow },
   )
   assert.deepEqual(results, [{ name: 'demo', ok: true }])
-  const json = await readJson(path.join(outDir, 'demo.json'))
+  const json = await readJson<{ updatedAt: string | null; error: string | null; data: { value: number } }>(
+    path.join(outDir, 'demo.json'),
+  )
   assert.equal(json.updatedAt, '2026-01-01T00:00:00.000Z')
   assert.equal(json.error, null)
   assert.deepEqual(json.data, { value: 42 })
@@ -56,8 +58,11 @@ test('writes raw data and formatted data for a split source', async () => {
       name: 'demo',
       title: 'Demo',
       fetchRaw: async () => ({ value: 21 }),
-      formatRaw: (raw, { now }) => ({ value: raw.value * 2, fetchedAt: now.toISOString() }),
-      fetch: async () => ({ value: 42 }),
+      formatRaw: (raw: { value: number }, context) => ({
+        value: raw.value * 2,
+        fetchedAt: (context?.now ?? new Date()).toISOString(),
+      }),
+      fetch: async () => ({ value: 42, fetchedAt: fixedNow().toISOString() }),
     }],
     { outDir, now: fixedNow },
   )
@@ -100,8 +105,8 @@ test('continues fetching after one source fails', async () => {
     { name: 'broken', ok: false, error: 'broken source', keptPrevious: false },
     { name: 'healthy', ok: true },
   ])
-  assert.equal((await readJson(path.join(outDir, 'broken.json'))).data, null)
-  assert.equal((await readJson(path.join(outDir, 'healthy.json'))).data.value, 7)
+  assert.equal((await readJson<{ data: unknown }>(path.join(outDir, 'broken.json'))).data, null)
+  assert.equal((await readJson<{ data: { value: number } }>(path.join(outDir, 'healthy.json'))).data.value, 7)
 })
 
 test('writes a placeholder when a source fails with no previous data', async () => {
@@ -111,7 +116,9 @@ test('writes a placeholder when a source fails with no previous data', async () 
     { outDir, now: fixedNow },
   )
   assert.equal(result.keptPrevious, false)
-  const json = await readJson(path.join(outDir, 'demo.json'))
+  const json = await readJson<{ data: unknown; updatedAt: string | null; error: string | null }>(
+    path.join(outDir, 'demo.json'),
+  )
   assert.equal(json.data, null)
   assert.equal(json.updatedAt, null)
   assert.equal(json.error, 'boom')
@@ -120,7 +127,7 @@ test('writes a placeholder when a source fails with no previous data', async () 
 test('upper-air fetcher limits its forecast window to 72 hours', async () => {
   const originalFetch = globalThis.fetch
   let requestedUrl = ''
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = (async (url: string | URL | Request) => {
     requestedUrl = String(url)
     return {
       ok: true,
@@ -137,10 +144,10 @@ test('upper-air fetcher limits its forecast window to 72 hours', async () => {
         },
       }),
     }
-  }
+  }) as typeof globalThis.fetch
 
   try {
-    await upperAirWind.fetchRaw()
+    await upperAirWind.fetchRaw?.()
   } finally {
     globalThis.fetch = originalFetch
   }
@@ -152,10 +159,11 @@ test('upper-air fetcher limits its forecast window to 72 hours', async () => {
 
 test('fetcher modules use the .fetcher naming convention', async () => {
   const fetcherDir = new URL('../scripts/fetchers/', import.meta.url)
-  const files = (await readdir(fetcherDir)).filter((file) => file.endsWith('.js'))
+  const files = await readdir(fetcherDir)
   for (const file of files) {
-    if (file === 'index.js') continue
-    assert.match(file, /\.fetcher\.js$/, `${file} must use the .fetcher.js suffix`)
+    assert.doesNotMatch(file, /\.js$/, `${file} must be migrated to TypeScript`)
+    if (file === 'index.ts' || !file.endsWith('.ts')) continue
+    assert.match(file, /\.fetcher\.ts$/, `${file} must use the .fetcher.ts suffix`)
   }
 })
 
@@ -196,11 +204,11 @@ test('shared raw payloads expose separate datasets for derived panels', () => {
   const upperAirRaw = {
     hourly: {
       time: ['2026-01-01T12:00'],
-      wind_speed_250hPa: [20],
-      wind_speed_300hPa: [18],
-      wind_speed_500hPa: [10],
-      wind_direction_250hPa: [240],
-      wind_direction_500hPa: [220],
+      wind_speed_250hPa: [ 20 ],
+      wind_speed_300hPa: [ 18 ],
+      wind_speed_500hPa: [ 10 ],
+      wind_direction_250hPa: [ 240 ],
+      wind_direction_500hPa: [ 220 ],
     },
   }
   const upperAir = formatUpperAirRaw(
@@ -223,24 +231,34 @@ test('shared raw payloads expose separate datasets for derived panels', () => {
 })
 
 test('transparency fetcher preserves both raw payloads and requests aerosols at the same location in UTC', async () => {
-  const requestedUrls = []
+  const requestedUrls: URL[] = []
   const sevenTimer = { init: '2026010100', dataseries: [{ timepoint: 0, transparency: 1, seeing: 3 }] }
-  const airQuality = { hourly: { time: ['2026-01-01T00:00'], aerosol_optical_depth: [0.2], dust: [2], pm2_5: [3] } }
+  const airQuality = { 
+    hourly: { 
+      time: ['2026-01-01T00:00'], 
+      aerosol_optical_depth: [0.2], 
+      dust: [2], 
+      pm2_5: [3]
+    }
+  }
   const originalFetch = globalThis.fetch
-  globalThis.fetch = async (url) => {
-    const parsed = new URL(url)
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const parsed = new URL(String(url))
     requestedUrls.push(parsed)
     return {
       ok: true,
       json: async () => parsed.hostname === 'air-quality-api.open-meteo.com' ? airQuality : sevenTimer,
     }
-  }
+  }) as typeof globalThis.fetch
   try {
-    const raw = await transparencySource.fetchRaw()
+    const raw = await transparencySource.fetchRaw?.()
+    assert.ok(raw)
     assert.deepEqual(raw.dataseries, sevenTimer.dataseries)
     assert.deepEqual(raw.airQuality, airQuality)
     const airRequest = requestedUrls.find((url) => url.hostname === 'air-quality-api.open-meteo.com')
     const astroRequest = requestedUrls.find((url) => url.hostname === 'www.7timer.info')
+    assert.ok(airRequest)
+    assert.ok(astroRequest)
     assert.equal(airRequest.searchParams.get('latitude'), astroRequest.searchParams.get('lat'))
     assert.equal(airRequest.searchParams.get('longitude'), astroRequest.searchParams.get('lon'))
     assert.equal(airRequest.searchParams.get('hourly'), 'aerosol_optical_depth,dust,pm2_5')
@@ -254,22 +272,26 @@ test('transparency uses the specified mapping and only penalizes AOD above 0.12'
   const aod = [0, 0.1, 0.12, 0.2, 0.5, null, undefined, -1]
   const baseValues = [0.25, 0.35, 0.45, 0.55, 0.65, 0.775, 0.925, 1.1]
   for (const [index, base] of baseValues.entries()) {
+    const currentAod = aod[index]
     const raw = {
       init: '2026010100',
       dataseries: [{ timepoint: 0, transparency: index + 1, seeing: 3 }],
       airQuality: {
         hourly: {
           time: ['2026-01-01T00:00'],
-          aerosol_optical_depth: [aod[index]],
-          dust: [100],
-          pm2_5: [200],
+          aerosol_optical_depth: [currentAod ?? null],
+          dust: [ 100 ],
+          pm2_5: [ 200 ],
         },
       },
     }
     const { forecast, seeingForecast } = formatTransparencyRaw(raw, fixedNow())
     assert.equal(forecast[0].baseExtinction, base)
-    assert.equal(forecast[0].extinction, base + (index === 3 || index === 4 ? (aod[index] - 0.12) * 1.086 : 0))
-    assert.equal(forecast[0].aerosolOpticalDepth, index >= 5 ? null : aod[index])
+    assert.equal(
+      forecast[0].extinction, 
+      base + ((index === 3 || index === 4) && typeof currentAod === 'number' ? (currentAod - 0.12) * 1.086 : 0),
+    )
+    assert.equal(forecast[0].aerosolOpticalDepth, index >= 5 ? null : currentAod)
     assert.equal(forecast[0].dust, 100)
     assert.equal(forecast[0].pm25, 200)
     assert.deepEqual(seeingForecast, [{ time: '2026-01-01T00:00:00.000Z', rating: 3 }])
@@ -331,13 +353,16 @@ test('generated upper-air payload retains vector shear for derived panel', async
     { outDir, now: fixedNow },
   )
 
-  const generated = await readJson(path.join(outDir, 'upper-air-wind.json'))
+  const generated = await readJson<{
+    data: { forecast: unknown[]; shearForecast: Array<{ speed: number }> }
+  }>(path.join(outDir, 'upper-air-wind.json'))
   assert.equal(generated.data.forecast.length, 1)
   assert.equal(generated.data.shearForecast.length, 1)
   assert.equal(
     generated.data.shearForecast[0].speed,
     metersPerSecondToMph(calcVectorWindShear(20, 240, 10, 220)),
   )
+
 
   const derivedVectorPanel = formatVectorShearRaw(
     await readJson(path.join(outDir, 'raw', 'upper-air-wind.json')),

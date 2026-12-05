@@ -8,7 +8,8 @@ import {
 
 test('NEO diameter estimate uses the NASA moderate-albedo conversion', () => {
   assert.equal(estimateDiameterMeters(null), null)
-  assert.ok(Math.abs(estimateDiameterMeters(22) - 141.45) < 1)
+  const diameter = estimateDiameterMeters(22)
+  assert.ok(diameter !== null && Math.abs(diameter - 141.45) < 1)
 })
 
 test('NEO classification uses Torino and Palermo for critical status', () => {
@@ -49,7 +50,6 @@ test('NEO formatting supports live Sentry object entries', () => {
       data: [['101955 Bennu', '2026-Jan-01 12:00', '0.02', '10000', '22']],
     },
     sentry: {
-      count: '1',
       data: [{ des: '101955', ts_max: null, ps_max: '-1.58' }],
     },
   })
