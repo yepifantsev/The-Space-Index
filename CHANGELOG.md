@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.6](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.5...v1.6.6) (2026-12-05)
+
+### Bug Fixes
+
+* **build:** use scoped import.meta.glob for optional raw JSON payloads ([334e070](https://github.com/yepifantsev/The-Space-Index/commit/334e070c8429ec0a3d54e8652eaf1c0291337d2c))
+
 ## [1.6.5](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.4...v1.6.5) (2026-12-05)
 
 ### Bug Fixes
