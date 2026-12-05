@@ -158,6 +158,49 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
     },
     expectedText: 'Waxing Crescent',
   },
+  jupiter: {
+    data: {
+      observedAt: '2026-01-01T00:00:00.000Z',
+      distanceAu: 4.9,
+      angularDiameterArcsec: 40,
+      subObserverLatitudeDeg: -0.5,
+      northPolePositionAngleDeg: 22,
+      centralMeridianLongitudeDeg: 100,
+      greatRedSpot: {
+        longitudeDeg: 105,
+        latitudeDeg: -22,
+        visible: true,
+        x: 0.1,
+        y: -0.4,
+        longitudeFromMeridianDeg: 5,
+      },
+      moons: [{
+        name: 'Io',
+        xArcsec: 12,
+        yArcsec: -2,
+        behindPlanet: false,
+        overlappingDisk: true,
+      }],
+    },
+    expectedText: 'Great Red Spot',
+  },
+  saturn: {
+    data: {
+      observedAt: '2026-01-01T00:00:00.000Z',
+      distanceAu: 9.5,
+      angularDiameterArcsec: 18,
+      ringOpeningAngleDeg: -7.5,
+      northPolePositionAngleDeg: 4,
+      moons: [{
+        name: 'Titan',
+        xArcsec: -55,
+        yArcsec: 8,
+        behindPlanet: true,
+        overlappingDisk: false,
+      }],
+    },
+    expectedText: 'Titan',
+  },
   'celestial-events': {
     data: {
       verdict: 'Active',

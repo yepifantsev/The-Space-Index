@@ -52,6 +52,8 @@ const order = [
   'dew-point',
   'space-weather',
   'moon-live',
+  'jupiter',
+  'saturn',
   'visible-planets',
   'celestial-events',
   'neo',
