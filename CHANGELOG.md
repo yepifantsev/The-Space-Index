@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6.5](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.4...v1.6.5) (2026-12-05)
+
+### Bug Fixes
+
+* **build:** drop unused raw data glob and split vendor chunks ([9d1c735](https://github.com/yepifantsev/The-Space-Index/commit/9d1c735f1e51699b3bc7ff15d9f96cc289f84e67))
+
 ## [1.6.4](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.3...v1.6.4) (2026-12-05)
 
 ### Bug Fixes
