@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.6.4](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.3...v1.6.4) (2026-12-05)
+
+### Bug Fixes
+
+* fixed broken link to latest repo version ([fade209](https://github.com/yepifantsev/The-Space-Index/commit/fade209794cd0086c6c7d777de004b393b63d063))
+
+### Code Refactoring
+
+* **tests:** converted all vue tests to strict TypeScript ([bc4e15a](https://github.com/yepifantsev/The-Space-Index/commit/bc4e15ab2a3ebc8d545f0e2e0351114f174e18b2))
+* updated moon tilt docs ([ab6ac4b](https://github.com/yepifantsev/The-Space-Index/commit/ab6ac4be2a980f0140e7df910695054062a3d38a))
+
 ## [1.6.3](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.2...v1.6.3) (2026-12-04)
 
 ### Code Refactoring
