@@ -19,6 +19,22 @@ export default defineConfig({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         moonTilt: fileURLToPath(new URL('./moon-tilt.html', import.meta.url)),
       },
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'astronomy',
+              test: /node_modules[\\/]astronomy-engine/,
+              priority: 20,
+            },
+            {
+              name: 'vendor',
+              test: /node_modules/,
+              priority: 10,
+            },
+          ],
+        },
+      },
     },
   },
   test: {
