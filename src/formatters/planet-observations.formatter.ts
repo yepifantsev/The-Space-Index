@@ -57,12 +57,12 @@ export const saturnTitle = 'Saturn'
 
 export const jupiterAttribution: AttributionLink[] = [
   { label: 'IMCCE JGRS', url: 'https://ssp.imcce.fr/webservices/vo-tools/jgrs/' },
-  { label: 'Astronomy Engine', url: 'https://github.com/cosinekitty/astronomy' },
+  { label: 'Astronomy', url: 'https://github.com/cosinekitty/astronomy' },
 ]
 
 export const saturnAttribution: AttributionLink[] = [
   { label: 'NASA/JPL Horizons', url: 'https://ssd.jpl.nasa.gov/horizons/' },
-  { label: 'Astronomy Engine', url: 'https://github.com/cosinekitty/astronomy' },
+  { label: 'Astronomy', url: 'https://github.com/cosinekitty/astronomy' },
 ]
 
 function requiredNumber(value: EphemerisValue | undefined, field: string): number {

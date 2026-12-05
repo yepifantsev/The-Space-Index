@@ -81,9 +81,6 @@ function grsStyle(): Record<string, string> {
           />
         </g>
         <circle cx="90" cy="64" r="43" fill="none" stroke="#e9cfaa" stroke-width="1" />
-        <text x="90" y="121" text-anchor="middle" class="planet-illustration-caption">
-          North-pole angle {{ observation.northPolePositionAngleDeg.toFixed(1) }}°
-        </text>
       </svg>
 
       <div class="planet-observation-metrics">

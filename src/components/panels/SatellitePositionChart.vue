@@ -30,7 +30,7 @@ function formatOffset(value: number, positive: string, negative: string): string
 
 <template>
   <div class="satellite-chart">
-    <p class="satellite-chart-heading">Moon positions · east right · north up</p>
+    <p class="satellite-chart-heading">Moon(s) positions · east right · north up</p>
     <svg
       class="satellite-chart-svg"
       viewBox="0 0 320 104"
@@ -84,7 +84,7 @@ function formatOffset(value: number, positive: string, negative: string): string
 .satellite-chart-note {
   margin: 0.25rem 0;
   color: #9aa0b4;
-  font-size: 0.7rem;
+  font-size: 0.6rem;
 }
 
 .satellite-chart-svg {

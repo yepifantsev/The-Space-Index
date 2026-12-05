@@ -65,16 +65,17 @@ const ringMinorRadius = computed(() => {
           <path d="M 61 68 Q 90 71 119 68" stroke="#927448" stroke-width="5" opacity="0.72" />
         </g>
         <circle cx="90" cy="63" r="23" fill="none" stroke="#f1d9a8" stroke-width="1" />
-        <text x="90" y="119" text-anchor="middle" class="planet-illustration-caption">
-          North-pole angle {{ observation.northPolePositionAngleDeg.toFixed(1) }}°
-        </text>
       </svg>
 
       <div class="planet-observation-metrics">
-        <div>Apparent diameter <strong>{{ observation.angularDiameterArcsec.toFixed(2) }}″</strong></div>
-        <div>Earth distance <strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>
-        <div>Ring opening <strong>{{ observation.ringOpeningAngleDeg.toFixed(1) }}°</strong></div>
-        <div>North-pole position angle <strong>{{ observation.northPolePositionAngleDeg.toFixed(1) }}°</strong></div>
+        <div>Apparent diameter</div>
+        <div><strong>{{ observation.angularDiameterArcsec.toFixed(2) }}″</strong></div>
+        <div>Earth distance</div>
+        <div><strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>
+        <div>Ring opening</div>
+        <div><strong>{{ observation.ringOpeningAngleDeg.toFixed(1) }}°</strong></div>
+        <div>North-pole position angle</div>
+        <div><strong>{{ observation.northPolePositionAngleDeg.toFixed(1) }}°</strong></div>
       </div>
 
       <SatellitePositionChart :moons="observation.moons" planet-name="Saturn" />
@@ -107,6 +108,6 @@ const ringMinorRadius = computed(() => {
 
 .planet-observation-metrics > div {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
 }
 </style>
