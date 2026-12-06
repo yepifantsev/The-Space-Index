@@ -7,6 +7,7 @@ import type { SaturnObservation } from '../../formatters/planet-observations.for
 
 const MAX_SATURN_DIAMETER_ARCSEC = 20.1
 const OBLATENESS_RATIO = 0.902
+const RING_OUTER_RADIUS = 39.14
 
 const props = defineProps<{
   source: PanelSource<SaturnObservation>
@@ -34,7 +35,7 @@ const sizeTransform = computed(() => {
 })
 const ringMinorRadius = computed(() => {
   const opening = observation.value?.ringOpeningAngleDeg ?? 0
-  return Math.max(0.8, 52 * Math.abs(Math.sin(opening * Math.PI / 180)))
+  return Math.max(0.6, RING_OUTER_RADIUS * Math.abs(Math.sin(opening * Math.PI / 180)))
 })
 </script>
 
@@ -58,20 +59,18 @@ const ringMinorRadius = computed(() => {
       >
         <defs>
           <clipPath id="saturn-disk-clip">
-            <ellipse cx="90" cy="63" rx="23" ry="20.75" />
+            <ellipse cx="90" cy="63" rx="17.25" ry="15.56" />
           </clipPath>
-          <!-- Split ring into back half (y <= 63) and front half (y >= 63) -->
           <clipPath id="saturn-ring-back-clip">
             <rect x="20" y="0" width="140" height="63" />
           </clipPath>
           <clipPath id="saturn-ring-front-clip">
             <rect x="20" y="63" width="140" height="65" />
           </clipPath>
-          <!-- Cuts a true transparent inner gap so Saturn's globe shows cleanly through -->
           <mask id="saturn-ring-mask">
             <rect x="0" y="0" width="180" height="128" fill="black" />
-            <ellipse cx="90" cy="63" rx="52" :ry="ringMinorRadius" fill="white" />
-            <ellipse cx="90" cy="63" rx="34" :ry="ringMinorRadius * 0.65" fill="black" />
+            <ellipse cx="90" cy="63" :rx="RING_OUTER_RADIUS" :ry="ringMinorRadius" fill="white" />
+            <ellipse cx="90" cy="63" rx="25.5" :ry="ringMinorRadius * 0.65" fill="black" />
           </mask>
           <radialGradient id="saturn-disk-shade" cx="35%" cy="30%">
             <stop offset="0%" stop-color="#f0d6a1" />
@@ -92,7 +91,7 @@ const ringMinorRadius = computed(() => {
               <ellipse
                 cx="90"
                 cy="63"
-                rx="52"
+                :rx="RING_OUTER_RADIUS"
                 :ry="ringMinorRadius"
                 fill="#c6ad79"
                 opacity="0.68"
@@ -105,25 +104,25 @@ const ringMinorRadius = computed(() => {
               <ellipse
                 cx="90"
                 cy="63"
-                rx="23"
-                ry="20.75"
+                rx="17.25"
+                ry="15.56"
                 fill="url(#saturn-disk-shade)"
               />
               <g :transform="`translate(90, 63) scale(1, ${OBLATENESS_RATIO}) translate(-90, -63)`" fill="none">
-                <path d="M 61 54 Q 90 57 119 54" stroke="#f2dfa9" stroke-width="5" opacity="0.75" />
-                <path d="M 61 68 Q 90 71 119 68" stroke="#927448" stroke-width="5" opacity="0.72" />
+                <path d="M 68.2 56.2 Q 90 58.5 111.8 56.2" stroke="#f2dfa9" stroke-width="3.75" opacity="0.75" />
+                <path d="M 68.2 66.8 Q 90 69.0 111.8 66.8" stroke="#927448" stroke-width="3.75" opacity="0.72" />
               </g>
             </g>
 
             <!-- Limb fade overlay (+0.5px eliminates anti-aliasing fringe) -->
-            <ellipse cx="90" cy="63" rx="23.5" ry="21.25" fill="url(#saturn-limb-fade)" />
+            <ellipse cx="90" cy="63" rx="17.75" ry="16.06" fill="url(#saturn-limb-fade)" />
 
             <!-- Front half of rings (in front of Saturn's globe) -->
             <g clip-path="url(#saturn-ring-front-clip)">
               <ellipse
                 cx="90"
                 cy="63"
-                rx="52"
+                :rx="RING_OUTER_RADIUS"
                 :ry="ringMinorRadius"
                 fill="#c6ad79"
                 opacity="0.78"
@@ -136,28 +135,17 @@ const ringMinorRadius = computed(() => {
           <ellipse
             cx="90"
             cy="63"
-            rx="23"
-            ry="20.75"
+            rx="17.25"
+            ry="15.56"
             fill="none"
             stroke="#ffffff"
             stroke-opacity="0.24"
             stroke-dasharray="2 3"
             stroke-width="0.75"
           />
-          <ellipse
-            cx="90"
-            cy="63"
-            rx="52"
-            :ry="ringMinorRadius"
-            fill="none"
-            stroke="#ffffff"
-            stroke-opacity="0.16"
-            stroke-dasharray="2 3"
-            stroke-width="0.75"
-          />
         </g>
 
-        <text x="12" y="114" class="perihelic-opposition-caption">Max D = 20.1″ · rings 45.6″ (perihelic opposition)</text>
+        <text x="0" y="114" class="perihelic-opposition-caption">Max D = 20.1″ · rings 45.6″ (perihelic opposition)</text>
       </svg>
 
       <div class="planet-observation-metrics">
