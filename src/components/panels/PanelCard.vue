@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import ChartTooltip from './ChartTooltip.vue'
 import { isSafeUrl } from '../../h'
-import { formatLocationNavigation, type DateInput } from '../../utils/panel-helpers'
+import {
+  chartTooltipEvents,
+  formatLocationNavigation,
+  type ChartTooltipController,
+  type DateInput,
+} from '../../utils/panel-helpers'
 import type { AttributionLink } from '../../formatters/transparency.formatter'
 
 const props = withDefaults(
@@ -17,6 +23,17 @@ const props = withDefaults(
     attribution: null,
     titleInfo: null,
   },
+)
+
+const tooltip = ref<InstanceType<typeof ChartTooltip> | null>(null)
+const tooltipController: ChartTooltipController = {
+  show: (event, rows, time, title) => tooltip.value?.show?.(event, rows, time, title),
+  hide: () => tooltip.value?.hide?.(),
+}
+const titleInfoEvents = computed(() =>
+  props.titleInfo
+    ? chartTooltipEvents(tooltipController, [], undefined, props.titleInfo)
+    : {},
 )
 
 // Format the updatedAt date for display
@@ -40,13 +57,19 @@ const attributionLinks = computed<AttributionLink[]>(() => {
   <section :id="id" class="card">
     <h2>
       {{ title }}
+      <button
+        v-if="titleInfo"
+        type="button"
+        class="panel-title-info"
+        :aria-label="`Information about ${title}`"
+        :aria-describedby="`${id}-title-info-description`"
+        v-on="titleInfoEvents"
+      >&#9432;</button>
       <span
         v-if="titleInfo"
-        class="panel-title-info"
-        :title="titleInfo"
-        :aria-label="titleInfo"
-        role="img"
-      >&#9432;</span>
+        :id="`${id}-title-info-description`"
+        class="panel-title-info-description"
+      >{{ titleInfo }}</span>
     </h2>
 
     <div class="card-body">
@@ -68,5 +91,20 @@ const attributionLinks = computed<AttributionLink[]>(() => {
         </template>
       </template>
     </p>
+    <ChartTooltip v-if="titleInfo" ref="tooltip" />
   </section>
 </template>
+
+<style scoped>
+.panel-title-info-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+</style>

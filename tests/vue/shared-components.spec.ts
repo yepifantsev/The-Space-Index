@@ -30,7 +30,13 @@ describe('PanelCard', () => {
     expect(wrapper.get('a').attributes('rel')).toBe('noopener noreferrer')
     expect(wrapper.get('[title="Last updated"]').text()).toBe('🕒')
     expect(wrapper.get('[title="Data source(s)"]').text()).toBe('🌐')
-    expect(wrapper.get('[title="About this metric"]').text()).toBe('ⓘ')
+    const infoButton = wrapper.get('.panel-title-info')
+    const descriptionId = infoButton.attributes('aria-describedby')
+    expect(infoButton.text()).toBe('ⓘ')
+    expect(infoButton.attributes('title')).toBeUndefined()
+    expect(infoButton.attributes('aria-label')).toBe('Information about Test Source')
+    expect(wrapper.get(`#${descriptionId}`).text()).toBe('About this metric')
+    wrapper.unmount()
   })
 
   test('renders a missing updated timestamp as unavailable', () => {

@@ -81,7 +81,10 @@ defineExpose<ChartTooltipController>({ show, hide })
       role="tooltip"
       :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
     >
-      <div class="chart-tooltip-time"><strong>{{ tooltip.title }}</strong></div>
+      <div v-if="tooltip.rows.length" class="chart-tooltip-time">
+        <strong>{{ tooltip.title }}</strong>
+      </div>
+      <div v-else class="chart-tooltip-description">{{ tooltip.title }}</div>
       <div v-for="row in tooltip.rows" :key="row.label" class="chart-tooltip-row">
         <span>{{ row.label }}</span>
         <span>{{ row.value }}</span>
@@ -113,6 +116,10 @@ defineExpose<ChartTooltipController>({ show, hide })
   border-bottom: 1px solid #343b50;
 }
 
+.chart-tooltip-description {
+  line-height: 1.4;
+}
+
 .chart-tooltip-row {
   display: flex;
   justify-content: space-between;
@@ -122,5 +129,9 @@ defineExpose<ChartTooltipController>({ show, hide })
 
 .chart-tooltip-row + .chart-tooltip-row {
   margin-top: 4px;
+}
+
+.chart-tooltip {
+  max-width: min(400px, calc(100vw - 16px));
 }
 </style>

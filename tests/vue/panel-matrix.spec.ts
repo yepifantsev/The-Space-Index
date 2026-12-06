@@ -334,12 +334,43 @@ describe('source panel matrix', () => {
     expect((wrapper.get('.moon-glyph').element as HTMLElement).style.transform).not.toBe('rotate(0deg)')
   })
 
-  test('chart panels expose title information tooltips', () => {
+  test('panel title information is available to assistive technology without a native tooltip', () => {
     for (const name of ['night-forecast', 'transparency', 'dew-point', 'wind'] as const) {
       const fixture = goodFixtures[name]
       const wrapper = mountPanel(name, fixture.data)
-      expect(wrapper.find('.panel-title-info').attributes('title')).toBeTruthy()
+      const infoButton = wrapper.get('.panel-title-info')
+      const descriptionId = infoButton.attributes('aria-describedby')
+      expect(infoButton.element.tagName).toBe('BUTTON')
+      expect(infoButton.attributes('title')).toBeUndefined()
+      expect(descriptionId).toBeTruthy()
+      expect(wrapper.get(`#${descriptionId}`).text()).toBeTruthy()
     }
+  })
+
+  test('panel title information uses the shared tooltip on hover, focus, and tap', async () => {
+    const wrapper = mountPanel('night-forecast', goodFixtures['night-forecast'].data)
+    const infoButton = wrapper.get('.panel-title-info')
+    const description = wrapper.get('.panel-title-info-description').text()
+
+    await infoButton.trigger('pointerenter', { pointerType: 'mouse', clientX: 100, clientY: 100 })
+    let tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(tooltip?.classList.contains('chart-tooltip')).toBe(true)
+    expect(tooltip?.querySelector('.chart-tooltip-description')?.textContent).toBe(description)
+    expect(tooltip?.querySelector('.chart-tooltip-time')).toBeNull()
+
+    await infoButton.trigger('pointerleave', { pointerType: 'mouse' })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    await infoButton.trigger('focus')
+    tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(tooltip?.querySelector('.chart-tooltip-description')?.textContent).toBe(description)
+    await infoButton.trigger('blur')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    await infoButton.trigger('pointerenter', { pointerType: 'touch' })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await infoButton.trigger('click')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-description')?.textContent).toBe(description)
   })
 
   test('transparency shows an immediate HTML tooltip on hover and hides it on leaving', async () => {

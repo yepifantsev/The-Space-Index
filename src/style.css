@@ -262,11 +262,21 @@ a {
 .panel-title-info {
   display: inline-block;
   margin-left: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
   color: #9aa0b4;
+  font-family: inherit;
   font-size: 0.8rem;
   line-height: 1;
   vertical-align: 0.12rem;
   cursor: help;
+}
+
+.panel-title-info:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .card ul {
