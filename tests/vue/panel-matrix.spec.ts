@@ -248,6 +248,26 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
 }
 
 describe('source panel matrix', () => {
+  test('Saturn moon markers show an offset tooltip while Jupiter keeps its legend', async () => {
+    const saturn = mountPanel('saturn', goodFixtures.saturn.data)
+    expect(saturn.find('.satellite-legend').exists()).toBe(false)
+    const titan = saturn.get('.satellite-marker-interactive')
+    await titan.trigger('pointerenter', { clientX: 120, clientY: 80, pointerType: 'mouse' })
+
+    const tooltip = document.body.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(tooltip?.querySelector('.chart-tooltip-time')?.textContent).toBe('Titan')
+    expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    )).toEqual([
+      ['East / West', '55.0″ W'],
+      ['North / South', '8.0″ N'],
+      ['Position', 'Behind Saturn, off disk'],
+    ])
+
+    const jupiter = mountPanel('jupiter', goodFixtures.jupiter.data)
+    expect(jupiter.findAll('.satellite-legend li')).toHaveLength(1)
+  })
+
   test('moon age is muted and updates with the minute refresh', async () => {
     vi.useFakeTimers()
     const newMoon = Date.parse('2026-11-09T07:02:42.392Z')

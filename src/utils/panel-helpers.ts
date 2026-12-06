@@ -10,7 +10,7 @@ export interface TooltipRow {
 
 // show/hide tooltip controller interface
 export interface ChartTooltipController {
-  show?: (event: Event, rows: TooltipRow[], time?: DateInput) => void
+  show?: (event: Event, rows: TooltipRow[], time?: DateInput, title?: string) => void
   hide?: () => void
 }
 
@@ -40,8 +40,9 @@ export function chartTooltipEvents(
   tooltip: ChartTooltipController | null | undefined,
   rows: TooltipRow[],
   time?: DateInput,
+  title?: string,
 ) {
-  const show = (event: Event) => tooltip?.show?.(event, rows, time)
+  const show = (event: Event) => tooltip?.show?.(event, rows, time, title)
   const hover = (event: PointerEvent) => {
     // Only show tooltip for non-touch events
     if (event.pointerType !== 'touch') show(event)
