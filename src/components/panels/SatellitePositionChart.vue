@@ -33,13 +33,18 @@ const plottedMoons = computed(() => {
   return props.moons.map((moon, index) => ({
     ...moon,
     cx: 160 + moon.xArcsec * scale,
-    cy: 52 - moon.yArcsec * scale,
+    cy: 62 - moon.yArcsec * scale,
     color: colors[index % colors.length],
   }))
 })
 
+function formatArcsec(value: number): string {
+  return `${value.toFixed(1)}″`
+}
+
 function formatOffset(value: number, positive: string, negative: string): string {
-  return `${Math.abs(value).toFixed(1)}″ ${value >= 0 ? positive : negative}`
+  if (Math.abs(value) < 0.05) return '0.0″'
+  return `${Math.abs(value).toFixed(1)}″ ${value > 0 ? positive : negative}`
 }
 
 function moonPosition(moon: PlanetMoonPosition): string {
@@ -48,15 +53,15 @@ function moonPosition(moon: PlanetMoonPosition): string {
 }
 
 function tooltipRows(moon: PlanetMoonPosition): TooltipRow[] {
-  const rows = 
-  [
-    { label: 'East / West', value: formatOffset(moon.xArcsec, 'E', 'W') },
-    { label: 'North / South', value: formatOffset(moon.yArcsec, 'N', 'S') },
+  const separation = Math.hypot(moon.xArcsec, moon.yArcsec)
+  const rows: TooltipRow[] = [
+    { label: 'Distance from center', value: formatArcsec(separation) },
+    { label: 'East–West offset', value: formatOffset(moon.xArcsec, 'E', 'W') },
+    { label: 'North–South offset', value: formatOffset(moon.yArcsec, 'N', 'S') },
   ]
   if (props.includeDiskPosition) {
     rows.push({ label: 'Position relative to disk', value: moonPosition(moon) })
   }
-
   return rows
 }
 

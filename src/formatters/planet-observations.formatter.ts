@@ -216,8 +216,13 @@ export function formatSaturnObservation(
   now = new Date(),
 ): SaturnObservation {
   if (raw.error) throw new Error(`Horizons Titan ephemeris failed: ${raw.error}`)
-  const titanPosition = parseHorizonsVector(raw.result)
+  const titanGeocentric = parseHorizonsVector(raw.result)
   const saturnPosition = Astronomy.GeoVector(Astronomy.Body.Saturn, now, true)
+  const titanRelative = {
+    x: titanGeocentric.x - saturnPosition.x,
+    y: titanGeocentric.y - saturnPosition.y,
+    z: titanGeocentric.z - saturnPosition.z,
+  }
   const basis = skyBasis(saturnPosition)
   const axis = Astronomy.RotationAxis(Astronomy.Body.Saturn, now).north
   const poleNorthComponent = dot(axis, basis.north)
@@ -239,6 +244,6 @@ export function formatSaturnObservation(
     angularDiameterArcsec,
     ringOpeningAngleDeg,
     northPolePositionAngleDeg,
-    moons: [projectedMoon('Titan', titanPosition, basis, angularDiameterArcsec)],
+    moons: [projectedMoon('Titan', titanRelative, basis, angularDiameterArcsec)],
   }
 }
