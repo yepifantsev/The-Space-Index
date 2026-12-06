@@ -199,7 +199,7 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
         overlappingDisk: false,
       }],
     },
-    expectedText: 'Titan',
+    expectedText: 'Ring opening',
   },
   'celestial-events': {
     data: {
@@ -257,7 +257,7 @@ describe('source panel matrix', () => {
     expect(Number(scale?.[1])).toBeCloseTo(39.78 / 50.1)
   })
 
-  test('Saturn moon markers show an offset tooltip while Jupiter keeps its legend', async () => {
+  test('Saturn and Jupiter moon markers show position tooltips', async () => {
     const saturn = mountPanel('saturn', goodFixtures.saturn.data)
     expect(saturn.find('.satellite-legend').exists()).toBe(false)
     const titan = saturn.get('.satellite-marker-interactive')
@@ -268,13 +268,15 @@ describe('source panel matrix', () => {
     expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
       [...row.children].map((cell) => cell.textContent),
     )).toEqual([
-      ['East / West', '55.0″ W'],
-      ['North / South', '8.0″ N'],
-      ['Position', 'Behind Saturn, off disk'],
+      ['Distance from center', '55.6″'],
+      ['East–West offset', '55.0″ W'],
+      ['North–South offset', '8.0″ N'],
+      ['Position relative to disk', 'off disk'],
     ])
 
     const jupiter = mountPanel('jupiter', goodFixtures.jupiter.data)
-    expect(jupiter.findAll('.satellite-legend li')).toHaveLength(1)
+    expect(jupiter.find('.satellite-legend').exists()).toBe(false)
+    expect(jupiter.find('.satellite-marker-interactive').exists()).toBe(true)
   })
 
   test('moon age is muted and updates with the minute refresh', async () => {
