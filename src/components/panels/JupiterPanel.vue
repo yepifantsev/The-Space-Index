@@ -5,6 +5,9 @@ import SatellitePositionChart from './SatellitePositionChart.vue'
 import type { PanelSource } from './MetricPanel.vue'
 import type { JupiterObservation } from '../../formatters/planet-observations.formatter'
 
+const MAX_JUPITER_DIAMETER_ARCSEC = 50.1
+const OBLATENESS_RATIO = 0.93513
+
 const props = defineProps<{
   source: PanelSource<JupiterObservation>
 }>()
@@ -23,6 +26,13 @@ const featureTransform = computed(() => {
   const angle = observation.value?.northPolePositionAngleDeg ?? 0
   return `rotate(${angle} 90 64)`
 })
+const sizeTransform = computed(() => {
+  const diameter = observation.value?.angularDiameterArcsec
+  const ratio = typeof diameter === 'number' && Number.isFinite(diameter)
+    ? Math.max(0, Math.min(1, diameter / MAX_JUPITER_DIAMETER_ARCSEC))
+    : 1
+  return `translate(90 64) scale(${ratio}) translate(-90 -64)`
+})
 
 function grsStyle(): Record<string, string> {
   const grs = observation.value?.greatRedSpot
@@ -31,7 +41,7 @@ function grsStyle(): Record<string, string> {
   const foreshortening = Math.abs(Math.cos(longitudeOffset))
   return {
     cx: String(90 + grs.x * 43),
-    cy: String(64 - grs.y * 43),
+    cy: String(64 - grs.y * 43 * OBLATENESS_RATIO),
     rx: String(8 * foreshortening),
   }
 }
@@ -72,39 +82,55 @@ function grsStyle(): Record<string, string> {
 
         <!-- Rotate the entire oblate planet (disk + bands + GRS + limb fade) together -->
         <g :transform="featureTransform">
-          <g clip-path="url(#jupiter-disk-clip)">
-            <!-- Base Jupiter disk -->
-            <ellipse
-              cx="90"
-              cy="64"
-              rx="43"
-              ry="40.21"
-              fill="url(#jupiter-disk-shade)"
-            />
+          <g :transform="sizeTransform" class="jupiter-apparent-size">
+            <g clip-path="url(#jupiter-disk-clip)">
+              <!-- Base Jupiter disk -->
+              <ellipse
+                cx="90"
+                cy="64"
+                rx="43"
+                ry="40.21"
+                fill="url(#jupiter-disk-shade)"
+              />
 
-            <!-- Cloud bands squashed to match oblateness -->
-            <g transform="translate(90, 64) scale(1, 0.93513) translate(-90, -64)" fill="none">
-              <path d="M 38 39 Q 90 44 142 39" stroke="#f0d7ae" stroke-width="9" opacity="0.82" />
-              <path d="M 35 52 Q 90 57 145 52" stroke="#9e684c" stroke-width="8" opacity="0.92" />
-              <path d="M 33 65 Q 90 69 147 65" stroke="#d7a977" stroke-width="9" opacity="0.9" />
-              <path d="M 36 78 Q 90 82 144 78" stroke="#875740" stroke-width="8" opacity="0.85" />
-              <path d="M 42 91 Q 90 94 138 91" stroke="#e0bf91" stroke-width="8" opacity="0.85" />
+              <!-- Cloud bands squashed to match oblateness -->
+              <g :transform="`translate(90, 64) scale(1, ${OBLATENESS_RATIO}) translate(-90, -64)`" fill="none">
+                <path d="M 38 39 Q 90 44 142 39" stroke="#f0d7ae" stroke-width="9" opacity="0.82" />
+                <path d="M 35 52 Q 90 57 145 52" stroke="#9e684c" stroke-width="8" opacity="0.92" />
+                <path d="M 33 65 Q 90 69 147 65" stroke="#d7a977" stroke-width="9" opacity="0.9" />
+                <path d="M 36 78 Q 90 82 144 78" stroke="#875740" stroke-width="8" opacity="0.85" />
+                <path d="M 42 91 Q 90 94 138 91" stroke="#e0bf91" stroke-width="8" opacity="0.85" />
+              </g>
+
+              <!-- Great Red Spot -->
+              <ellipse
+                v-if="observation.greatRedSpot.visible"
+                v-bind="grsStyle()"
+                ry="3.5"
+                fill="#bd5c42"
+                stroke="#e29a70"
+                stroke-width="1"
+              />
             </g>
 
-            <!-- Great Red Spot -->
-            <ellipse
-              v-if="observation.greatRedSpot.visible"
-              v-bind="grsStyle()"
-              ry="3.5"
-              fill="#bd5c42"
-              stroke="#e29a70"
-              stroke-width="1"
-            />
+            <!-- Slightly larger (+0.5px) limb fade eliminates the anti-aliased edge fringe -->
+            <ellipse cx="90" cy="64" rx="43.5" ry="40.71" fill="url(#jupiter-limb-fade)" />
           </g>
 
-          <!-- Slightly larger (+0.5px) limb fade eliminates the anti-aliased edge fringe -->
-          <ellipse cx="90" cy="64" rx="43.5" ry="40.71" fill="url(#jupiter-limb-fade)" />
+          <!-- Subtle max-opposition reference outline (50.1" = 100% scale) -->
+          <ellipse
+            cx="90"
+            cy="64"
+            rx="43"
+            ry="40.21"
+            fill="none"
+            stroke="#ffffff"
+            stroke-opacity="0.24"
+            stroke-dasharray="2 3"
+            stroke-width="0.75"
+          />
         </g>
+        <text x="20" y="114" class="perihelic-opposition-caption">Max D = 50.1″ (perihelic opposition)</text>
       </svg>
 
       <div class="planet-observation-metrics">
@@ -139,6 +165,11 @@ function grsStyle(): Record<string, string> {
   width: min(100%, 220px);
   height: 126px;
   margin: 0 auto 0.25rem;
+}
+
+.perihelic-opposition-caption {
+  fill: #7a8094;
+  font-size: 8px;
 }
 
 .planet-illustration-caption {

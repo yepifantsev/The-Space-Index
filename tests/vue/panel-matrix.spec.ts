@@ -162,7 +162,7 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
     data: {
       observedAt: '2026-01-01T00:00:00.000Z',
       distanceAu: 4.9,
-      angularDiameterArcsec: 40,
+      angularDiameterArcsec: 39.78,
       subObserverLatitudeDeg: -0.5,
       northPolePositionAngleDeg: 22,
       centralMeridianLongitudeDeg: 100,
@@ -248,6 +248,15 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
 }
 
 describe('source panel matrix', () => {
+  test('Jupiter illustration scales to its apparent diameter', () => {
+    const wrapper = mountPanel('jupiter', goodFixtures.jupiter.data)
+    const transform = wrapper.get('.jupiter-apparent-size').attributes('transform') ?? ''
+    const scale = transform.match(/scale\(([\d.]+)\)/)
+
+    expect(scale).not.toBeNull()
+    expect(Number(scale?.[1])).toBeCloseTo(39.78 / 50.1)
+  })
+
   test('Saturn moon markers show an offset tooltip while Jupiter keeps its legend', async () => {
     const saturn = mountPanel('saturn', goodFixtures.saturn.data)
     expect(saturn.find('.satellite-legend').exists()).toBe(false)
