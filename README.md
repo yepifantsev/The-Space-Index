@@ -1,11 +1,11 @@
 # The-Space-Index
 **Live Dashboard:** [View Live Site](https://yepifantsev.github.io/The-Space-Index/)
 
-A static, database-free space & atmospheric telemetry dashboard built with Node.js, Vue 3, TypeScript, and Vite. Scheduled GitHub Actions workflows ingest, validate, and bake data from 12+ space and weather APIs into static JSON at build time—**visitors never trigger cross-origin requests or external API calls**.
+A static, database-free space & atmospheric telemetry dashboard built with Node.js, Vue 3, TypeScript, and Vite. Scheduled GitHub Actions workflows fetch and validate data from 12+ space and weather APIs, publishing it as static JSON—**visitors never trigger cross-origin requests or external API calls**.
 
 ### Architecture & Engineering Highlights
-* **Zero-Runtime-API Attack Surface:** Upstream data fetching, normalization, and schema validation run exclusively in isolated CI pipelines with last-known-good cache fallbacks.
-* **End-to-End Strict TypeScript:** The frontend and shared data formatters are written in strict TypeScript (`strict: true`, `allowJs: false`) and validated via `vue-tsc` against raw API payload contracts and panel view-models.
+* **No Browser-Side API Requests:** API fetching and payload validation run in the Node.js fetch scripts; scheduled workflows retain last-known-good data when a source fails.
+* **TypeScript Data Contracts:** The frontend, shared formatters, and fetchers use TypeScript; `vue-tsc` checks the contracts, while `noUncheckedIndexedAccess` and `noUnusedLocals` catch unsafe lookups and unused locals. Fetchers validate unknown API responses with type guards.
 * **Automated CI/CD & Test Gates:** Reusable GitHub Actions workflows enforce automated `vue-tsc` type-checking, **Vitest** suites, and concurrency controls before deploying to GitHub Pages.
 * **AI-Assisted Workflow Governance:** Developed using AI coding assistants constrained by strict architectural rules, environment separation (Node vs. browser formatters), and automated verification gates.
 
@@ -29,13 +29,16 @@ A static, database-free space & atmospheric telemetry dashboard built with Node.
 
 ## How it works
 
-    scripts/fetchers/*.fetcher.js  --(npm run fetch)-->  data/*.json  --(npm run build)-->  dist/  -->  GitHub Pages
+    scripts/fetchers/*.fetcher.ts
+        --(npm run fetch)--> data/*.json (formatted panel data)
+                           \-> data/raw/*.json (raw payloads for split sources)
+    data/*.json + selected data/raw/*.json --(npm run build)--> dist/ --> GitHub Pages
 
-The pipeline flows from fetcher scripts to JSON data and the dist directory for GitHub Pages. Key components include:
+The fetch step validates API responses, formats panel data, and preserves raw payloads for split sources. The build bundles the generated JSON with the frontend for GitHub Pages. Key components include:
 
-* **Fetchers & Data Generation**: `scripts/fetchers/*.fetcher.ts` modules (registered in `scripts/fetchers/index.ts`) generate `data/*.json` files via `scripts/fetch-data.ts`, preserving old data on failure.
-* **Formatters & Utils**: `src/formatters/*.formatter.ts` handles shared metadata and custom formatting (`chartTitle`, `tooltipLabel`), while `src/utils/` provides chart renderers and helpers.
-* **Frontend & Output**: The TypeScript frontend in `src/` (rendered via Vue 3 components) imports the git-ignored `data/*.json` files.
+* **Fetchers & Data Generation**: `scripts/fetchers/*.fetcher.ts` modules (registered in `scripts/fetchers/index.ts`) validate API payloads and generate `data/*.json` via `scripts/fetch-data.ts`. Sources with separate raw and formatted stages also write unmodified payloads to `data/raw/`; failures preserve the previous generated data.
+* **Formatters & Utils**: Browser-safe TypeScript in `src/formatters/*.formatter.ts` defines payload and view-model contracts and formats data. These formatters are shared with the fetch scripts; the Transparency and Upper-Air Wind raw datasets are also formatted in the browser so formatting changes can hot-reload without another API fetch. `src/utils/` provides chart renderers and shared helpers.
+* **Frontend & Output**: Vue panels import the generated, git-ignored `data/*.json` files. The frontend also loads only the raw datasets needed by split-source panels.
 
 
 ### Atmospheric Transparency
