@@ -29,6 +29,10 @@ Every dashboard panel follows a strict 3-layer separation to enable instant Vite
   - Inside `src/` (Vite/Vue): Use extensionless relative imports (e.g., `'../../utils/panel-helpers'`).
   - Inside `scripts/` (Node ESM): **Always include the explicit `.ts` extension** when importing from `src/formatters/*.formatter.ts` so native Node ESM resolution succeeds during `npm run fetch` and `npm test`.
 
+## Active Maintenance Plan
+- Before refactoring, deduplicating, or extracting shared code, read `docs/maintenance-plan.md` and follow its architectural rules (composables vs. pure utilities vs. shared components).
+- Mark completed checklist items (`- [x]`) in `docs/maintenance-plan.md` as each step passes `npm run typecheck`, `npm test`, and `npm run build`.
+
 ## Verification & Quality Gates
 Before finishing any task or committing changes, run and pass:
 1. `npm run typecheck` (`vue-tsc --noEmit`)
