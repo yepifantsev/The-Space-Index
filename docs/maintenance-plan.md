@@ -14,11 +14,14 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 ## Checklist
 
 ### 1. Component and CSS Deduplication
-- [ ] Compare `JupiterPanel.vue` and `SaturnPanel.vue`; identify repeated SVG rendering, planet-shape calculations, observation metric markup, and scoped styles
+- [ ] Compare `JupiterPanel.vue` and `SaturnPanel.vue` SVG rendering, planet-shape calculations, and observation metric markup for further consolidation
+- [x] Consolidate their identical scoped presentation CSS into `src/style.css` and remove unused scoped selectors
 - [ ] Extract only genuinely shared planet rendering or metric markup into a reusable component or helper; preserve each planet's distinct rendering and calculations
 - [ ] Compare `DewPointPanel.vue`, `WindPanel.vue`, `JetStreamSpeedPanel.vue`, `VectorWindShearPanel.vue`, `TransparencyPanel.vue`, and `AstronomicalSeeingPanel.vue` with `MetricPanel.vue` and `src/utils/metric-chart.ts`
+- [x] Audit metric/weather panel styles; confirm shared card/chart presentation is centralized and no duplicated scoped CSS remains
 - [ ] Route repeated metric charts, axes, tooltip behavior, and metric-grid presentation through existing shared implementations where appropriate
 - [ ] Compare `NewsPanel.vue`, `LaunchesPanel.vue`, `CelestialEventsPanel.vue`, `NeoPanel.vue`, and `SatellitesPanel.vue`; consolidate genuinely shared list spacing, badges, timestamps, and link styles into `PanelCard.vue` or shared CSS
+- [x] Audit list/feed panel styles; confirm shared list presentation is centralized and no duplicated scoped CSS remains
 - [ ] Check other panel families for repeated Vue state or lifecycle logic and extract it to composables only when it depends on Vue reactivity or lifecycle
 - [ ] Verify the refactor preserves panel-specific behavior and visual output
 

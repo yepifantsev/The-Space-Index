@@ -200,37 +200,3 @@ const ringMinorRadius = computed(() => {
     </div>
   </PanelCard>
 </template>
-
-<style scoped>
-.planet-observation {
-  font-size: 0.8rem;
-}
-
-.planet-illustration {
-  display: block;
-  width: min(100%, 220px);
-  height: 126px;
-  margin: 0 auto 0.25rem;
-}
-
-.perihelic-opposition-caption {
-  fill: #7a8094;
-  font-size: 8px;
-}
-
-.planet-illustration-caption {
-  fill: #9aa0b4;
-  font-size: 8px;
-}
-
-.planet-observation-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0rem 0.75rem;
-  align-items: baseline;
-}
-
-.planet-observation-metrics > div:first-child {
-  white-space: nowrap;
-}
-</style>
