@@ -1,4 +1,5 @@
 import { fetchJson, fetchText } from '../lib/http.ts'
+import { hasOptionalProperty, isArrayOf, isRecord, isString } from '../lib/json-guards.ts'
 import * as satellite from 'satellite.js'
 import { configuredLocation, type Coordinates } from '../lib/location.ts'
 import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
@@ -25,6 +26,15 @@ export interface SatellitesRawPayload {
 
 interface OpenMeteoSunResponse {
   daily?: SatelliteSunDaily
+}
+
+function isOpenMeteoSunResponse(value: unknown): value is OpenMeteoSunResponse {
+  if (!isRecord(value)) return false
+  return hasOptionalProperty(value, 'daily', (daily) =>
+    isRecord(daily) &&
+    hasOptionalProperty(daily, 'sunrise', (items) => isArrayOf(items, isString)) &&
+    hasOptionalProperty(daily, 'sunset', (items) => isArrayOf(items, isString)),
+  )
 }
 
 interface ActivePassState {
@@ -148,8 +158,9 @@ async function fetchRaw(): Promise<SatellitesRawPayload> {
   const { lat, lon } = location
   const [raw, sunRaw] = await Promise.all([
     fetchText(ENDPOINT),
-    fetchJson<OpenMeteoSunResponse>(
+    fetchJson(
       `${SUN_ENDPOINT}&${openMeteoLocationParams(location)}`,
+      isOpenMeteoSunResponse,
     ),
   ])
   return { location: { lat, lon }, tle: raw, sun: sunRaw.daily ?? {} }

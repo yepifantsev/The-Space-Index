@@ -24,7 +24,7 @@ export function svgElement<K extends keyof SVGElementTagNameMap>(
   attrs: Record<string, string | number> = {},
   text?: string | null,
 ): SVGElementTagNameMap[K] {
-  const element = document.createElementNS(SVG_NS, tag) as SVGElementTagNameMap[K]
+  const element = document.createElementNS(SVG_NS, tag)
   for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value))
   if (text != null) element.textContent = text
   return element
@@ -36,21 +36,21 @@ export function chartTooltipEvents(
   rows: TooltipRow[],
   time?: DateInput,
   title?: string,
-) {
-  const show = (event: Event) => tooltip?.show?.(event, rows, time, title)
-  const hover = (event: PointerEvent) => {
+): Record<string, EventListener> {
+  const show: EventListener = (event) => tooltip?.show?.(event, rows, time, title)
+  const hover: EventListener = (event) => {
     // Only show tooltip for non-touch events
-    if (event.pointerType !== 'touch') show(event)
+    if ('pointerType' in event && event.pointerType !== 'touch') show(event)
   }
 
   return {
     pointerenter: hover,
     pointermove: hover,
-    pointerleave: (event: PointerEvent) => {
+    pointerleave: (event) => {
       // Only hide tooltip for non-touch events
-      if (event.pointerType !== 'touch') tooltip?.hide?.()
+      if ('pointerType' in event && event.pointerType !== 'touch') tooltip?.hide?.()
     },
-    click: (event: MouseEvent) => {
+    click: (event) => {
       event.stopPropagation()
       show(event)
     },
@@ -70,7 +70,7 @@ export function bindChartTooltip(
   element.setAttribute('role', 'img')
   element.setAttribute('aria-label', rows.map((row) => `${row.label}: ${row.value}`).join('\n'))
   for (const [event, handler] of Object.entries(chartTooltipEvents(tooltip, rows, time))) {
-    element.addEventListener(event, handler as EventListener)
+    element.addEventListener(event, handler)
   }
 }
 

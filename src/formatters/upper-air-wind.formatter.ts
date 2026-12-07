@@ -1,6 +1,13 @@
 import type { AttributionLink } from '../types/attribution'
 import type { WindHourPoint } from './wind.formatter'
 import { normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
+import {
+  hasOptionalProperty,
+  isArrayOf,
+  isNullableArrayOf,
+  isRecord,
+  isString,
+} from '../utils/type-guards.ts'
 
 /* 
  * Upper Air Wind data structures and functions
@@ -20,6 +27,25 @@ export interface UpperAirWindRawPayload {
   hourly?: UpperAirWindHourlyRaw
 }
 
+function isFiniteNumberOrNull(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value))
+}
+
+function isUpperAirWindHourly(value: unknown): value is UpperAirWindHourlyRaw {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'time', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(value, 'wind_speed_250hPa', (items) => isNullableArrayOf(items, isFiniteNumberOrNull)) &&
+    hasOptionalProperty(value, 'wind_speed_300hPa', (items) => isNullableArrayOf(items, isFiniteNumberOrNull)) &&
+    hasOptionalProperty(value, 'wind_speed_500hPa', (items) => isNullableArrayOf(items, isFiniteNumberOrNull)) &&
+    hasOptionalProperty(value, 'wind_direction_250hPa', (items) => isNullableArrayOf(items, isFiniteNumberOrNull)) &&
+    hasOptionalProperty(value, 'wind_direction_500hPa', (items) => isNullableArrayOf(items, isFiniteNumberOrNull))
+}
+
+export function isUpperAirWindRawPayload(value: unknown): value is UpperAirWindRawPayload {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'hourly', isUpperAirWindHourly)
+}
+
 export interface FormattedUpperAirWindData {
   location: unknown
   forecast: WindHourPoint[]       // Jet Stream Speed
@@ -29,6 +55,20 @@ export interface FormattedUpperAirWindData {
 export interface FormattedVectorShearData {
   location: unknown
   forecast: WindHourPoint[]
+}
+
+function isWindHourPoint(value: unknown): value is WindHourPoint {
+  return isRecord(value) &&
+    isString(value.time) &&
+    (value.speed === null || (typeof value.speed === 'number' && Number.isFinite(value.speed)))
+}
+
+export function isFormattedUpperAirWindData(
+  value: unknown,
+): value is Partial<FormattedUpperAirWindData> {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'forecast', (forecast) => isArrayOf(forecast, isWindHourPoint)) &&
+    hasOptionalProperty(value, 'shearForecast', (forecast) => isArrayOf(forecast, isWindHourPoint))
 }
 
 export const title = 'Jet Stream Speed'

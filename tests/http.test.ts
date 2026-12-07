@@ -2,13 +2,27 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fetchJson, fetchText } from '../scripts/lib/http.ts'
 
+function isValuePayload(value: unknown): value is { value: number } {
+  return typeof value === 'object' &&
+    value !== null &&
+    'value' in value &&
+    typeof value.value === 'number'
+}
+
+function isRecoveredPayload(value: unknown): value is { recovered: boolean } {
+  return typeof value === 'object' &&
+    value !== null &&
+    'recovered' in value &&
+    typeof value.recovered === 'boolean'
+}
+
 test('fetchJson returns a successful JSON response', async () => {
   const original = globalThis.fetch
   globalThis.fetch = async () =>
     Response.json({ value: 42 }, { status: 200, statusText: 'OK' })
   try {
-    await assert.doesNotReject(() => fetchJson('https://example.test/data.json'))
-    assert.deepEqual(await fetchJson('https://example.test/data.json'), { value: 42 })
+    await assert.doesNotReject(() => fetchJson('https://example.test/data.json', isValuePayload))
+    assert.deepEqual(await fetchJson('https://example.test/data.json', isValuePayload), { value: 42 })
   } finally {
     globalThis.fetch = original
   }
@@ -25,9 +39,26 @@ test('fetchJson retries retryable HTTP failures', async () => {
     return Response.json({ recovered: true }, { status: 200, statusText: 'OK' })
   }
   try {
-    const result = await fetchJson('https://example.test/retry.json', { retryDelayMs: 0 })
+    const result = await fetchJson(
+      'https://example.test/retry.json',
+      isRecoveredPayload,
+      { retryDelayMs: 0 },
+    )
     assert.deepEqual(result, { recovered: true })
     assert.equal(calls, 2)
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
+test('fetchJson rejects responses that fail the supplied guard', async () => {
+  const original = globalThis.fetch
+  globalThis.fetch = async () => Response.json({ unexpected: true }, { status: 200 })
+  try {
+    await assert.rejects(
+      () => fetchJson('https://example.test/data.json', isValuePayload, { retryCount: 0 }),
+      /Unexpected JSON payload/,
+    )
   } finally {
     globalThis.fetch = original
   }

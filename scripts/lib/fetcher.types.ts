@@ -6,11 +6,11 @@ export interface FetchContext {
   now?: Date
 }
 
-export interface FetcherSource<TRaw = any, TFormatted = any> {
+export interface FetcherSource<TRaw = unknown, TFormatted = unknown> {
   name: string
   title: string
   attribution?: AttributionLink | AttributionLink[] | null
   fetchRaw?: () => Promise<TRaw>
-  formatRaw?: (raw: TRaw, context?: FetchContext) => TFormatted
+  formatRaw?(raw: TRaw, context?: FetchContext): TFormatted
   fetch: (context?: FetchContext) => Promise<TFormatted>
 }

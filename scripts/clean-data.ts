@@ -10,7 +10,7 @@ export interface CleanGeneratedDataOptions {
 }
 
 // Cleans up stale data files in the generated data directory. 
-// Removes any JSON files that do not correspond to the current set of fetcher sources. 
+// Removes JSON files that do not correspond to the current set of fetcher sources.
 export async function cleanGeneratedData({
   dataDir = fileURLToPath(new URL('../data/', import.meta.url)),
   sources = defaultSources,
@@ -24,7 +24,12 @@ export async function cleanGeneratedData({
     try {
       files = await readdir(dir)
     } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') continue
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'ENOENT'
+      ) continue
       throw error
     }
 

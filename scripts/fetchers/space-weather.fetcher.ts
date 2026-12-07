@@ -4,6 +4,7 @@ import {
   title, 
   attribution, 
   formatRaw,
+  isSpaceWeatherRawPayload,
   type SpaceWeatherRawPayload,
   type FormattedSpaceWeatherData,
 } from '../../src/formatters/space-weather.formatter.ts'
@@ -12,7 +13,7 @@ import {
 const ENDPOINT = 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json'
 
 async function fetchRaw(): Promise<SpaceWeatherRawPayload> {
-  return await fetchJson<SpaceWeatherRawPayload>(ENDPOINT)
+  return fetchJson(ENDPOINT, isSpaceWeatherRawPayload)
 }
 
 const kpFetcher: FetcherSource<SpaceWeatherRawPayload, FormattedSpaceWeatherData> = {

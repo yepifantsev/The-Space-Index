@@ -1,5 +1,6 @@
 import type { AttributionLink } from '../types/attribution'
 import { normalizeUtcIso } from '../utils/format-helpers.ts'
+import { isRecord, isString } from '../utils/type-guards.ts'
 
 export { normalizeUtcIso as toUtcIso } from '../utils/format-helpers.ts'
 
@@ -24,6 +25,18 @@ interface RawKpRecord {
   kp_index?: unknown
 }
 
+function isHeaderRows(value: unknown): value is [string[], ...unknown[][]] {
+  return Array.isArray(value) &&
+    value.length > 0 &&
+    Array.isArray(value[0]) &&
+    value[0].every(isString) &&
+    value.slice(1).every(Array.isArray)
+}
+
+export function isSpaceWeatherRawPayload(value: unknown): value is SpaceWeatherRawPayload {
+  return isHeaderRows(value) || (Array.isArray(value) && value.every(isRecord))
+}
+
 export const title = 'Planetary K Index'
 export const attribution: AttributionLink = {
   label: 'NOAA SWPC',
@@ -31,14 +44,25 @@ export const attribution: AttributionLink = {
 }
 
 export function formatRaw(raw: unknown): FormattedSpaceWeatherData {
+  if (!isSpaceWeatherRawPayload(raw)) throw new TypeError('Unexpected NOAA planetary K-index payload')
+
   let rows: RawKpRecord[] = []
-  if (Array.isArray(raw) && Array.isArray(raw[0])) {
-    const [header, ...rest] = raw as [string[], ...unknown[][]]
-    rows = rest.map((row) =>
-      Object.fromEntries(header.map((key, index) => [key, row[index]])) as RawKpRecord,
-    )
-  } else if (Array.isArray(raw)) {
-    rows = raw as RawKpRecord[]
+  if (isHeaderRows(raw)) {
+    const [header, ...rest] = raw
+    rows = rest.map((row) => {
+      const record: RawKpRecord = {}
+      for (let index = 0; index < header.length; index += 1) {
+        const key = header[index]
+        if (key === undefined) continue
+        if (key === 'time_tag') record.time_tag = row[index]
+        if (key === 'Kp') record.Kp = row[index]
+        if (key === 'kp') record.kp = row[index]
+        if (key === 'kp_index') record.kp_index = row[index]
+      }
+      return record
+    })
+  } else {
+    rows = raw
   }
   const kp = rows
     .map((row) => ({

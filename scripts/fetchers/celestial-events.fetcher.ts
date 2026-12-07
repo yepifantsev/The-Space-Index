@@ -1,4 +1,12 @@
 import { fetchJson } from '../lib/http.ts'
+import {
+  hasOptionalProperty,
+  isArrayOf,
+  isNumber,
+  isRecord,
+  isString,
+  isStringOrNumber,
+} from '../lib/json-guards.ts'
 import { configuredLocation } from '../lib/location.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import { toUtcDateString } from '../lib/time.ts'
@@ -36,6 +44,54 @@ interface CobsCometListResponse {
   objects?: RawCometItem[]
 }
 
+function isRawMeteorShowerSummary(value: unknown): value is RawMeteorShowerSummary {
+  return isRecord(value) &&
+    isString(value.name) &&
+    isString(value.code) &&
+    isStringOrNumber(value.zhr) &&
+    hasOptionalProperty(value, 'url', isString)
+}
+
+function isNullableMeteorShowerSummary(
+  value: unknown,
+): value is RawMeteorShowerSummary | null {
+  return value === null || isRawMeteorShowerSummary(value)
+}
+
+function isMeteorTonightResponse(value: unknown): value is MeteorTonightResponse {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'shower', isNullableMeteorShowerSummary) &&
+    hasOptionalProperty(value, 'alsoActive', (showers) => isArrayOf(showers, isNullableMeteorShowerSummary)) &&
+    hasOptionalProperty(value, 'verdict', (verdict) =>
+      verdict === null ||
+      isString(verdict) ||
+      (isRecord(verdict) && hasOptionalProperty(verdict, 'headline', (headline) => headline === null || isString(headline))),
+    )
+}
+
+function isMeteorShowerDetailResponse(value: unknown): value is MeteorShowerDetailResponse {
+  if (!isRecord(value)) return false
+  return hasOptionalProperty(value, 'peak', (peak) =>
+    peak === null || (isRecord(peak) && hasOptionalProperty(peak, 'utc', (utc) => utc === null || isString(utc))),
+  )
+}
+
+function isRawCometItem(value: unknown): value is RawCometItem {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'fullname', isString) &&
+    hasOptionalProperty(value, 'name', isString) &&
+    hasOptionalProperty(value, 'current_mag', (magnitude) =>
+      magnitude === null || isNumber(magnitude) || isString(magnitude),
+    ) &&
+    hasOptionalProperty(value, 'perihelion_date', isString) &&
+    hasOptionalProperty(value, 'is_observed', (observed) => typeof observed === 'boolean')
+}
+
+function isCobsCometListResponse(value: unknown): value is CobsCometListResponse {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'objects', (objects) => isArrayOf(objects, isRawCometItem))
+}
+
 async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<CelestialEventsRawPayload> {
   const { lat, lon } = configuredLocation()
   const meteorUrl =
@@ -46,8 +102,8 @@ async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<Celest
       '?type=C&alt-des=true&cur-mag=10&page=1'
 
   const [meteor, cometData] = await Promise.all([
-    fetchJson<MeteorTonightResponse>(meteorUrl),
-    fetchJson<CobsCometListResponse>(cometUrl),
+    fetchJson(meteorUrl, isMeteorTonightResponse),
+    fetchJson(cometUrl, isCobsCometListResponse),
   ])
 
   const activeShowerData = [meteor.shower, ...(meteor.alsoActive ?? [])].filter(
@@ -58,9 +114,10 @@ async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<Celest
     activeShowerData.map(async (shower): Promise<MeteorShowerItem | null> => {
       const zhr = Number(shower.zhr)
       if (!Number.isFinite(zhr)) return null
-      const detail = await fetchJson<MeteorShowerDetailResponse>(
+      const detail = await fetchJson(
           `https://meteorshowercal.com/api/v1/shower/${encodeURIComponent(shower.code)}` +
             `?lat=${lat}&lon=${lon}&date=${toUtcDateString(now)}`,
+          isMeteorShowerDetailResponse,
       )
       return {
         name: shower.name,

@@ -3,6 +3,13 @@
 import type { TooltipRow } from '../utils/panel-helpers'
 import { formatChartValue, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 import type { AttributionLink } from '../types/attribution'
+import {
+  hasOptionalProperty,
+  isArrayOf,
+  isNullableArrayOf,
+  isRecord,
+  isString,
+} from '../utils/type-guards.ts'
 
 export type { AttributionLink } from '../types/attribution'
 
@@ -61,6 +68,60 @@ export interface FormattedTransparencyData {
 export interface FormattedSeeingData {
   location: unknown
   forecast: SevenTimerForecastPoint[]
+}
+
+function isTransparencyHourPoint(
+  value: unknown,
+): value is TransparencyHourPoint {
+  return isRecord(value) &&
+    isString(value.time) &&
+    isFiniteNumber(value.baseExtinction) &&
+    (value.aerosolOpticalDepth === null || isFiniteNumber(value.aerosolOpticalDepth)) &&
+    (value.dust === null || isFiniteNumber(value.dust)) &&
+    (value.pm25 === null || isFiniteNumber(value.pm25)) &&
+    isFiniteNumber(value.extinction) &&
+    hasOptionalProperty(value, 'rating', isFiniteNumber)
+}
+
+function isSeeingForecastPoint(value: unknown): value is SevenTimerForecastPoint {
+  return isRecord(value) && isString(value.time) && isFiniteNumber(value.rating)
+}
+
+export function isFormattedTransparencyData(
+  value: unknown,
+): value is Partial<FormattedTransparencyData> {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'forecast', (forecast) => isArrayOf(forecast, isTransparencyHourPoint)) &&
+    hasOptionalProperty(value, 'seeingForecast', (forecast) => isArrayOf(forecast, isSeeingForecastPoint))
+}
+
+function isSevenTimerRawRow(value: unknown): value is SevenTimerRawRow {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'timepoint', (item) => typeof item === 'number' || typeof item === 'string') &&
+    hasOptionalProperty(value, 'transparency', (item) => typeof item === 'number' || typeof item === 'string') &&
+    hasOptionalProperty(value, 'seeing', (item) => typeof item === 'number' || typeof item === 'string')
+}
+
+function isAirQualityHourly(value: unknown): value is OpenMeteoAirQualityHourly {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'time', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(value, 'aerosol_optical_depth', (items) => isNullableArrayOf(items, isFiniteNumber)) &&
+    hasOptionalProperty(value, 'dust', (items) => isNullableArrayOf(items, isFiniteNumber)) &&
+    hasOptionalProperty(value, 'pm2_5', (items) => isNullableArrayOf(items, isFiniteNumber))
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+export function isSevenTimerRawPayload(value: unknown): value is SevenTimerRawPayload {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'init', (item) => typeof item === 'number' || typeof item === 'string') &&
+    hasOptionalProperty(value, 'dataseries', (rows) => isArrayOf(rows, isSevenTimerRawRow)) &&
+    hasOptionalProperty(value, 'airQuality', (airQuality) =>
+      isRecord(airQuality) &&
+      hasOptionalProperty(airQuality, 'hourly', isAirQualityHourly),
+    )
 }
 
 export type { ClockInput } from '../utils/format-helpers.ts'

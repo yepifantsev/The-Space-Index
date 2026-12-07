@@ -1,3 +1,5 @@
+import type { JsonGuard } from './json-guards.ts'
+
 const USER_AGENT =
   'The-Space-Index/0.0 (+https://github.com)'
 
@@ -61,14 +63,19 @@ async function fetchWithRetry<T>(
 /**
  * Fetch a URL and parse it as JSON, with a timeout and a descriptive error.
  */
-export async function fetchJson<T = unknown>(
+export async function fetchJson<T>(
   url: string,
+  guard: JsonGuard<T>,
   { timeoutMs = 20000, headers = {}, retryCount = 2, retryDelayMs = 250 }: FetchOptions = {},
 ): Promise<T> {
   return fetchWithRetry<T>(
     url,
     { timeoutMs, headers, accept: 'application/json', retryCount, retryDelayMs },
-    (res) => res.json() as Promise<T>,
+    async (res) => {
+      const payload: unknown = await res.json()
+      if (!guard(payload)) throw new TypeError(`Unexpected JSON payload for ${url}`)
+      return payload
+    },
   )
 }
 

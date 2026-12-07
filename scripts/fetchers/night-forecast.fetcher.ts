@@ -1,4 +1,5 @@
 import { fetchJson } from '../lib/http.ts'
+import { hasOptionalProperty, isNullableArrayOf, isNumber, isRecord, isString } from '../lib/json-guards.ts'
 import { configuredLocation, configuredLocationName } from '../lib/location.ts'
 import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
 import type { FetcherSource } from '../lib/fetcher.types.ts'
@@ -14,6 +15,22 @@ interface OpenMeteoCloudResponse {
   hourly?: NightForecastRawPayload['hourly']
 }
 
+function isNightForecastHourly(value: unknown): value is NonNullable<NightForecastRawPayload['hourly']> {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'time', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(value, 'cloud_cover', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'cloud_cover_high', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'cloud_cover_mid', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'cloud_cover_low', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'visibility', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'is_day', (items) => isNullableArrayOf(items, isNumber))
+}
+
+function isOpenMeteoCloudResponse(value: unknown): value is OpenMeteoCloudResponse {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'hourly', isNightForecastHourly)
+}
+
 // standalone fetch function
 async function fetchRaw(): Promise<NightForecastRawPayload> {
   const location = configuredLocation()
@@ -24,7 +41,7 @@ async function fetchRaw(): Promise<NightForecastRawPayload> {
       '&hourly=cloud_cover,cloud_cover_high,cloud_cover_mid,cloud_cover_low,visibility,is_day' +
       '&timezone=UTC&past_hours=24&forecast_hours=72'
 
-  const raw = await fetchJson<OpenMeteoCloudResponse>(url)
+  const raw = await fetchJson(url, isOpenMeteoCloudResponse)
   return {
     location: { name: locationName, lat, lon },
     hourly: raw.hourly ?? {},

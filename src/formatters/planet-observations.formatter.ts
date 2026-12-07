@@ -1,6 +1,7 @@
 import * as Astronomy from 'astronomy-engine'
 import type { AttributionLink } from '../types/attribution'
 import { roundTo } from '../utils/format-helpers.ts'
+import { isArrayOf, isBoolean, isFiniteNumber, isRecord, isString } from '../utils/type-guards.ts'
 
 const AU_KM = 149597870.7
 const ARCSECONDS_PER_RADIAN = 206264.80624709636
@@ -66,6 +67,13 @@ export interface PlanetAltAzMag extends PlanetAltAz {
   magnitude: number
 }
 
+export function isPlanetAltAzMag(value: unknown): value is PlanetAltAzMag {
+  return isRecord(value) &&
+    isFiniteNumber(value.altitude) &&
+    isFiniteNumber(value.azimuth) &&
+    isFiniteNumber(value.magnitude)
+}
+
 export interface PlanetObserverLocation {
   lat: number
   lon: number
@@ -77,12 +85,55 @@ export interface PlanetObservationOptions {
 }
 
 export function isPlanetObserverLocation(value: unknown): value is PlanetObserverLocation {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const record = value as Record<string, unknown>
+  if (!isRecord(value)) return false
+  const record = value
   return (
     typeof record.lat === 'number' && Number.isFinite(record.lat) && record.lat >= -90 && record.lat <= 90 &&
     typeof record.lon === 'number' && Number.isFinite(record.lon) && record.lon >= -180 && record.lon <= 180
   )
+}
+
+function isPlanetMoonPosition(value: unknown): value is PlanetMoonPosition {
+  return isRecord(value) &&
+    isString(value.name) &&
+    isFiniteNumber(value.xArcsec) &&
+    isFiniteNumber(value.yArcsec) &&
+    isBoolean(value.behindPlanet) &&
+    isBoolean(value.overlappingDisk)
+}
+
+export function isJupiterObservation(value: unknown): value is JupiterObservation {
+  if (!isRecord(value) || !isRecord(value.greatRedSpot)) return false
+  const greatRedSpot = value.greatRedSpot
+  return (
+    isString(value.observedAt) &&
+    isFiniteNumber(value.distanceAu) &&
+    isFiniteNumber(value.angularDiameterArcsec) &&
+    isPlanetObserverLocation(value.observer) &&
+    isPlanetAltAzMag(value.altAzMag) &&
+    isFiniteNumber(value.subObserverLatitudeDeg) &&
+    isFiniteNumber(value.northPolePositionAngleDeg) &&
+    isFiniteNumber(value.centralMeridianLongitudeDeg) &&
+    isFiniteNumber(greatRedSpot.longitudeDeg) &&
+    isFiniteNumber(greatRedSpot.latitudeDeg) &&
+    isBoolean(greatRedSpot.visible) &&
+    isFiniteNumber(greatRedSpot.x) &&
+    isFiniteNumber(greatRedSpot.y) &&
+    isFiniteNumber(greatRedSpot.longitudeFromMeridianDeg) &&
+    isArrayOf(value.moons, isPlanetMoonPosition)
+  )
+}
+
+export function isSaturnObservation(value: unknown): value is SaturnObservation {
+  return isRecord(value) &&
+    isString(value.observedAt) &&
+    isFiniteNumber(value.distanceAu) &&
+    isFiniteNumber(value.angularDiameterArcsec) &&
+    isPlanetObserverLocation(value.observer) &&
+    isPlanetAltAzMag(value.altAzMag) &&
+    isFiniteNumber(value.ringOpeningAngleDeg) &&
+    isFiniteNumber(value.northPolePositionAngleDeg) &&
+    isArrayOf(value.moons, isPlanetMoonPosition)
 }
 
 export const jupiterTitle = 'Jupiter'
