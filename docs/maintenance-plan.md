@@ -14,9 +14,9 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 ## Checklist
 
 ### 1. Component and CSS Deduplication
-- [ ] Compare `JupiterPanel.vue` and `SaturnPanel.vue` SVG rendering, planet-shape calculations, and observation metric markup for further consolidation
+- [x] Compare `JupiterPanel.vue` and `SaturnPanel.vue` SVG rendering, planet-shape calculations, and observation metric markup; retain distinct SVGs for their different planet geometry
 - [x] Consolidate their identical scoped presentation CSS into `src/style.css` and remove unused scoped selectors
-- [ ] Extract only genuinely shared planet rendering or metric markup into a reusable component or helper; preserve each planet's distinct rendering and calculations
+- [ ] Extract the duplicated base observation metric grid into a reusable component; keep planet-specific SVGs and Great Red Spot/ring metrics distinct
 - [x] Compare `DewPointPanel.vue`, `WindPanel.vue`, `JetStreamSpeedPanel.vue`, `VectorWindShearPanel.vue`, `TransparencyPanel.vue`, and `AstronomicalSeeingPanel.vue` with `MetricPanel.vue` and `src/utils/metric-chart.ts`
 - [x] Audit metric/weather panel styles; confirm shared card/chart presentation is centralized and no duplicated scoped CSS remains
 - [x] Route repeated metric charts, axes, tooltip behavior, and metric-grid presentation through existing shared implementations where appropriate
@@ -45,12 +45,12 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 - [x] Compare contracts in `scripts/lib/fetcher.types.ts`, `src/formatters/`, and panel props; consolidate only genuinely duplicated types at a layer compatible with all consumers
 - [x] Search `src/` and `scripts/` for `any`, `@ts-ignore`, and `as` assertions; replace unsafe raw-payload assertions with explicit types, guards, or narrowing
 - [x] Enable `noUncheckedIndexedAccess` and `noUnusedLocals` in `tsconfig.json`, then resolve the resulting errors without weakening type safety
-- [ ] Verify ESLint rules cover Vue component consistency, unused variables, and import order; record any missing or unavailable lint setup
-- [ ] Run `npx knip`; remove or document unused files, exports, and dependencies it identifies
-- [ ] Run `npm outdated` and `npm audit`; review findings and document justified deferrals rather than applying unrelated or breaking upgrades
+- [ ] Add ESLint in a later review, then configure rules for Vue component consistency, unused variables, and import order
+- [ ] Run `npx knip` and share findings for review before removing or documenting unused files, exports, or dependencies
+- [ ] Run `npm outdated` and `npm audit`; share findings for review before applying upgrades or documenting deferrals
 
 ### 5. Tests, Build, and Completion
 - [ ] Extract duplicated test fixtures or mocks into shared test helpers only where this reduces real duplication
 - [x] After each completed refactor phase, run `npm run typecheck` and `npm test`; run `npm run build` as well before marking that phase complete
-- [ ] Inspect production bundle chunks for accidental bloat after relevant frontend changes
+- [x] Inspect production bundle chunks for accidental bloat after relevant frontend changes
 - [ ] Confirm intended behavior and visual output are preserved, and record any accepted deviations or deferred findings
