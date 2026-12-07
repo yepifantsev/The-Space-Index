@@ -9,6 +9,7 @@ import { cleanGeneratedData } from '../scripts/clean-data.ts'
 import upperAirWind from '../scripts/fetchers/upper-air-wind.fetcher.ts'
 import transparencySource from '../scripts/fetchers/transparency.fetcher.ts'
 import { formatRaw as formatTransparencyRaw } from '../src/formatters/transparency.formatter.ts'
+import { requireDefined } from './helpers/required.ts'
 import {
   formatRaw as formatUpperAirRaw,
   formatVectorShearRaw,
@@ -82,10 +83,11 @@ test('keeps previous data when a source fails', async () => {
   const outDir = await tempDir()
   const previous = { name: 'demo', title: 'Demo', updatedAt: 'x', error: null, data: { value: 1 } }
   await writeFile(path.join(outDir, 'demo.json'), JSON.stringify(previous))
-  const [result] = await runSources(
+  const [maybeResult] = await runSources(
     [{ name: 'demo', title: 'Demo', fetch: async () => { throw new Error('boom') } }],
     { outDir, now: fixedNow },
   )
+  const result = requireDefined(maybeResult)
   assert.equal(result.ok, false)
   assert.equal(result.keptPrevious, true)
   assert.deepEqual(await readJson(path.join(outDir, 'demo.json')), previous)
@@ -111,10 +113,11 @@ test('continues fetching after one source fails', async () => {
 
 test('writes a placeholder when a source fails with no previous data', async () => {
   const outDir = await tempDir()
-  const [result] = await runSources(
+  const [maybeResult] = await runSources(
     [{ name: 'demo', title: 'Demo', fetch: async () => { throw new Error('boom') } }],
     { outDir, now: fixedNow },
   )
+  const result = requireDefined(maybeResult)
   assert.equal(result.keptPrevious, false)
   const json = await readJson<{ data: unknown; updatedAt: string | null; error: string | null }>(
     path.join(outDir, 'demo.json'),
@@ -198,8 +201,8 @@ test('shared raw payloads expose separate datasets for derived panels', () => {
   )
   assert.equal(transparency.forecast.length, 1)
   assert.equal(transparency.seeingForecast.length, 1)
-  assert.equal(transparency.forecast[0].rating, 4)
-  assert.equal(transparency.seeingForecast[0].rating, 6)
+  assert.equal(requireDefined(transparency.forecast[0]).rating, 4)
+  assert.equal(requireDefined(transparency.seeingForecast[0]).rating, 6)
 
   const upperAirRaw = {
     hourly: {
@@ -217,9 +220,9 @@ test('shared raw payloads expose separate datasets for derived panels', () => {
   )
   assert.equal(upperAir.forecast.length, 1)
   assert.equal(upperAir.shearForecast.length, 1)
-  assert.equal(upperAir.forecast[0].speed, metersPerSecondToMph(20))
+  assert.equal(requireDefined(upperAir.forecast[0]).speed, metersPerSecondToMph(20))
   assert.equal(
-    upperAir.shearForecast[0].speed,
+    requireDefined(upperAir.shearForecast[0]).speed,
     metersPerSecondToMph(calcVectorWindShear(20, 240, 10, 220)),
   )
 
@@ -286,18 +289,18 @@ test('transparency uses the specified mapping and only penalizes AOD above 0.12'
       },
     }
     const { forecast, seeingForecast } = formatTransparencyRaw(raw, fixedNow())
-    assert.equal(forecast[0].baseExtinction, base)
+    assert.equal(requireDefined(forecast[0]).baseExtinction, base)
     assert.equal(
-      forecast[0].extinction, 
+      requireDefined(forecast[0]).extinction,
       base + ((index === 3 || index === 4) && typeof currentAod === 'number' ? (currentAod - 0.12) * 1.086 : 0),
     )
-    assert.equal(forecast[0].aerosolOpticalDepth, index >= 5 ? null : currentAod)
-    assert.equal(forecast[0].dust, 100)
-    assert.equal(forecast[0].pm25, 200)
+    assert.equal(requireDefined(forecast[0]).aerosolOpticalDepth, index >= 5 ? null : currentAod)
+    assert.equal(requireDefined(forecast[0]).dust, 100)
+    assert.equal(requireDefined(forecast[0]).pm25, 200)
     assert.deepEqual(seeingForecast, [{ time: '2026-01-01T00:00:00.000Z', rating: 3 }])
     const legacy = formatTransparencyRaw({ ...raw, airQuality: undefined }, fixedNow())
-    assert.equal(legacy.forecast[0].extinction, base)
-    assert.equal(legacy.forecast[0].aerosolOpticalDepth, null)
+    assert.equal(requireDefined(legacy.forecast[0]).extinction, base)
+    assert.equal(requireDefined(legacy.forecast[0]).aerosolOpticalDepth, null)
   }
 })
 
@@ -318,16 +321,16 @@ test('transparency interpolates base extinction hourly before joining exact aero
     },
   }, fixedNow())
   assert.equal(forecast.length, 4)
-  assert.ok(Math.abs(forecast[1].baseExtinction - 0.35) < 1e-12)
-  assert.ok(Math.abs(forecast[1].extinction - (0.35 + (0.3 - 0.12) * 1.086)) < 1e-12)
-  assert.equal(forecast[1].dust, 4)
-  assert.equal(forecast[1].pm25, 5)
-  assert.equal(forecast[0].dust, 0)
-  assert.equal(forecast[0].pm25, 0)
-  assert.equal(forecast[2].aerosolOpticalDepth, null)
-  assert.equal(forecast[2].extinction, forecast[2].baseExtinction)
-  assert.equal(forecast[3].extinction, 0.55)
-  assert.equal(forecast[3].dust, null)
+  assert.ok(Math.abs(requireDefined(forecast[1]).baseExtinction - 0.35) < 1e-12)
+  assert.ok(Math.abs(requireDefined(forecast[1]).extinction - (0.35 + (0.3 - 0.12) * 1.086)) < 1e-12)
+  assert.equal(requireDefined(forecast[1]).dust, 4)
+  assert.equal(requireDefined(forecast[1]).pm25, 5)
+  assert.equal(requireDefined(forecast[0]).dust, 0)
+  assert.equal(requireDefined(forecast[0]).pm25, 0)
+  assert.equal(requireDefined(forecast[2]).aerosolOpticalDepth, null)
+  assert.equal(requireDefined(forecast[2]).extinction, requireDefined(forecast[2]).baseExtinction)
+  assert.equal(requireDefined(forecast[3]).extinction, 0.55)
+  assert.equal(requireDefined(forecast[3]).dust, null)
 })
 
 test('generated upper-air payload retains vector shear for derived panel', async () => {
@@ -359,7 +362,7 @@ test('generated upper-air payload retains vector shear for derived panel', async
   assert.equal(generated.data.forecast.length, 1)
   assert.equal(generated.data.shearForecast.length, 1)
   assert.equal(
-    generated.data.shearForecast[0].speed,
+    requireDefined(generated.data.shearForecast[0]).speed,
     metersPerSecondToMph(calcVectorWindShear(20, 240, 10, 220)),
   )
 

@@ -233,7 +233,9 @@ export function calculatePrimaryLunarPhases(now = new Date()): PrimaryLunarPhase
   for (let index = 0; index < 8; index += 1) {
     const quarter = Astronomy.SearchMoonQuarter(searchFrom)
     const time = quarter.time.date
-    phases.push({ name: phaseNames[quarter.quarter], time: time.toISOString() })
+    const name = phaseNames[quarter.quarter]
+    if (name === undefined) throw new RangeError(`Unexpected lunar quarter: ${quarter.quarter}`)
+    phases.push({ name, time: time.toISOString() })
     searchFrom = new Date(time.getTime() + 1000)
   }
 

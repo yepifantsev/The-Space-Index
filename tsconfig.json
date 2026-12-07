@@ -12,6 +12,8 @@
     "checkJs": false,
     "strict": true,
     "noImplicitAny": false,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
     "skipLibCheck": true,
 
     /* Bundler & Vue Compatibility */

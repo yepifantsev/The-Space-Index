@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from 'yaml'
 import sources from '../scripts/fetchers/index.ts'
+import { requireDefined } from './helpers/required.ts'
 
 interface WorkflowStep {
   name?: string
@@ -47,7 +48,7 @@ test('each externally scheduled workflow uses manual dispatch and one source gro
     assert.ok(!Object.hasOwn(workflow.on, 'schedule'))
     assert.ok(Object.hasOwn(workflow.on, 'workflow_dispatch'))
 
-    const refresh = workflow.jobs.refresh
+    const refresh = requireDefined(workflow.jobs.refresh)
     assert.equal(refresh.uses, './.github/workflows/reusable-deploy.yml')
     assert.equal(refresh.with?.source_names, groupSources)
     assert.equal(refresh.with?.run_label, label)
@@ -58,8 +59,9 @@ test('push and manual deploy fetch all sources', async () => {
   const workflow = await readWorkflow('deploy-on-push.yml')
   assert.ok(Object.hasOwn(workflow.on, 'push'))
   assert.ok(Object.hasOwn(workflow.on, 'workflow_dispatch'))
-  assert.equal(workflow.jobs.refresh.with?.source_names, '')
-  assert.equal(workflow.jobs.refresh.with?.run_label, 'All sources')
+  const refresh = requireDefined(workflow.jobs.refresh)
+  assert.equal(refresh.with?.source_names, '')
+  assert.equal(refresh.with?.run_label, 'All sources')
 })
 
 test('reusable deploy workflow fetches and deploys Pages', async () => {
@@ -67,14 +69,14 @@ test('reusable deploy workflow fetches and deploys Pages', async () => {
   assert.ok(workflow.on.workflow_call)
   assert.equal(workflow.concurrency?.group, 'pages')
   assert.equal(workflow.concurrency?.['cancel-in-progress'], true)
-  assert.ok(workflow.jobs.build)
-  assert.ok(workflow.jobs.deploy)
-  assert.equal(workflow.jobs.deploy.needs, 'build')
-  assert.equal(workflow.jobs.deploy.environment?.name, 'github-pages')
+  const build = requireDefined(workflow.jobs.build)
+  const deploy = requireDefined(workflow.jobs.deploy)
+  assert.equal(deploy.needs, 'build')
+  assert.equal(deploy.environment?.name, 'github-pages')
 
-  const restoreStep = workflow.jobs.build.steps?.find((step) => step.name === 'Restore previous data')
+  const restoreStep = build.steps?.find((step) => step.name === 'Restore previous data')
   assert.equal(restoreStep?.with?.['restore-keys'], 'space-data-')
-  assert.ok(workflow.jobs.build.steps?.some((step) => step.name === 'Remove stale generated data'))
+  assert.ok(build.steps?.some((step) => step.name === 'Remove stale generated data'))
 })
 
 test('old combined deploy workflow is removed', async () => {
@@ -88,7 +90,8 @@ test('scheduled workflow groups contain every fetcher exactly once', async () =>
 
   for (const [file] of dispatchFiles) {
     const workflow = await readWorkflow(file)
-    groupedNames.push(...(workflow.jobs.refresh.with?.source_names ?? '').split(/\s+/).filter(Boolean))
+    const refresh = requireDefined(workflow.jobs.refresh)
+    groupedNames.push(...(refresh.with?.source_names ?? '').split(/\s+/).filter(Boolean))
   }
 
   const fetcherNames = sources.map((source) => source.name).sort()

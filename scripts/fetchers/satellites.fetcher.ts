@@ -117,20 +117,24 @@ function formatSatelliteRaw(raw: SatellitesRawPayload, now: ClockInput = new Dat
   const satellites: FormattedSatellite[] = []
   const lines = raw.tle.split(/\r?\n/)
   for (let index = 0; index + 2 < lines.length; index += 3) {
-    const name = lines[index].trim()
-    const line1 = lines[index + 1].trim()
-    const line2 = lines[index + 2].trim()
-    if (!name || !line1.startsWith('1 ') || !line2.startsWith('2 ')) continue
+    const nameLine = lines[index]
+    const line1 = lines[index + 1]
+    const line2 = lines[index + 2]
+    if (nameLine === undefined || line1 === undefined || line2 === undefined) continue
+    const name = nameLine.trim()
+    const firstLine = line1.trim()
+    const secondLine = line2.trim()
+    if (!name || !firstLine.startsWith('1 ') || !secondLine.startsWith('2 ')) continue
     try {
       const nextPass = findNextPass(
-        satellite.twoline2satrec(line1, line2),
+        satellite.twoline2satrec(firstLine, secondLine),
         lat,
         lon,
         at,
         upcoming,
       )
       if (nextPass && nextPass.maxAltitude >= 15) {
-        satellites.push({ name, noradId: line1.slice(2, 7).trim(), nextPass })
+        satellites.push({ name, noradId: firstLine.slice(2, 7).trim(), nextPass })
       }
     } catch {
       // Ignore malformed TLE records.

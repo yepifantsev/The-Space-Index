@@ -59,9 +59,12 @@ const COLOR_END = [170, 170, 170] as const
 function interpolateMetricColor(value: number, min: number, max: number, exponent: number): string {
   const normalized = Math.max(0, Math.min(1, (value - min) / (max - min)))
   const amount = normalized ** exponent
-  return `rgb(${COLOR_START.map((channel, index) =>
-    Math.round(channel + (COLOR_END[index] - channel) * amount),
-  ).join(', ')})`
+  const channels = COLOR_START.map((channel, index) => {
+    const endChannel = COLOR_END[index]
+    if (endChannel === undefined) throw new Error('Metric color palettes must have matching channels')
+    return Math.round(channel + (endChannel - channel) * amount)
+  })
+  return `rgb(${channels.join(', ')})`
 }
 
 export function transparencyColorForValue(value: number | null | undefined): string {
@@ -69,8 +72,13 @@ export function transparencyColorForValue(value: number | null | undefined): str
   return interpolateMetricColor(value, 0.2, 1.2, 1.3)
 }
 
-export function seeingNumeric(rating: number | string | null | undefined): number {
-  return SEEING_VALUES[Math.max(1, Math.min(8, Number(rating))) - 1]
+export function seeingNumeric(rating: number | string | null | undefined): number | null {
+  const numericRating = Number(rating)
+  if (!Number.isFinite(numericRating)) return null
+  const index = Math.max(0, Math.min(SEEING_VALUES.length - 1, Math.round(numericRating) - 1))
+  const value = SEEING_VALUES[index]
+  if (value === undefined) throw new RangeError(`Invalid seeing rating: ${rating}`)
+  return value
 }
 
 export function seeingTooltip(code: number | null | undefined): string {
@@ -87,15 +95,25 @@ export function seeingTooltip(code: number | null | undefined): string {
   ]
   const index = Math.max(0, Math.min(7, Math.round(code) - 1))
   const description = descriptions[Math.max(0, Math.min(7, index))]
+  if (!description) throw new RangeError(`Invalid seeing code: ${code}`)
   return `${description.range} (${description.quality})`
 }
 
 export function seeingTooltipForValue(value: number | null | undefined): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 'No data'
-  const index = SEEING_VALUES.reduce((closest, candidate, candidateIndex) =>
-    Math.abs(candidate - value) < Math.abs(SEEING_VALUES[closest] - value) ? candidateIndex : closest,
-  0)
-  return seeingTooltip(index + 1)
+  let closestIndex = 0
+  const firstValue = SEEING_VALUES[0]
+  if (firstValue === undefined) throw new Error('Seeing values must not be empty')
+  let closestValue: number = firstValue
+  for (let index = 1; index < SEEING_VALUES.length; index += 1) {
+    const candidate = SEEING_VALUES[index]
+    if (candidate === undefined) throw new Error(`Missing seeing value at index ${index}`)
+    if (Math.abs(candidate - value) < Math.abs(closestValue - value)) {
+      closestIndex = index
+      closestValue = candidate
+    }
+  }
+  return seeingTooltip(closestIndex + 1)
 }
 
 export function seeingColorForValue(value: number | null | undefined): string {
@@ -259,7 +277,9 @@ export function renderStandaloneMetricWindow(
   }
 
   for (let i = 0; i < hours.length; i += 4) {
-    const hourStart = Date.parse(hours[i].time)
+    const hour = hours[i]
+    if (!hour) continue
+    const hourStart = Date.parse(hour.time)
     chart.append(
       svgElement('line', { x1: x(hourStart), x2: x(hourStart), y1: top, y2: bottom, class: 'night-grid night-grid-vertical' }),
       svgElement('text', { x: x(hourStart), y: bottom + 18, class: 'night-time-label', 'text-anchor': 'middle' }, formatEasternClock(hourStart)),
@@ -299,12 +319,14 @@ export function renderStandaloneMetric(
   const validHours = hours
     .filter((hour) => Number.isFinite(Date.parse(hour.time)))
     .sort((first, second) => Date.parse(first.time) - Date.parse(second.time))
-  if (validHours.length === 0) return h('p', { class: 'muted' }, 'No hourly forecast available.')
+  const firstHour = validHours[0]
+  const lastHour = validHours.at(-1)
+  if (!firstHour || !lastHour) return h('p', { class: 'muted' }, 'No hourly forecast available.')
 
   const hourMs = 60 * 60 * 1000
   const windowMs = 24 * hourMs
-  const earliest = Date.parse(validHours[0].time)
-  const latest = Date.parse(validHours[validHours.length - 1].time)
+  const earliest = Date.parse(firstHour.time)
+  const latest = Date.parse(lastHour.time)
   const nowMs = Date.now()
   const currentHour = Math.floor(nowMs / hourMs) * hourMs
   const earliestHour = Math.floor(earliest / hourMs) * hourMs
@@ -336,24 +358,29 @@ export function renderStandaloneMetric(
         if (time < earliest) continue
         const exact = validHours.find((hour) => Date.parse(hour.time) === time)
         if (exact) {
-          chartHours.push({ time: new Date(time).toISOString(), seeing: seeingNumeric(exact.rating) })
+          const seeing = seeingNumeric(exact.rating)
+          if (seeing !== null) chartHours.push({ time: new Date(time).toISOString(), seeing })
           continue
         }
         const before = validHours.filter((hour) => Date.parse(hour.time) < time).at(-1)
         const after = validHours.find((hour) => Date.parse(hour.time) > time)
-        let seeing: number | undefined
+        let seeing: number | null = null
         if (before && after) {
           const beforeTime = Date.parse(before.time)
           const afterTime = Date.parse(after.time)
-          seeing = seeingNumeric(before.rating) +
-            (seeingNumeric(after.rating) - seeingNumeric(before.rating)) *
-            ((time - beforeTime) / (afterTime - beforeTime))
+          const beforeSeeing = seeingNumeric(before.rating)
+          const afterSeeing = seeingNumeric(after.rating)
+          if (beforeSeeing !== null && afterSeeing !== null) {
+            seeing = beforeSeeing +
+              (afterSeeing - beforeSeeing) *
+              ((time - beforeTime) / (afterTime - beforeTime))
+          }
         } else if (before) {
           seeing = seeingNumeric(before.rating)
         } else if (after) {
           seeing = seeingNumeric(after.rating)
         }
-        if (typeof seeing === 'number' && Number.isFinite(seeing)) {
+        if (seeing !== null && Number.isFinite(seeing)) {
           chartHours.push({ time: new Date(time).toISOString(), seeing })
         }
       }

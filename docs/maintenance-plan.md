@@ -44,7 +44,7 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 ### 4. TypeScript Strictness and Static Analysis
 - [x] Compare contracts in `scripts/lib/fetcher.types.ts`, `src/formatters/`, and panel props; consolidate only genuinely duplicated types at a layer compatible with all consumers
 - [ ] Search `src/` and `scripts/` for `any`, `@ts-ignore`, and `as` assertions; replace unsafe raw-payload assertions with explicit types, guards, or narrowing
-- [ ] Enable `noUncheckedIndexedAccess` and `noUnusedLocals` in `tsconfig.json`, then resolve the resulting errors without weakening type safety
+- [x] Enable `noUncheckedIndexedAccess` and `noUnusedLocals` in `tsconfig.json`, then resolve the resulting errors without weakening type safety
 - [ ] Verify ESLint rules cover Vue component consistency, unused variables, and import order; record any missing or unavailable lint setup
 - [ ] Run `npx knip`; remove or document unused files, exports, and dependencies it identifies
 - [ ] Run `npm outdated` and `npm audit`; review findings and document justified deferrals rather than applying unrelated or breaking upgrades

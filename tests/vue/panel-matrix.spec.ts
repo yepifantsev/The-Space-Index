@@ -5,6 +5,7 @@ import { vuePanels } from '../../src/components/panels'
 import * as Astronomy from 'astronomy-engine'
 import { calculatePlanetAltAz } from '../../src/formatters/planet-observations.formatter'
 import { altitudeStatus, azimuthToCompass } from '../../src/utils/panel-helpers'
+import { requireDefined } from '../helpers/required'
 
 type PanelName = keyof typeof vuePanels
 
@@ -277,7 +278,7 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
 
 describe('source panel matrix', () => {
   test('Jupiter illustration scales to its apparent diameter', () => {
-    const wrapper = mountPanel('jupiter', goodFixtures.jupiter.data)
+    const wrapper = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
     const transform = wrapper.get('.jupiter-apparent-size').attributes('transform') ?? ''
     const scale = transform.match(/scale\(([\d.]+)\)/)
 
@@ -292,11 +293,12 @@ describe('source panel matrix', () => {
     vi.useFakeTimers()
     const start = new Date('2026-01-01T00:00:00Z')
     vi.setSystemTime(start)
-    const data = goodFixtures[panel].data as {
+    const fixture = requireDefined(goodFixtures[panel])
+    const data = fixture.data as {
       observer: { lat: number; lon: number }
     }
     const { lat, lon } = data.observer
-    const wrapper = mountPanel(panel, goodFixtures[panel].data)
+    const wrapper = mountPanel(panel, fixture.data)
     await nextTick()
     const metrics = wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())
     const initial = calculatePlanetAltAz(lat, lon, body, start)
@@ -324,7 +326,7 @@ describe('source panel matrix', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const data = {
-      ...(goodFixtures.jupiter.data as Record<string, unknown>),
+      ...(requireDefined(goodFixtures.jupiter).data as Record<string, unknown>),
       observer: { lat: -90, lon: 0 },
       altAzMag: {
         altitude: -4.5,
@@ -341,7 +343,7 @@ describe('source panel matrix', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const data = {
-      ...(goodFixtures.saturn.data as Record<string, unknown>),
+      ...(requireDefined(goodFixtures.saturn).data as Record<string, unknown>),
       observer: { lat: 90, lon: 0 },
       altAzMag: {
         altitude: -4.5,
@@ -355,7 +357,7 @@ describe('source panel matrix', () => {
   })
 
   test('Saturn and Jupiter moon markers show position tooltips', async () => {
-    const saturn = mountPanel('saturn', goodFixtures.saturn.data)
+    const saturn = mountPanel('saturn', requireDefined(goodFixtures.saturn).data)
     expect(saturn.find('.satellite-legend').exists()).toBe(false)
     const titan = saturn.get('.satellite-marker-interactive')
     await titan.trigger('pointerenter', { clientX: 120, clientY: 80, pointerType: 'mouse' })
@@ -371,7 +373,7 @@ describe('source panel matrix', () => {
       ['Position relative to disk', 'off disk'],
     ])
 
-    const jupiter = mountPanel('jupiter', goodFixtures.jupiter.data)
+    const jupiter = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
     expect(jupiter.find('.satellite-legend').exists()).toBe(false)
     expect(jupiter.find('.satellite-marker-interactive').exists()).toBe(true)
   })
@@ -435,7 +437,7 @@ describe('source panel matrix', () => {
 
   test('panel title information is available to assistive technology without a native tooltip', () => {
     for (const name of ['night-forecast', 'transparency', 'dew-point', 'wind'] as const) {
-      const fixture = goodFixtures[name]
+      const fixture = requireDefined(goodFixtures[name])
       const wrapper = mountPanel(name, fixture.data)
       const infoButton = wrapper.get('.panel-title-info')
       const descriptionId = infoButton.attributes('aria-describedby')
@@ -447,7 +449,7 @@ describe('source panel matrix', () => {
   })
 
   test('panel title information uses the shared tooltip on hover, focus, and tap', async () => {
-    const wrapper = mountPanel('night-forecast', goodFixtures['night-forecast'].data)
+    const wrapper = mountPanel('night-forecast', requireDefined(goodFixtures['night-forecast']).data)
     const infoButton = wrapper.get('.panel-title-info')
     const description = wrapper.get('.panel-title-info-description').text()
 
@@ -501,7 +503,7 @@ describe('source panel matrix', () => {
       ['Dust', '12 μg/m³'],
       ['Smoke/PM2.5', '7 μg/m³'],
     ])
-    await wrapper.findAll('rect.night-cell')[1].trigger('pointerenter')
+    await requireDefined(wrapper.findAll('rect.night-cell')[1]).trigger('pointerenter')
     expect(tooltip!.firstElementChild?.textContent).toBe('Jan 1, 8 AM')
     await bar.trigger('pointermove', { clientX: 150, clientY: 130 })
     expect(tooltip!.firstElementChild?.textContent).toBe('Jan 1, 7 AM')
@@ -549,7 +551,7 @@ describe('source panel matrix', () => {
   })
 
   test('transparency clamps its tooltip within the viewport and dismisses on scroll or resize', async () => {
-    const wrapper = mountPanel('transparency', goodFixtures.transparency.data)
+    const wrapper = mountPanel('transparency', requireDefined(goodFixtures.transparency).data)
     const bar = wrapper.get('rect.night-cell')
     await bar.trigger('pointerenter')
     const tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')
@@ -576,7 +578,7 @@ describe('source panel matrix', () => {
     ['upper-air-wind' as const, 'Jet Stream Speed', '30 mph'],
     ['vector-wind-shear' as const, 'Vector Wind Shear', '25 mph'],
   ])('%s shows the plotted value in a shared formatted tooltip', async (name, label, value) => {
-    const wrapper = mountPanel(name, goodFixtures[name].data)
+    const wrapper = mountPanel(name, requireDefined(goodFixtures[name]).data)
     const bar = wrapper.get('rect.night-cell')
     expect(wrapper.find('svg title').exists()).toBe(false)
     await bar.trigger('pointerenter', { clientX: 100, clientY: 100 })
@@ -637,16 +639,18 @@ describe('source panel matrix', () => {
     })
     expect(wrapper.find('svg title').exists()).toBe(false)
     const bars = wrapper.findAll('rect.kp-bar')
-    await bars[1].trigger('pointerenter')
+    const firstBar = requireDefined(bars[0])
+    const secondBar = requireDefined(bars[1])
+    await secondBar.trigger('pointerenter')
     const tooltip = document.querySelector('[role="tooltip"]')
     expect(tooltip).not.toBeNull()
     expect(tooltip!.querySelector('.chart-tooltip-time')?.textContent).toBe('Jan 1, 7 AM')
     const row = tooltip!.querySelector('.chart-tooltip-row')
     expect(row).not.toBeNull()
     expect([...row!.children].map((cell) => cell.textContent)).toEqual(['Kp', '3.333'])
-    await bars[1].trigger('pointerleave')
+    await secondBar.trigger('pointerleave')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
-    await bars[0].trigger('click')
+    await firstBar.trigger('click')
     expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp0')
     await clearSourceData(wrapper, 'space-weather')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()

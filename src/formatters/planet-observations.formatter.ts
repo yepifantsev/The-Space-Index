@@ -232,13 +232,21 @@ export function formatJupiterObservation(
 function parseHorizonsVector(result: string | undefined): { x: number; y: number; z: number } {
   if (!result) throw new Error('Horizons response did not contain ephemeris text')
   const block = result.match(/\$\$SOE\s*([\s\S]*?)\s*\$\$EOE/)
-  const row = block?.[1].trim().split(/\r?\n/)[0]
+  const vectorText = block?.[1]
+  if (!vectorText) throw new Error('Horizons response did not contain an ephemeris row')
+  const row = vectorText.trim().split(/\r?\n/)[0]
   if (!row) throw new Error('Horizons response did not contain an ephemeris row')
 
   const columns = row.split(',').map((column) => column.trim())
-  const rightAscension = Number(columns[3])
-  const declination = Number(columns[4])
-  const distanceAu = Number(columns[5])
+  const rightAscensionColumn = columns[3]
+  const declinationColumn = columns[4]
+  const distanceColumn = columns[5]
+  if (rightAscensionColumn === undefined || declinationColumn === undefined || distanceColumn === undefined) {
+    throw new Error('Horizons response did not contain complete satellite coordinates')
+  }
+  const rightAscension = Number(rightAscensionColumn)
+  const declination = Number(declinationColumn)
+  const distanceAu = Number(distanceColumn)
   if (![rightAscension, declination, distanceAu].every(Number.isFinite) || distanceAu <= 0) {
     throw new Error('Horizons response contains invalid satellite coordinates')
   }

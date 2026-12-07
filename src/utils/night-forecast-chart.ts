@@ -18,11 +18,13 @@ export function cloudColor(value: number | null | undefined, isDay?: boolean): s
   if (typeof value !== 'number' || !Number.isFinite(value)) return '#343b50'
   if (isDay) {
     const amount = Math.max(0, Math.min(100, value)) / 100
-    const clear = [255, 242, 0]
-    const overcast = [119, 117, 94]
-    const channels = clear.map((channel, index) =>
-      Math.round(channel + (overcast[index] - channel) * amount),
-    )
+    const clear = [255, 242, 0] as const
+    const overcast = [119, 117, 94] as const
+    const channels = clear.map((channel, index) => {
+      const overcastChannel = overcast[index]
+      if (overcastChannel === undefined) throw new Error('Cloud color palettes must have matching channels')
+      return Math.round(channel + (overcastChannel - channel) * amount)
+    })
     return `rgb(${channels.join(', ')})`
   }
   if (value <= 10) return '#061160'
@@ -160,8 +162,14 @@ export function renderNightSkyChart(
   function updateWindow(): void {
     tooltip.hide?.()
     const windowHours = validHours.slice(windowStart, windowStart + windowSize)
-    const windowStartTime = Date.parse(windowHours[0].time)
-    const windowEndTime = Math.min(windowStartTime + windowSize * hourMs, Date.parse(windowHours[windowHours.length - 1].time) + hourMs)
+    const firstHour = windowHours[0]
+    const lastHour = windowHours.at(-1)
+    if (!firstHour || !lastHour) {
+      chartHost.replaceChildren(h('p', { class: 'muted' }, 'No hourly forecast available.'))
+      return
+    }
+    const windowStartTime = Date.parse(firstHour.time)
+    const windowEndTime = Math.min(windowStartTime + windowSize * hourMs, Date.parse(lastHour.time) + hourMs)
     previous.disabled = windowStart === 0
     next.disabled = windowStart + windowSize >= validHours.length
     range.textContent = `${formatEasternNavigation(windowStartTime)} - ${formatEasternNavigation(windowEndTime)}`

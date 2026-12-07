@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { requireDefined } from '../helpers/required'
 import {
   renderNightSkyChart,
   renderNightSkyWindow,
@@ -202,26 +203,30 @@ describe('metric chart', () => {
     )
     const bars = wrapper.querySelectorAll('rect.night-cell')
     expect(bars).toHaveLength(4)
-    expect(bars[1].getAttribute('aria-label')?.split('\n')).toEqual([
+    const firstBar = requireDefined(bars.item(0) ?? undefined)
+    const secondBar = requireDefined(bars.item(1) ?? undefined)
+    expect(secondBar.getAttribute('aria-label')?.split('\n')).toEqual([
       'Transparency: 0.44 mag / air mass',
       'AOD (550 nm): 0.21',
       'Dust: 12 μg/m³',
       'Smoke/PM2.5: 7 μg/m³',
     ])
-    expect(bars[0].getAttribute('aria-label')?.split('\n')).toEqual([
+    expect(firstBar.getAttribute('aria-label')?.split('\n')).toEqual([
       'Transparency: 0.25 mag / air mass',
       'AOD (550 nm): No data',
       'Dust: No data',
       'Smoke/PM2.5: No data',
     ])
+    const firstForecast = requireDefined(forecast[0])
+    const secondForecast = requireDefined(forecast[1])
     const chart = renderStandaloneMetricWindow([
-      { ...forecast[1], extinction: forecast[1].baseExtinction },
-    ], Date.parse(forecast[0].time), transparencyMetric)
-    expect(Number(bars[1].getAttribute('height'))).toBeGreaterThan(
+      { ...secondForecast, extinction: secondForecast.baseExtinction },
+    ], Date.parse(firstForecast.time), transparencyMetric)
+    expect(Number(secondBar.getAttribute('height'))).toBeGreaterThan(
       Number(chart.querySelector('rect.night-cell')?.getAttribute('height')),
     )
-    expect(Number(bars[1].getAttribute('height'))).toBeCloseTo(
-      (forecast[1].extinction - transparencyMetric.min) / (transparencyMetric.max - transparencyMetric.min) * 190,
+    expect(Number(secondBar.getAttribute('height'))).toBeCloseTo(
+      (secondForecast.extinction - transparencyMetric.min) / (transparencyMetric.max - transparencyMetric.min) * 190,
       10,
     )
   })
@@ -233,13 +238,13 @@ describe('metric chart', () => {
       { time: '2026-01-01T01:00:00Z', extinction: null, aerosolOpticalDepth: null, dust: NaN, pm25: Infinity },
     ], start, transparencyMetric)
     const bars = [...chart.querySelectorAll('rect.night-cell')]
-    expect(bars[0].getAttribute('aria-label')?.split('\n')).toEqual([
+    expect(requireDefined(bars[0]).getAttribute('aria-label')?.split('\n')).toEqual([
       'Transparency: 0.50 mag / air mass',
       'AOD (550 nm): 0.00',
       'Dust: 0 μg/m³',
       'Smoke/PM2.5: 0 μg/m³',
     ])
-    expect(bars[1].getAttribute('aria-label')?.split('\n')).toEqual([
+    expect(requireDefined(bars[1]).getAttribute('aria-label')?.split('\n')).toEqual([
       'Transparency: No data',
       'AOD (550 nm): No data',
       'Dust: No data',
@@ -300,6 +305,7 @@ describe('metric chart', () => {
     expect(transparencyColorForValue(NaN)).toBe('#343b50')
     expect(seeingNumeric(1)).toBe(0.25)
     expect(seeingNumeric(8)).toBe(2.75)
+    expect(seeingNumeric(undefined)).toBeNull()
     expect(seeingTooltip(1)).toBe('< 0.5″ (Exceptional)')
     expect(seeingTooltip(8)).toBe('> 2.5″ (Poor)')
     expect(seeingTooltipForValue(1.25)).toBe('1.25″ – 1.5″ (Moderate)')

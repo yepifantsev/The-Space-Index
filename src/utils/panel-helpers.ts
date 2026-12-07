@@ -147,15 +147,17 @@ export function formatCneosDate(value: string): string {
   // Parse CNEOS date string in the format "YYYY-MMM-DD HH:MM"
   const match = /^(\d{4})-([A-Z][a-z]{2})-(\d{2}) (\d{2}:\d{2})$/.exec(value)
   if (!match) return String(value)
-  const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(match[2])
+  const [, year, month, day, time] = match
+  if (!year || !month || !day || !time) return String(value)
+  const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(month)
   if (monthIndex < 0) return String(value)
   // Construct a Date object in UTC based on the parsed components
   const date = new Date(Date.UTC(
-    Number(match[1]),
+    Number(year),
     monthIndex,
-    Number(match[3]),
-    Number(match[4].slice(0, 2)),
-    Number(match[4].slice(3, 5)),
+    Number(day),
+    Number(time.slice(0, 2)),
+    Number(time.slice(3, 5)),
   ))
   return new Intl.DateTimeFormat('en-US', {
     timeZone: EASTERN_TIME_ZONE,
@@ -176,12 +178,15 @@ export function kpColor(kp: number | null | undefined): string {
 }
 
 export function azimuthToCompass(azimuth: number): string {
+  if (!Number.isFinite(azimuth)) throw new RangeError(`Invalid azimuth: ${azimuth}`)
   const directions = [
     'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
     'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW',
   ]
   const normalized = ((azimuth % 360) + 360) % 360
-  return directions[Math.floor((normalized + 11.25) / 22.5) % 16]
+  const direction = directions[Math.floor((normalized + 11.25) / 22.5) % 16]
+  if (direction === undefined) throw new RangeError(`Invalid azimuth: ${azimuth}`)
+  return direction
 }
 
 export function altitudeStatus(altitude: number): string {

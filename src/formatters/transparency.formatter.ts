@@ -110,7 +110,9 @@ export function formatTransparencyForecast(
       Number.isFinite(row.timestamp) && typeof row.baseExtinction === 'number' && Number.isFinite(row.baseExtinction),
     )
     .sort((a, b) => a.timestamp - b.timestamp)
-  if (!samples.length) return []
+  const firstSample = samples[0]
+  const lastSample = samples.at(-1)
+  if (!firstSample || !lastSample) return []
 
   // Open-Meteo is requested in UTC; its ISO timestamps omit the zone suffix.
   const aerosols = new Map((hourly.time ?? []).map((time, index) => [
@@ -123,9 +125,14 @@ export function formatTransparencyForecast(
   ]))
   const hours: TransparencyHourPoint[] = []
   let index = 0
-  for (let time = samples[0].timestamp; time <= samples[samples.length - 1].timestamp; time += hourMs) {
-    while (index + 1 < samples.length && samples[index + 1].timestamp <= time) index += 1
+  for (let time = firstSample.timestamp; time <= lastSample.timestamp; time += hourMs) {
+    while (index + 1 < samples.length) {
+      const nextSample = samples[index + 1]
+      if (!nextSample || nextSample.timestamp > time) break
+      index += 1
+    }
     const before = samples[index]
+    if (!before) break
     const after = samples[index + 1] ?? before
     const fraction = after.timestamp === before.timestamp ? 0 : (time - before.timestamp) / (after.timestamp - before.timestamp)
     const baseExtinction = before.baseExtinction + (after.baseExtinction - before.baseExtinction) * fraction

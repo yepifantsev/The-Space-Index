@@ -82,17 +82,31 @@ function parseHorizons(text: string): HorizonsPosition[] {
   const re = /^ (\d{4}-[A-Z][a-z]{2}-\d{2})\s+(\d{2}:\d{2})\s+(.*)$/gm
   let match: RegExpExecArray | null
   while ((match = re.exec(text)) !== null) {
-    const monthIndex = MONTHS.indexOf(match[1].slice(5, 8))
-    const [year, , day] = match[1].split('-')
-    const [hour, minute] = match[2].split(':').map(Number)
-    const values = match[3].trim().split(/\s+/).map(Number).filter(Number.isFinite)
+    const [, datePart, timePart, dataPart] = match
+    if (!datePart || !timePart || !dataPart) continue
+    const monthIndex = MONTHS.indexOf(datePart.slice(5, 8))
+    if (monthIndex < 0) continue
+    const [year, , day] = datePart.split('-')
+    const [hour, minute] = timePart.split(':').map(Number)
+    if (year === undefined || day === undefined || hour === undefined || minute === undefined) continue
+    const values = dataPart.trim().split(/\s+/).map(Number).filter(Number.isFinite)
     if (values.length < 4) continue
+    const rightAscension = values[0]
+    const declination = values[1]
+    const azimuth = values[2]
+    const altitude = values[3]
+    if (
+      rightAscension === undefined ||
+      declination === undefined ||
+      azimuth === undefined ||
+      altitude === undefined
+    ) continue
     positions.push({
       time: new Date(Date.UTC(Number(year), monthIndex, Number(day), hour, minute)).toISOString(),
-      ra: values[0],
-      dec: values[1],
-      azimuth: values[2],
-      altitude: values[3],
+      ra: rightAscension,
+      dec: declination,
+      azimuth,
+      altitude,
       apparentMagnitude: values[4] ?? null,
     })
   }
@@ -106,6 +120,7 @@ function nextRiseSet(positions: HorizonsPosition[], nowMs: number): { rise: stri
   for (let index = 1; index < positions.length; index += 1) {
     const previous = positions[index - 1]
     const current = positions[index]
+    if (!previous || !current) continue
     const time = Date.parse(current.time)
     if (time < nowMs) continue
     if (previous.altitude <= 0 && current.altitude > 0 && !rise) {
