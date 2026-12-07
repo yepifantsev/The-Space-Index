@@ -511,8 +511,8 @@ a {
 }
 
 .personal-project {
-  width: 50%;
-  max-width: 580px;
+  width: 70%;
+  max-width: 680px;
   margin: 0 auto 0.75rem;
 }
 
@@ -536,9 +536,6 @@ pre {
   }
   .footer-built {
     display: block;
-  }
-  .footer-built .footer-separator {
-    display: none;
   }
   .personal-project {
     width: 100%;

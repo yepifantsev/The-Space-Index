@@ -15,17 +15,18 @@
     <main id="app"></main>
     <footer class="site-footer">
       <div class="meta personal-project">
-        This is a personal project connecting my interests in software engineering and everything-space. 
-        Started as a rapid SPA prototype using Node.js and Vite, with GitHub Actions fetching and validating external data before publishing this static, database-free site. 
-        I now use it to track satellites and rocket launches and plan astrophotography sessions. 
-        It is currently locked to my location, but I may consider making it configurable for other astronomy enjoyers.
-        <br/>Let me know at 
-          <a href="#" class="reveal-email" data-contact="eWVwb2xlQGdtYWlsLmNvbQ==">[click for email]</a>
+        The Space Index is my open-source space-observation dashboard, built with TypeScript, Node.js, Vue 3, Vite, 
+        and AI-assisted development workflows. Scheduled GitHub Actions workflows fetch data from external APIs; 
+        a typed pipeline validates and stores raw payloads, then generates and deploys the dashboard. 
+        Automated tests and build checks are part of the CI/CD workflow. I built it to combine software engineering 
+        with practical observing: tracking satellites and launches, and checking conditions before astrophotography sessions.<br/>
+        As a Florida resident, I can sometimes watch those launches from my backyard.<br/>
+        It is currently locked to my location, but I may consider making it configurable for other astronomy enjoyers.<br/>
+        Comments or feedback? Let me know at 
+          <a href="#" class="reveal-email" data-contact="eWVwb2xlQGdtYWlsLmNvbQ==">[click for email]</a><br/>
       </div>
       <p>
-        Data is refreshed several times a day
         <span class="footer-built">
-          <span class="footer-separator"> · </span>
           Built <span id="build-time"></span>
           · <a id="build-version" rel="noopener noreferrer"></a>
         </span>
