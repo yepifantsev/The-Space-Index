@@ -7,7 +7,6 @@ import type { PanelSource } from './components/panels/MetricPanel.vue'
 import {
   title as moonTitle,
   attribution as moonAttribution,
-  formatMoonLive,
 } from './formatters/moon-live.formatter'
 import * as spaceWeatherSource from './formatters/space-weather.formatter'
 import * as nightForecastSource from './formatters/night-forecast.formatter'
@@ -21,11 +20,29 @@ import * as celestialEventsSource from './formatters/celestial-events.formatter'
 import * as neoSource from './formatters/neo.formatter'
 import * as newsSource from './formatters/news.formatter'
 import * as satellitesSource from './formatters/satellites.formatter'
+import {
+  isFormattedTransparencyData,
+  isSevenTimerRawPayload,
+  type FormattedSeeingData,
+} from './formatters/transparency.formatter'
+import {
+  isFormattedUpperAirWindData,
+  isUpperAirWindRawPayload,
+  type FormattedVectorShearData,
+} from './formatters/upper-air-wind.formatter'
 
 interface SharedSourceFormatter {
   title?: string
   attribution?: PanelSource['attribution']
-  formatRaw?: (raw: any) => unknown
+}
+
+function requireValid<T>(
+  value: unknown,
+  guard: (value: unknown) => value is T,
+  message: string,
+): T {
+  if (!guard(value)) throw new TypeError(message)
+  return value
 }
 
 // Data JSON files are produced by `npm run fetch` and bundled at build time,
@@ -72,7 +89,6 @@ const sharedSources: Record<string, SharedSourceFormatter> = {
   'moon-live': {
     title: moonTitle,
     attribution: moonAttribution,
-    formatRaw: formatMoonLive,
   },
   'space-weather': spaceWeatherSource,
   'night-forecast': nightForecastSource,
@@ -91,33 +107,51 @@ const sharedSources: Record<string, SharedSourceFormatter> = {
   },
 }
 
+const rawFormatters: Record<string, (raw: unknown) => unknown> = {
+  transparency: (raw) =>
+    transparencySource.formatRaw(
+      requireValid(raw, isSevenTimerRawPayload, 'Unexpected raw transparency data'),
+    ),
+  'upper-air-wind': (raw) =>
+    upperAirWindSource.formatRaw(
+      requireValid(raw, isUpperAirWindRawPayload, 'Unexpected raw upper-air wind data'),
+    ),
+}
+
 for (const [name, shared] of Object.entries(sharedSources)) {
   const raw = rawBySource[name]
   const source = sources.find((candidate) => candidate.name === name)
   if (!source) continue
   if (shared.title) source.title = shared.title
   if (shared.attribution) source.attribution = shared.attribution
-  if (raw && shared.formatRaw) {
-    source.data = shared.formatRaw(raw)
+  if (raw !== undefined) {
+    const formatRaw = rawFormatters[name]
+    if (!formatRaw) throw new TypeError(`No raw formatter configured for "${name}"`)
+    source.data = formatRaw(raw)
   }
 }
 
-const transparencyIndex = sources.findIndex((candidate) => candidate.name === 'transparency')
-if (transparencyIndex >= 0) {
-  const transparencySourceData = sources[transparencyIndex] as PanelSource<
-    Partial<transparencySource.FormattedTransparencyData>
-  >
-  const transparencyRaw = rawBySource.transparency as
-    | transparencySource.SevenTimerRawPayload
-    | undefined
-  const derivedSeeingData = transparencySourceData.data?.seeingForecast
+const transparencySourceData = sources.find((candidate) => candidate.name === 'transparency')
+if (transparencySourceData) {
+  const transparencyIndex = sources.indexOf(transparencySourceData)
+  const formattedData = transparencySourceData.data == null
+    ? undefined
+    : requireValid(
+        transparencySourceData.data,
+        isFormattedTransparencyData,
+        'Unexpected formatted transparency data',
+      )
+  const transparencyRaw = rawBySource.transparency
+  const derivedSeeingData: FormattedSeeingData | null = formattedData?.seeingForecast
     ? {
-        location: transparencySourceData.data.location ?? null,
-        forecast: transparencySourceData.data.seeingForecast,
+        location: formattedData.location ?? null,
+        forecast: formattedData.seeingForecast,
       }
-    : transparencyRaw
-      ? transparencySource.formatSeeingRaw(transparencyRaw)
-      : null
+    : transparencyRaw === undefined
+      ? null
+      : transparencySource.formatSeeingRaw(
+          requireValid(transparencyRaw, isSevenTimerRawPayload, 'Unexpected raw transparency data'),
+        )
   const astronomicalSeeingSource: PanelSource = {
     ...transparencySourceData,
     name: 'astronomical-seeing',
@@ -128,22 +162,27 @@ if (transparencyIndex >= 0) {
   sources.splice(transparencyIndex + 1, 0, astronomicalSeeingSource)
 }
 
-const upperAirIndex = sources.findIndex((candidate) => candidate.name === 'upper-air-wind')
-if (upperAirIndex >= 0) {
-  const upperAirSourceData = sources[upperAirIndex] as PanelSource<
-    Partial<upperAirWindSource.FormattedUpperAirWindData>
-  >
-  const upperAirRaw = rawBySource['upper-air-wind'] as
-    | upperAirWindSource.UpperAirWindRawPayload
-    | undefined
-  const derivedShearData = upperAirSourceData.data?.shearForecast
+const upperAirSourceData = sources.find((candidate) => candidate.name === 'upper-air-wind')
+if (upperAirSourceData) {
+  const upperAirIndex = sources.indexOf(upperAirSourceData)
+  const formattedData = upperAirSourceData.data == null
+    ? undefined
+    : requireValid(
+        upperAirSourceData.data,
+        isFormattedUpperAirWindData,
+        'Unexpected formatted upper-air wind data',
+      )
+  const upperAirRaw = rawBySource['upper-air-wind']
+  const derivedShearData: FormattedVectorShearData | null = formattedData?.shearForecast
     ? {
-        location: upperAirSourceData.data.location ?? null,
-        forecast: upperAirSourceData.data.shearForecast,
+        location: formattedData.location ?? null,
+        forecast: formattedData.shearForecast,
       }
-    : upperAirRaw
-      ? upperAirWindSource.formatVectorShearRaw(upperAirRaw)
-      : null
+    : upperAirRaw === undefined
+      ? null
+      : upperAirWindSource.formatVectorShearRaw(
+          requireValid(upperAirRaw, isUpperAirWindRawPayload, 'Unexpected raw upper-air wind data'),
+        )
   const vectorWindShearSource: PanelSource = {
     ...upperAirSourceData,
     name: 'vector-wind-shear',

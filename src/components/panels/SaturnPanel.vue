@@ -4,7 +4,7 @@ import PanelCard from './PanelCard.vue'
 import SatellitePositionChart from './SatellitePositionChart.vue'
 import type { PanelSource } from './MetricPanel.vue'
 import {
-  isPlanetObserverLocation,
+  isSaturnObservation,
   type SaturnObservation,
 } from '../../formatters/planet-observations.formatter'
 import { useLivePlanetAltAz } from '../../composables/use-live-planet-alt-az'
@@ -20,26 +20,6 @@ const RING_OUTER_RADIUS = 39.14
 const props = defineProps<{
   source: PanelSource<SaturnObservation>
 }>()
-
-function isPlanetAltAzMag(value: unknown): value is SaturnObservation['altAzMag'] {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const record = value as Record<string, unknown>
-  return (
-    typeof record.altitude === 'number' && Number.isFinite(record.altitude) &&
-    typeof record.azimuth === 'number' && Number.isFinite(record.azimuth) &&
-    typeof record.magnitude === 'number' && Number.isFinite(record.magnitude)
-  )
-}
-
-function isSaturnObservation(value: unknown): value is SaturnObservation {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const record = value as Record<string, unknown>
-  return (
-    Array.isArray(record.moons) &&
-    isPlanetObserverLocation(record.observer) &&
-    isPlanetAltAzMag(record.altAzMag)
-  )
-}
 
 const observation = computed(() =>
   isSaturnObservation(props.source.data) ? props.source.data : null,
@@ -200,37 +180,3 @@ const ringMinorRadius = computed(() => {
     </div>
   </PanelCard>
 </template>
-
-<style scoped>
-.planet-observation {
-  font-size: 0.8rem;
-}
-
-.planet-illustration {
-  display: block;
-  width: min(100%, 220px);
-  height: 126px;
-  margin: 0 auto 0.25rem;
-}
-
-.perihelic-opposition-caption {
-  fill: #7a8094;
-  font-size: 8px;
-}
-
-.planet-illustration-caption {
-  fill: #9aa0b4;
-  font-size: 8px;
-}
-
-.planet-observation-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0rem 0.75rem;
-  align-items: baseline;
-}
-
-.planet-observation-metrics > div:first-child {
-  white-space: nowrap;
-}
-</style>

@@ -173,7 +173,7 @@ const bars = computed<KpBarItem[]>(() =>
           class="kp-bar"
           tabindex="0"
           role="img"
-          :aria-label="`Kp: ${bar.rows[0].value}`"
+          :aria-label="`Kp: ${bar.rows[0]?.value ?? '—'}`"
           v-on="chartTooltipEvents(tooltipController, bar.rows, bar.time)"
         />
 

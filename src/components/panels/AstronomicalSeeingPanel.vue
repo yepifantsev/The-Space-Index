@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
-import { seeingTitle, seeingTooltipLabel } from '../../formatters/transparency.formatter'
+import MetricPanel, { type MetricPanelConfig, type PanelSource } from './MetricPanel.vue'
+import {
+  seeingTitle,
+  seeingTooltipLabel,
+  type FormattedSeeingData,
+} from '../../formatters/transparency.formatter'
+import { MONOCHROME_METRIC_GRADIENT } from '../../constants/metric-chart'
 
 defineProps<{
-  source: PanelSource<MetricPanelData>
+  source: PanelSource<FormattedSeeingData>
 }>()
 
 const metric: MetricPanelConfig = {
@@ -25,11 +30,7 @@ const metric: MetricPanelConfig = {
   legendLeft: 'Exceptional (≤0.5″)',
   legendRight: 'Poor (≥2.5″)',
   titleInfo: 'Astronomical Seeing measures atmospheric turbulence in arcseconds. Poor seeing makes stars twinkle violently and blurs fine planetary or double-star detail, even on a completely clear night.',
-  gradient: [
-    { offset: '0%', color: '#061160' },
-    { offset: '20%', color: '#061160' },
-    { offset: '100%', color: '#aaaaaa' },
-  ],
+  gradient: MONOCHROME_METRIC_GRADIENT,
 }
 </script>
 

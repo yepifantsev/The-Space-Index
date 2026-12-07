@@ -1,26 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
+import PanelEmptyState from './PanelEmptyState.vue'
 import { formatLocationNavigation } from '../../utils/panel-helpers'
 import type { PanelSource } from './MetricPanel.vue'
-
-export interface SatelliteNextPass {
-  time: string
-  maxAltitude?: number | null
-  direction?: string | null
-}
-
-export interface SatelliteItem {
-  name: string
-  nextPass?: SatelliteNextPass | null
-}
-
-export interface SatellitesPanelData {
-  satellites?: SatelliteItem[]
-}
+import type { FormattedSatellitesData } from '../../formatters/satellites.formatter'
 
 const props = defineProps<{
-  source: PanelSource<SatellitesPanelData>
+  source: PanelSource<FormattedSatellitesData>
 }>()
 
 const satellites = computed(() =>
@@ -46,7 +33,7 @@ function displayName(name: unknown): string {
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
   >
-    <div v-if="source.data == null" class="muted">Data not available yet.</div>
+    <PanelEmptyState v-if="source.data == null" />
     <ul v-else class="satellite-list">
       <li
         v-for="satellite in satellites"

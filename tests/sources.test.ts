@@ -1,8 +1,28 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import sources from '../scripts/fetchers/index.ts'
+import type { FormattedMoonLiveData } from '../src/formatters/moon-live.formatter.ts'
 
 type MockMode = 'good' | 'bad' | 'none'
+
+function isFormattedMoonLiveData(value: unknown): value is FormattedMoonLiveData {
+  if (typeof value !== 'object' || value === null || !('moon' in value)) return false
+  const moon = value.moon
+  return typeof moon === 'object' &&
+    moon !== null &&
+    'name' in moon &&
+    typeof moon.name === 'string' &&
+    'illumination' in moon &&
+    typeof moon.illumination === 'number' &&
+    'previousPhase' in moon &&
+    'nextPhase' in moon &&
+    'altitude' in moon &&
+    typeof moon.altitude === 'number' &&
+    'aboveHorizon' in moon &&
+    typeof moon.aboveHorizon === 'boolean' &&
+    'azimuth' in moon &&
+    typeof moon.azimuth === 'number'
+}
 
 function mockResponse(mode: MockMode): typeof globalThis.fetch {
   return async (url) => {
@@ -13,6 +33,7 @@ function mockResponse(mode: MockMode): typeof globalThis.fetch {
     const query = parsedUrl.search
 
     const buildJson = (): unknown => {
+      if (mode === 'none' && textUrl.includes('planetary-k-index')) return []
       if (mode === 'bad') {
         if (textUrl.includes('planetary-k-index')) return [['time_tag', 'Kp'], ['bad', 'bad']]
         if (host === 'api.open-meteo.com') return { hourly: {}, daily: {} }
@@ -93,7 +114,14 @@ function mockResponse(mode: MockMode): typeof globalThis.fetch {
         if (host === 'cobs.si') return { objects: [{ fullname: 'Comet A', is_active: true, current_mag: 5 }] }
         if (textUrl.includes('articles')) {
           return {
-            results: [{ id: 1, title: 'News', url: 'https://example.com', news_site: 'Example', published_at: '2026-01-01T12:00:00Z' }],
+            results: [{
+              id: 1,
+              title: 'News',
+              url: 'https://example.com',
+              news_site: 'Example',
+              summary: 'A brief update.',
+              published_at: '2026-01-01T12:00:00Z',
+            }],
           }
         }
       }
@@ -265,15 +293,17 @@ test('moon-live: source outages fall back to local lunar calculations', async ()
   }
 
   try {
-    const payload = await source.fetch({ now: new Date('2026-01-01T00:00:00Z') })
+    const result = await source.fetch({ now: new Date('2026-01-01T00:00:00Z') })
+    assert.ok(isFormattedMoonLiveData(result))
+    const payload = result
     assert.ok(payload.moon.name)
     assert.equal(typeof payload.moon.illumination, 'number')
     assert.ok(payload.moon.previousPhase)
     assert.ok(payload.moon.nextPhase)
-    assert.equal(typeof payload.moon.altitude, 'number')
+    assert.ok(typeof payload.moon.altitude === 'number')
     assert.equal(typeof payload.moon.aboveHorizon, 'boolean')
     assert.equal(payload.moon.aboveHorizon, payload.moon.altitude >= 0)
-    assert.equal(typeof payload.moon.azimuth, 'number')
+    assert.ok(typeof payload.moon.azimuth === 'number')
     assert.ok(payload.moon.altitude >= -90 && payload.moon.altitude <= 90)
     assert.ok(payload.moon.azimuth >= 0 && payload.moon.azimuth < 360)
   } finally {

@@ -1,4 +1,4 @@
-import type { AttributionLink } from './transparency.formatter'
+import type { AttributionLink } from '../types/attribution'
 
 /* NEO data structures and orbit formatters */
 
@@ -35,10 +35,13 @@ export interface NeoRawPayload {
   data?: Array<Array<string | number | null>>
 }
 
+type NeoApiValue = string | number | null
+type NeoFieldIndexes = Record<string, number>
+
 export const title = 'NEO Close Approaches'
 export const attribution: AttributionLink[] = [
-  { label: 'JPL CNEOS', url: 'https://nasa.gov' },
-  { label: 'JPL Sentry', url: 'https://nasa.gov' },
+  { label: 'JPL CNEOS', url: 'https://cneos.jpl.nasa.gov/ca/' },
+  { label: 'JPL Sentry', url: 'https://ssd-api.jpl.nasa.gov/sentry.api' },
 ]
 
 export const AU_TO_LD = 389.1704
@@ -47,14 +50,16 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 function parseCneosDate(value: string): number {
   const match = /^(\d{4})-([A-Z][a-z]{2})-(\d{2}) (\d{2}:\d{2})$/.exec(value)
   if (!match) return Number.POSITIVE_INFINITY
-  const monthIndex = MONTHS.indexOf(match[2])
+  const [, year, month, day, time] = match
+  if (!year || !month || !day || !time) return Number.POSITIVE_INFINITY
+  const monthIndex = MONTHS.indexOf(month)
   if (monthIndex < 0) return Number.POSITIVE_INFINITY
   return Date.UTC(
-    Number(match[1]),
+    Number(year),
     monthIndex,
-    Number(match[3]),
-    Number(match[4].slice(0, 2)),
-    Number(match[4].slice(3, 5)),
+    Number(day),
+    Number(time.slice(0, 2)),
+    Number(time.slice(3, 5)),
   )
 }
 
@@ -112,8 +117,27 @@ function sentryNameKey(name: unknown): string | null {
   const normalized = name.trim().replace(/^\((.*)\)$/, '$1').toLowerCase()
   if (!normalized) return null
   const numberedMatch = /^(\d{6,})\s+/.exec(normalized)
-  if (numberedMatch) return numberedMatch[1]
+  if (numberedMatch) return numberedMatch[1] ?? normalized
   return normalized
+}
+
+function getIndexedValue(
+  row: Array<NeoApiValue>,
+  indexes: NeoFieldIndexes,
+  field: string,
+): NeoApiValue | undefined {
+  const columnIndex = indexes[field]
+  return columnIndex === undefined ? undefined : row[columnIndex]
+}
+
+function getSentryValue(
+  row: Array<NeoApiValue> | Record<string, NeoApiValue>,
+  indexes: NeoFieldIndexes,
+  field: string,
+): NeoApiValue | undefined {
+  return Array.isArray(row)
+    ? getIndexedValue(row, indexes, field)
+    : row[field]
 }
 
 // Check Torino and Palermo scales for being on impact watch
@@ -129,18 +153,18 @@ export function formatRaw(raw: NeoRawPayload | null | undefined): FormattedNeoDa
   const cad = raw?.cad ?? raw ?? {}
   const sentry = raw?.sentry ?? {}
   const fields = cad.fields ?? []
-  const index = Object.fromEntries(fields.map((field, i) => [field, i]))
+  const index: NeoFieldIndexes = Object.fromEntries(fields.map((field, i) => [field, i]))
 
   const sentryFields = sentry.fields ?? []
-  const sentryIndex = Object.fromEntries(sentryFields.map((field, i) => [field, i]))
+  const sentryIndex: NeoFieldIndexes = Object.fromEntries(sentryFields.map((field, i) => [field, i]))
   const sentryByName = new Map<string, { torinoMax: number; palermoMax: number }>()
   for (const row of sentry.data ?? []) {
-    const name = Array.isArray(row) ? row[sentryIndex.des] : row.des
+    const name = getSentryValue(row, sentryIndex, 'des')
     if (name == null) continue
     const key = sentryNameKey(String(name))
     if (!key) continue
-    const torinoMax = Array.isArray(row) ? row[sentryIndex.ts_max] : row.ts_max
-    const palermoMax = Array.isArray(row) ? row[sentryIndex.ps_max] : row.ps_max
+    const torinoMax = getSentryValue(row, sentryIndex, 'ts_max')
+    const palermoMax = getSentryValue(row, sentryIndex, 'ps_max')
     sentryByName.set(key, {
       torinoMax: Number(torinoMax) || 0,
       palermoMax: Number(palermoMax),
@@ -149,19 +173,19 @@ export function formatRaw(raw: NeoRawPayload | null | undefined): FormattedNeoDa
 
   const approaches = (cad.data ?? [])
     .map((row): NeoApproachItem => {
-      const distanceAu = Number(row[index.dist])
-      const absoluteMagnitude = Number(row[index.h])
-      const name = String(row[index.des] ?? '')
+      const distanceAu = Number(getIndexedValue(row, index, 'dist'))
+      const absoluteMagnitude = Number(getIndexedValue(row, index, 'h'))
+      const name = String(getIndexedValue(row, index, 'des') ?? '')
       const key = sentryNameKey(name)
       const sentryInfo = key ? sentryByName.get(key) : undefined
       const palermoMax =
         sentryInfo && Number.isFinite(sentryInfo.palermoMax) ? sentryInfo.palermoMax : null
       return {
         name,
-        sbdbUrl: `https://nasa.gov{encodeURIComponent(name)}`,
-        date: String(row[index.cd] ?? ''),
+        sbdbUrl: `https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(name)}`,
+        date: String(getIndexedValue(row, index, 'cd') ?? ''),
         missDistanceLd: distanceAu * AU_TO_LD,
-        relativeVelocityKph: Number(row[index.v_rel]) * 3600,
+        relativeVelocityKph: Number(getIndexedValue(row, index, 'v_rel')) * 3600,
         absoluteMagnitude,
         estimatedDiameterKm: estimateDiameterKm(absoluteMagnitude),
         torinoMax: sentryInfo?.torinoMax ?? 0,

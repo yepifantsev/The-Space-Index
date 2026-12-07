@@ -2,12 +2,13 @@
 import { onMounted, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import ChartTooltip from './ChartTooltip.vue'
-import { renderNightSkyChart, type NightSkyHourPoint } from '../../utils/night-forecast-chart'
+import { renderNightSkyChart } from '../../utils/night-forecast-chart'
 import type { PanelSource } from './MetricPanel.vue'
+import type { FormattedNightForecastData } from '../../formatters/night-forecast.formatter'
 
-export interface NightForecastPanelData {
-  forecastHours?: NightSkyHourPoint[]
-  nightHours?: NightSkyHourPoint[]
+export type NightForecastPanelData = {
+  forecastHours?: FormattedNightForecastData['forecastHours']
+  nightHours?: FormattedNightForecastData['forecastHours']
 }
 
 const props = defineProps<{

@@ -1,4 +1,5 @@
-import type { AttributionLink, ClockInput } from './transparency.formatter'
+import type { AttributionLink } from '../types/attribution'
+import { normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 
 /* Cloud Cover forecast data structures and formatter */
 
@@ -38,22 +39,16 @@ export const attribution: AttributionLink = {
   url: 'https://open-meteo.com',
 }
 
-function toUtcIso(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return null
-  const normalized = value.trim().replace(' ', 'T')
-  return /(Z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`
-}
-
 export function formatRaw(
   raw: NightForecastRawPayload | null | undefined,
   now: ClockInput = new Date(),
 ): FormattedNightForecastData {
-  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const at = resolveClockInput(now)
   const hourly = raw?.hourly ?? {}
   const location = raw?.location ?? null
   const forecastHours = (hourly.time ?? [])
     .map((time, index) => ({
-      time: toUtcIso(time),
+      time: normalizeUtcIso(time),
       cloudCover: hourly.cloud_cover?.[index] ?? null,
       cloudCoverHigh: hourly.cloud_cover_high?.[index] ?? null,
       cloudCoverMid: hourly.cloud_cover_mid?.[index] ?? null,

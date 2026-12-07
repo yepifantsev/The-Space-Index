@@ -115,6 +115,38 @@ a {
   vertical-align: middle;
 }
 
+#jupiter .planet-observation,
+#saturn .planet-observation {
+  font-size: 0.8rem;
+}
+
+#jupiter .planet-illustration,
+#saturn .planet-illustration {
+  display: block;
+  width: min(100%, 220px);
+  height: 126px;
+  margin: 0 auto 0.25rem;
+}
+
+#jupiter .perihelic-opposition-caption,
+#saturn .perihelic-opposition-caption {
+  fill: #7a8094;
+  font-size: 8px;
+}
+
+#jupiter .planet-observation-metrics,
+#saturn .planet-observation-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0rem 0.75rem;
+  align-items: baseline;
+}
+
+#jupiter .planet-observation-metrics > div:first-child,
+#saturn .planet-observation-metrics > div:first-child {
+  white-space: nowrap;
+}
+
 .planet-row-muted,
 .planet-row-muted .planet-icon {
   color: #9aa0b4;
@@ -479,8 +511,8 @@ a {
 }
 
 .personal-project {
-  width: 50%;
-  max-width: 580px;
+  width: 70%;
+  max-width: 680px;
   margin: 0 auto 0.75rem;
 }
 
@@ -504,9 +536,6 @@ pre {
   }
   .footer-built {
     display: block;
-  }
-  .footer-built .footer-separator {
-    display: none;
   }
   .personal-project {
     width: 100%;

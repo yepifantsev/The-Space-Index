@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
+import PanelEmptyState from './PanelEmptyState.vue'
 import { formatLocationNavigation, formatLaunchStatus, launchStatusStyle } from '../../utils/panel-helpers'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedLaunchesData } from '../../formatters/launches.formatter'
@@ -19,7 +20,7 @@ const launches = computed(() => props.source.data?.launches ?? [])
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
   >
-    <div v-if="source.data == null" class="muted">Data not available yet.</div>
+    <PanelEmptyState v-if="source.data == null" />
     <ul v-else>
       <li v-for="launch in launches" :key="`${launch.name}-${launch.net}-${launch.location}`">
         <strong>{{ launch.name }}</strong>

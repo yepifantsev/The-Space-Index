@@ -1,5 +1,7 @@
 import { fetchJson } from '../lib/http.ts'
-import { DEFAULT_LOCATION } from '../lib/location.ts'
+import { hasOptionalProperty, isNullableArrayOf, isNumber, isRecord, isString } from '../lib/json-guards.ts'
+import { configuredLocation, configuredLocationName } from '../lib/location.ts'
+import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
 import type { FetcherSource } from '../lib/fetcher.types.ts'
 import { 
   title, 
@@ -13,20 +15,33 @@ interface OpenMeteoCloudResponse {
   hourly?: NightForecastRawPayload['hourly']
 }
 
+function isNightForecastHourly(value: unknown): value is NonNullable<NightForecastRawPayload['hourly']> {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'time', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(value, 'cloud_cover', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'cloud_cover_high', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'cloud_cover_mid', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'cloud_cover_low', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'visibility', (items) => isNullableArrayOf(items, isNumber)) &&
+    hasOptionalProperty(value, 'is_day', (items) => isNullableArrayOf(items, isNumber))
+}
+
+function isOpenMeteoCloudResponse(value: unknown): value is OpenMeteoCloudResponse {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'hourly', isNightForecastHourly)
+}
+
 // standalone fetch function
 async function fetchRaw(): Promise<NightForecastRawPayload> {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
-  const locationName = (process.env.SITE_LOCATION_NAME || 'Greenwich, UK')
-      .replace(/^["']|["']$/g, '')
-      .trim()
+  const location = configuredLocation()
+  const { lat, lon } = location
+  const locationName = configuredLocationName()
   const url =
-    'https://api.open-meteo.com/v1/forecast' +
-      `?latitude=${lat}&longitude=${lon}` +
+    `${OPEN_METEO_FORECAST_ENDPOINT}?${openMeteoLocationParams(location)}` +
       '&hourly=cloud_cover,cloud_cover_high,cloud_cover_mid,cloud_cover_low,visibility,is_day' +
       '&timezone=UTC&past_hours=24&forecast_hours=72'
 
-  const raw = await fetchJson<OpenMeteoCloudResponse>(url)
+  const raw = await fetchJson(url, isOpenMeteoCloudResponse)
   return {
     location: { name: locationName, lat, lon },
     hourly: raw.hourly ?? {},

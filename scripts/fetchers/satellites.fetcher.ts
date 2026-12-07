@@ -1,10 +1,17 @@
 import { fetchJson, fetchText } from '../lib/http.ts'
+import { hasOptionalProperty, isArrayOf, isRecord, isString } from '../lib/json-guards.ts'
 import * as satellite from 'satellite.js'
-import { DEFAULT_LOCATION, type Coordinates } from '../lib/location.ts'
+import { configuredLocation, type Coordinates } from '../lib/location.ts'
+import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
-import { title, attribution } from '../../src/formatters/satellites.formatter.ts'
-import type { ClockInput } from '../../src/formatters/transparency.formatter.ts'
-import { toUtcIso } from '../lib/time.ts'
+import {
+  title,
+  attribution,
+  type FormattedSatellitesData,
+  type FormattedSatellite,
+  type SatellitePass,
+} from '../../src/formatters/satellites.formatter.ts'
+import { resolveClockInput, toUtcIso, type ClockInput } from '../lib/time.ts'
 
 export interface SatelliteSunDaily {
   sunrise?: string[]
@@ -17,24 +24,17 @@ export interface SatellitesRawPayload {
   sun: SatelliteSunDaily
 }
 
-export interface SatellitePass {
-  time: string
-  maxAltitude: number
-  direction: string
-}
-
-export interface FormattedSatellite {
-  name: string
-  noradId: string
-  nextPass: SatellitePass
-}
-
-export interface FormattedSatellitesData {
-  satellites: FormattedSatellite[]
-}
-
 interface OpenMeteoSunResponse {
   daily?: SatelliteSunDaily
+}
+
+function isOpenMeteoSunResponse(value: unknown): value is OpenMeteoSunResponse {
+  if (!isRecord(value)) return false
+  return hasOptionalProperty(value, 'daily', (daily) =>
+    isRecord(daily) &&
+    hasOptionalProperty(daily, 'sunrise', (items) => isArrayOf(items, isString)) &&
+    hasOptionalProperty(daily, 'sunset', (items) => isArrayOf(items, isString)),
+  )
 }
 
 interface ActivePassState {
@@ -46,7 +46,7 @@ interface ActivePassState {
 // CelesTrak general perturbations (GP) elements for the visual-satellite group.
 const ENDPOINT = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=TLE'
 const SUN_ENDPOINT =
-  'https://api.open-meteo.com/v1/forecast' +
+  OPEN_METEO_FORECAST_ENDPOINT +
   '?daily=sunrise,sunset&timezone=UTC&forecast_days=7'
 
 function compassDirection(azimuthDegrees: number): string {
@@ -107,7 +107,7 @@ function findNextPass(
 }
 
 function formatSatelliteRaw(raw: SatellitesRawPayload, now: ClockInput = new Date()): FormattedSatellitesData {
-  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const at = resolveClockInput(now)
   const lat = raw.location.lat
   const lon = raw.location.lon
   const twilightWindows: Array<[number, number]> = []
@@ -127,20 +127,24 @@ function formatSatelliteRaw(raw: SatellitesRawPayload, now: ClockInput = new Dat
   const satellites: FormattedSatellite[] = []
   const lines = raw.tle.split(/\r?\n/)
   for (let index = 0; index + 2 < lines.length; index += 3) {
-    const name = lines[index].trim()
-    const line1 = lines[index + 1].trim()
-    const line2 = lines[index + 2].trim()
-    if (!name || !line1.startsWith('1 ') || !line2.startsWith('2 ')) continue
+    const nameLine = lines[index]
+    const line1 = lines[index + 1]
+    const line2 = lines[index + 2]
+    if (nameLine === undefined || line1 === undefined || line2 === undefined) continue
+    const name = nameLine.trim()
+    const firstLine = line1.trim()
+    const secondLine = line2.trim()
+    if (!name || !firstLine.startsWith('1 ') || !secondLine.startsWith('2 ')) continue
     try {
       const nextPass = findNextPass(
-        satellite.twoline2satrec(line1, line2),
+        satellite.twoline2satrec(firstLine, secondLine),
         lat,
         lon,
         at,
         upcoming,
       )
       if (nextPass && nextPass.maxAltitude >= 15) {
-        satellites.push({ name, noradId: line1.slice(2, 7).trim(), nextPass })
+        satellites.push({ name, noradId: firstLine.slice(2, 7).trim(), nextPass })
       }
     } catch {
       // Ignore malformed TLE records.
@@ -150,12 +154,13 @@ function formatSatelliteRaw(raw: SatellitesRawPayload, now: ClockInput = new Dat
 }
 
 async function fetchRaw(): Promise<SatellitesRawPayload> {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
+  const location = configuredLocation()
+  const { lat, lon } = location
   const [raw, sunRaw] = await Promise.all([
     fetchText(ENDPOINT),
-    fetchJson<OpenMeteoSunResponse>(
-      `${SUN_ENDPOINT}&latitude=${lat}&longitude=${lon}`,
+    fetchJson(
+      `${SUN_ENDPOINT}&${openMeteoLocationParams(location)}`,
+      isOpenMeteoSunResponse,
     ),
   ])
   return { location: { lat, lon }, tle: raw, sun: sunRaw.daily ?? {} }

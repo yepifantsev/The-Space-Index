@@ -5,6 +5,7 @@ import {
   formatJupiterObservation,
   formatSaturnObservation,
 } from '../src/formatters/planet-observations.formatter.ts'
+import { requireDefined } from './helpers/required.ts'
 
 const now = new Date('2026-01-01T00:00:00Z')
 const observer = { lat: 51.4769, lon: -0.0005 }
@@ -69,9 +70,10 @@ test('Saturn observation derives ring tilt and projects Titan into the sky plane
     Astronomy.Illumination(Astronomy.Body.Saturn, now).mag,
   )
   assert.ok(observation.ringOpeningAngleDeg >= -90 && observation.ringOpeningAngleDeg <= 90)
-  assert.equal(observation.moons[0].name, 'Titan')
-  assert.ok(Number.isFinite(observation.moons[0].xArcsec))
-  assert.ok(Number.isFinite(observation.moons[0].yArcsec))
+  const titan = requireDefined(observation.moons[0])
+  assert.equal(titan.name, 'Titan')
+  assert.ok(Number.isFinite(titan.xArcsec))
+  assert.ok(Number.isFinite(titan.yArcsec))
 })
 
 test('invalid planet ephemerides fail explicitly', () => {

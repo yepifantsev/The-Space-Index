@@ -5,6 +5,7 @@ import {
   estimateDiameterMeters,
   formatRaw,
 } from '../src/formatters/neo.formatter.ts'
+import { requireDefined } from './helpers/required.ts'
 
 test('NEO diameter estimate uses the NASA moderate-albedo conversion', () => {
   assert.equal(estimateDiameterMeters(null), null)
@@ -37,10 +38,11 @@ test('NEO formatting merges Sentry Torino data by designation', () => {
     },
   })
 
-  assert.equal(formatted.approaches[0].torinoMax, 1)
-  assert.equal(formatted.approaches[0].palermoMax, -1.5)
-  assert.equal(formatted.approaches[0].classification, 'critical')
-  assert.equal(formatted.approaches[0].impactWatch, true)
+  const approach = requireDefined(formatted.approaches[0])
+  assert.equal(approach.torinoMax, 1)
+  assert.equal(approach.palermoMax, -1.5)
+  assert.equal(approach.classification, 'critical')
+  assert.equal(approach.impactWatch, true)
 })
 
 test('NEO formatting supports live Sentry object entries', () => {
@@ -54,8 +56,9 @@ test('NEO formatting supports live Sentry object entries', () => {
     },
   })
 
-  assert.equal(formatted.approaches[0].torinoMax, 0)
-  assert.equal(formatted.approaches[0].palermoMax, -1.58)
-  assert.equal(formatted.approaches[0].classification, 'critical')
-  assert.equal(formatted.approaches[0].impactWatch, true)
+  const approach = requireDefined(formatted.approaches[0])
+  assert.equal(approach.torinoMax, 0)
+  assert.equal(approach.palermoMax, -1.58)
+  assert.equal(approach.classification, 'critical')
+  assert.equal(approach.impactWatch, true)
 })

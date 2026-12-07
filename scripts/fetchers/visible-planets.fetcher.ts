@@ -1,5 +1,5 @@
 import { fetchText } from '../lib/http.ts'
-import { DEFAULT_LOCATION } from '../lib/location.ts'
+import { configuredLocation } from '../lib/location.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import {
   title,
@@ -29,8 +29,7 @@ function formatHorizonsDate(date: Date): string {
 }
 
 async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<VisiblePlanetsRawPayload> {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
+  const { lat, lon } = configuredLocation()
   const eastLon = lon >= 0 ? lon : 360 + lon
   const start = formatHorizonsDate(new Date(Math.floor(now.getTime() / 3600000) * 3600000))
   const stop = formatHorizonsDate(new Date(now.getTime() + 36 * 3600000))

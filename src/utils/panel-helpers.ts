@@ -1,5 +1,7 @@
 const EASTERN_TIME_ZONE = 'America/New_York'
 
+export { formatChartValue } from './format-helpers.ts'
+
 export const SVG_NS = 'http://www.w3.org/2000/svg'
 
 // Chart tooltip row interface
@@ -22,17 +24,10 @@ export function svgElement<K extends keyof SVGElementTagNameMap>(
   attrs: Record<string, string | number> = {},
   text?: string | null,
 ): SVGElementTagNameMap[K] {
-  const element = document.createElementNS(SVG_NS, tag) as SVGElementTagNameMap[K]
+  const element = document.createElementNS(SVG_NS, tag)
   for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value))
   if (text != null) element.textContent = text
   return element
-}
-
-// Format chart value with unit and decimals, fallback to 'No data' if value is not a number
-export function formatChartValue(value: number | null | undefined, unit = '', decimals = 2): string {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? `${value.toFixed(decimals)}${unit}`
-    : 'No data'
 }
 
 // Tooltip event handlers for chart elements
@@ -41,21 +36,21 @@ export function chartTooltipEvents(
   rows: TooltipRow[],
   time?: DateInput,
   title?: string,
-) {
-  const show = (event: Event) => tooltip?.show?.(event, rows, time, title)
-  const hover = (event: PointerEvent) => {
+): Record<string, EventListener> {
+  const show: EventListener = (event) => tooltip?.show?.(event, rows, time, title)
+  const hover: EventListener = (event) => {
     // Only show tooltip for non-touch events
-    if (event.pointerType !== 'touch') show(event)
+    if ('pointerType' in event && event.pointerType !== 'touch') show(event)
   }
 
   return {
     pointerenter: hover,
     pointermove: hover,
-    pointerleave: (event: PointerEvent) => {
+    pointerleave: (event) => {
       // Only hide tooltip for non-touch events
-      if (event.pointerType !== 'touch') tooltip?.hide?.()
+      if ('pointerType' in event && event.pointerType !== 'touch') tooltip?.hide?.()
     },
-    click: (event: MouseEvent) => {
+    click: (event) => {
       event.stopPropagation()
       show(event)
     },
@@ -75,7 +70,7 @@ export function bindChartTooltip(
   element.setAttribute('role', 'img')
   element.setAttribute('aria-label', rows.map((row) => `${row.label}: ${row.value}`).join('\n'))
   for (const [event, handler] of Object.entries(chartTooltipEvents(tooltip, rows, time))) {
-    element.addEventListener(event, handler as EventListener)
+    element.addEventListener(event, handler)
   }
 }
 
@@ -152,15 +147,17 @@ export function formatCneosDate(value: string): string {
   // Parse CNEOS date string in the format "YYYY-MMM-DD HH:MM"
   const match = /^(\d{4})-([A-Z][a-z]{2})-(\d{2}) (\d{2}:\d{2})$/.exec(value)
   if (!match) return String(value)
-  const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(match[2])
+  const [, year, month, day, time] = match
+  if (!year || !month || !day || !time) return String(value)
+  const monthIndex = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(month)
   if (monthIndex < 0) return String(value)
   // Construct a Date object in UTC based on the parsed components
   const date = new Date(Date.UTC(
-    Number(match[1]),
+    Number(year),
     monthIndex,
-    Number(match[3]),
-    Number(match[4].slice(0, 2)),
-    Number(match[4].slice(3, 5)),
+    Number(day),
+    Number(time.slice(0, 2)),
+    Number(time.slice(3, 5)),
   ))
   return new Intl.DateTimeFormat('en-US', {
     timeZone: EASTERN_TIME_ZONE,
@@ -181,12 +178,15 @@ export function kpColor(kp: number | null | undefined): string {
 }
 
 export function azimuthToCompass(azimuth: number): string {
+  if (!Number.isFinite(azimuth)) throw new RangeError(`Invalid azimuth: ${azimuth}`)
   const directions = [
     'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
     'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW',
   ]
   const normalized = ((azimuth % 360) + 360) % 360
-  return directions[Math.floor((normalized + 11.25) / 22.5) % 16]
+  const direction = directions[Math.floor((normalized + 11.25) / 22.5) % 16]
+  if (direction === undefined) throw new RangeError(`Invalid azimuth: ${azimuth}`)
+  return direction
 }
 
 export function altitudeStatus(altitude: number): string {

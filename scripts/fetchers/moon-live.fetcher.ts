@@ -1,5 +1,7 @@
 import { fetchJson } from '../lib/http.ts'
-import { DEFAULT_LOCATION } from '../lib/location.ts'
+import { hasOptionalProperty, isNullableArrayOf, isRecord, isString } from '../lib/json-guards.ts'
+import { configuredLocation, configuredLocationName } from '../lib/location.ts'
+import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import {
   attribution,
@@ -15,17 +17,25 @@ interface OpenMeteoMoonDailyResponse {
   daily?: MoonLiveRawPayload['daily']
 }
 
+function isOpenMeteoMoonDailyResponse(value: unknown): value is OpenMeteoMoonDailyResponse {
+  if (!isRecord(value)) return false
+  return hasOptionalProperty(value, 'daily', (daily) =>
+    isRecord(daily) &&
+    hasOptionalProperty(daily, 'sunrise', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(daily, 'sunset', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(daily, 'moonrise', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(daily, 'moonset', (items) => isNullableArrayOf(items, isString)),
+  )
+}
+
 async function fetchRaw(): Promise<MoonLiveRawPayload> {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
-  const locationName = (process.env.SITE_LOCATION_NAME || 'Greenwich, UK')
-    .replace(/^["']|["']$/g, '')
-    .trim()
+  const location = configuredLocation()
+  const { lat, lon } = location
+  const locationName = configuredLocationName()
   const url =
-      'https://api.open-meteo.com/v1/forecast' +
-      `?latitude=${lat}&longitude=${lon}` +
+      `${OPEN_METEO_FORECAST_ENDPOINT}?${openMeteoLocationParams(location)}` +
       '&daily=sunrise,sunset,moonrise,moonset&timezone=UTC&forecast_days=7'
-  const raw = await fetchJson<OpenMeteoMoonDailyResponse>(url)
+  const raw = await fetchJson(url, isOpenMeteoMoonDailyResponse)
   return {
     location: { name: locationName, lat, lon },
     daily: raw.daily ?? {},

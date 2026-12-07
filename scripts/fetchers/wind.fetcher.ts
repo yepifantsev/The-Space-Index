@@ -1,6 +1,9 @@
 import { fetchJson } from '../lib/http.ts'
-import { DEFAULT_LOCATION } from '../lib/location.ts'
+import { hasOptionalProperty, isNullableArrayOf, isNumber, isRecord, isString } from '../lib/json-guards.ts'
+import { configuredLocation } from '../lib/location.ts'
+import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
 import type { FetcherSource } from '../lib/fetcher.types.ts'
+import { WIND_SPEED_UNIT } from '../../src/constants/units.ts'
 import { 
   title, 
   attribution, 
@@ -14,14 +17,23 @@ interface OpenMeteoWindResponse {
   hourly?: WindRawPayload['hourly']
 }
 
+function isOpenMeteoWindResponse(value: unknown): value is OpenMeteoWindResponse {
+  if (!isRecord(value)) return false
+  return hasOptionalProperty(value, 'hourly', (hourly) =>
+    isRecord(hourly) &&
+    hasOptionalProperty(hourly, 'time', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(hourly, 'wind_speed_10m', (items) => isNullableArrayOf(items, isNumber)),
+  )
+}
+
 // standalone fetch function
 async function fetchRaw(): Promise<WindRawPayload> {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
-  const raw = await fetchJson<OpenMeteoWindResponse>(
-    'https://api.open-meteo.com/v1/forecast' +
-    `?latitude=${lat}&longitude=${lon}` +
-    '&hourly=wind_speed_10m&wind_speed_unit=mph&timezone=UTC&past_hours=24&forecast_hours=72',
+  const location = configuredLocation()
+  const { lat, lon } = location
+  const raw = await fetchJson(
+    `${OPEN_METEO_FORECAST_ENDPOINT}?${openMeteoLocationParams(location)}` +
+    `&hourly=wind_speed_10m&wind_speed_unit=${WIND_SPEED_UNIT}&timezone=UTC&past_hours=24&forecast_hours=72`,
+    isOpenMeteoWindResponse,
   )
   return { location: { lat, lon }, hourly: raw.hourly ?? {} }
 }

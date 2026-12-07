@@ -1,13 +1,19 @@
 /* Shared formatters for atmospheric transparency and seeing data */
 
 import type { TooltipRow } from '../utils/panel-helpers'
+import { formatChartValue, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
+import type { AttributionLink } from '../types/attribution'
+import {
+  hasOptionalProperty,
+  isArrayOf,
+  isNullableArrayOf,
+  isRecord,
+  isString,
+} from '../utils/type-guards.ts'
+
+export type { AttributionLink } from '../types/attribution'
 
 /* Interfaces modeling weather data structures */
-
-export interface AttributionLink {
-  label: string
-  url: string
-}
 
 export interface TransparencyTooltipInput {
   extinction?: number | null
@@ -64,13 +70,67 @@ export interface FormattedSeeingData {
   forecast: SevenTimerForecastPoint[]
 }
 
-export type ClockInput = Date | { now?: Date }
+function isTransparencyHourPoint(
+  value: unknown,
+): value is TransparencyHourPoint {
+  return isRecord(value) &&
+    isString(value.time) &&
+    isFiniteNumber(value.baseExtinction) &&
+    (value.aerosolOpticalDepth === null || isFiniteNumber(value.aerosolOpticalDepth)) &&
+    (value.dust === null || isFiniteNumber(value.dust)) &&
+    (value.pm25 === null || isFiniteNumber(value.pm25)) &&
+    isFiniteNumber(value.extinction) &&
+    hasOptionalProperty(value, 'rating', isFiniteNumber)
+}
+
+function isSeeingForecastPoint(value: unknown): value is SevenTimerForecastPoint {
+  return isRecord(value) && isString(value.time) && isFiniteNumber(value.rating)
+}
+
+export function isFormattedTransparencyData(
+  value: unknown,
+): value is Partial<FormattedTransparencyData> {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'forecast', (forecast) => isArrayOf(forecast, isTransparencyHourPoint)) &&
+    hasOptionalProperty(value, 'seeingForecast', (forecast) => isArrayOf(forecast, isSeeingForecastPoint))
+}
+
+function isSevenTimerRawRow(value: unknown): value is SevenTimerRawRow {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'timepoint', (item) => typeof item === 'number' || typeof item === 'string') &&
+    hasOptionalProperty(value, 'transparency', (item) => typeof item === 'number' || typeof item === 'string') &&
+    hasOptionalProperty(value, 'seeing', (item) => typeof item === 'number' || typeof item === 'string')
+}
+
+function isAirQualityHourly(value: unknown): value is OpenMeteoAirQualityHourly {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'time', (items) => isNullableArrayOf(items, isString)) &&
+    hasOptionalProperty(value, 'aerosol_optical_depth', (items) => isNullableArrayOf(items, isFiniteNumber)) &&
+    hasOptionalProperty(value, 'dust', (items) => isNullableArrayOf(items, isFiniteNumber)) &&
+    hasOptionalProperty(value, 'pm2_5', (items) => isNullableArrayOf(items, isFiniteNumber))
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+export function isSevenTimerRawPayload(value: unknown): value is SevenTimerRawPayload {
+  return isRecord(value) &&
+    hasOptionalProperty(value, 'init', (item) => typeof item === 'number' || typeof item === 'string') &&
+    hasOptionalProperty(value, 'dataseries', (rows) => isArrayOf(rows, isSevenTimerRawRow)) &&
+    hasOptionalProperty(value, 'airQuality', (airQuality) =>
+      isRecord(airQuality) &&
+      hasOptionalProperty(airQuality, 'hourly', isAirQualityHourly),
+    )
+}
+
+export type { ClockInput } from '../utils/format-helpers.ts'
 
 export const title = 'Atmospheric Transparency'
-export const seeingAttribution: AttributionLink = { label: '7Timer!', url: 'https://7timer.info' }
+export const seeingAttribution: AttributionLink = { label: '7Timer!', url: 'https://www.7timer.info/' }
 export const attribution: AttributionLink[] = [
   seeingAttribution,
-  { label: 'Open-Meteo / CAMS', url: 'https://open-meteo.com' },
+  { label: 'Open-Meteo / CAMS', url: 'https://open-meteo.com/en/docs/air-quality-api' },
 ]
 export const seeingTitle = 'Astronomical Seeing'
 export const seeingTooltipLabel = 'Seeing'
@@ -80,13 +140,11 @@ export const seeingTooltipLabel = 'Seeing'
 
 // Returns an array of tooltip rows for a given hour
 export function transparencyTooltipRows(hour: TransparencyTooltipInput): TooltipRow[] {
-  const reading = (value: number | null | undefined, unit = '', decimals = 2): string =>
-    typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(decimals)}${unit}` : 'No data'
   return [
-    { label: 'Transparency', value: reading(hour.extinction, ' mag / air mass') },
-    { label: 'AOD (550 nm)', value: reading(hour.aerosolOpticalDepth) },
-    { label: 'Dust', value: reading(hour.dust, ' μg/m³', 0) },
-    { label: 'Smoke/PM2.5', value: reading(hour.pm25, ' μg/m³', 0) },
+    { label: 'Transparency', value: formatChartValue(hour.extinction, ' mag / air mass') },
+    { label: 'AOD (550 nm)', value: formatChartValue(hour.aerosolOpticalDepth) },
+    { label: 'Dust', value: formatChartValue(hour.dust, ' μg/m³', 0) },
+    { label: 'Smoke/PM2.5', value: formatChartValue(hour.pm25, ' μg/m³', 0) },
   ]
 }
 
@@ -113,7 +171,9 @@ export function formatTransparencyForecast(
       Number.isFinite(row.timestamp) && typeof row.baseExtinction === 'number' && Number.isFinite(row.baseExtinction),
     )
     .sort((a, b) => a.timestamp - b.timestamp)
-  if (!samples.length) return []
+  const firstSample = samples[0]
+  const lastSample = samples.at(-1)
+  if (!firstSample || !lastSample) return []
 
   // Open-Meteo is requested in UTC; its ISO timestamps omit the zone suffix.
   const aerosols = new Map((hourly.time ?? []).map((time, index) => [
@@ -126,9 +186,14 @@ export function formatTransparencyForecast(
   ]))
   const hours: TransparencyHourPoint[] = []
   let index = 0
-  for (let time = samples[0].timestamp; time <= samples[samples.length - 1].timestamp; time += hourMs) {
-    while (index + 1 < samples.length && samples[index + 1].timestamp <= time) index += 1
+  for (let time = firstSample.timestamp; time <= lastSample.timestamp; time += hourMs) {
+    while (index + 1 < samples.length) {
+      const nextSample = samples[index + 1]
+      if (!nextSample || nextSample.timestamp > time) break
+      index += 1
+    }
     const before = samples[index]
+    if (!before) break
     const after = samples[index + 1] ?? before
     const fraction = after.timestamp === before.timestamp ? 0 : (time - before.timestamp) / (after.timestamp - before.timestamp)
     const baseExtinction = before.baseExtinction + (after.baseExtinction - before.baseExtinction) * fraction
@@ -155,7 +220,7 @@ function formatSevenTimerForecast(
   ratingField: 'transparency' | 'seeing',
   now?: ClockInput,
 ): SevenTimerForecastPoint[] {
-  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const at = resolveClockInput(now)
   const init = String(raw?.init ?? '')
   const initIso = init.length === 10
     ? `${init.slice(0, 4)}-${init.slice(4, 6)}-${init.slice(6, 8)}T${init.slice(8, 10)}:00:00Z`
