@@ -25,6 +25,28 @@ function mockResponse(mode: MockMode): typeof globalThis.fetch {
       }
       if (mode === 'good') {
         if (textUrl.includes('planetary-k-index')) return [['time_tag', 'Kp'], ['2026-01-01T12:00:00Z', 3]]
+        if (host === 'ssp.imcce.fr') {
+          return {
+            data: [{
+              'Dobs': 4.9,
+              'App. Radius': 20,
+              'SEP lat': -0.5,
+              'NP': 22,
+              'SEP long': 100,
+              'GRS long': 105,
+              'GRS lat': -22,
+            }],
+          }
+        }
+        if (host === 'ssd.jpl.nasa.gov' && path === '/api/horizons.api') {
+          return {
+            result: [
+              '$$SOE',
+              ' 2026-Jan-01 00:00:00.000, , , 67.00919, -5.50401, 0.00811317667343, 0.1566801,',
+              '$$EOE',
+            ].join('\n'),
+          }
+        }
         if (host === 'll.thespacedevs.com') {
           return {
             results: [{ id: '1', name: 'Falcon 9', net: '2026-01-01T12:00:00Z', status: { abbrev: 'Go' } }],
@@ -113,7 +135,12 @@ for (const source of sources) {
     const original = globalThis.fetch
     globalThis.fetch = mockResponse('bad')
     try {
-      await assert.doesNotReject(() => source.fetch({ now: new Date('2026-01-01T00:00:00Z') }))
+      const request = () => source.fetch({ now: new Date('2026-01-01T00:00:00Z') })
+      if (source.name === 'jupiter' || source.name === 'saturn') {
+        await assert.rejects(request, /ephemeris|Ephemeris/)
+      } else {
+        await assert.doesNotReject(request)
+      }
     } finally {
       globalThis.fetch = original
     }
@@ -123,12 +150,64 @@ for (const source of sources) {
     const original = globalThis.fetch
     globalThis.fetch = mockResponse('none')
     try {
-      await assert.doesNotReject(() => source.fetch({ now: new Date('2026-01-01T00:00:00Z') }))
+      const request = () => source.fetch({ now: new Date('2026-01-01T00:00:00Z') })
+      if (source.name === 'jupiter' || source.name === 'saturn') {
+        await assert.rejects(request, /ephemeris|Ephemeris/)
+      } else {
+        await assert.doesNotReject(request)
+      }
     } finally {
       globalThis.fetch = original
     }
   })
 }
+
+test('Jupiter and Saturn request data for the current UTC observation time', async () => {
+  const jupiter = sources.find((candidate) => candidate.name === 'jupiter')
+  const saturn = sources.find((candidate) => candidate.name === 'saturn')
+  assert.ok(jupiter)
+  assert.ok(saturn)
+  const original = globalThis.fetch
+  const requestedUrls: URL[] = []
+  globalThis.fetch = async (url) => {
+    const parsedUrl = new URL(String(url))
+    requestedUrls.push(parsedUrl)
+    if (parsedUrl.hostname === 'ssp.imcce.fr') {
+      return Response.json({
+        data: [{
+          Dobs: 4.9,
+          'App. Radius': 20,
+          'SEP lat': -0.5,
+          NP: 22,
+          'SEP long': 100,
+          'GRS long': 105,
+          'GRS lat': -22,
+        }],
+      })
+    }
+    return Response.json({
+      result: '$$SOE\n2026-Jan-01 00:00:00.000, , , 67.00919, -5.50401, 0.00811317667343, 0.1566801,\n$$EOE',
+    })
+  }
+
+  try {
+    const now = new Date('2026-01-01T00:00:00Z')
+    await jupiter.fetch({ now })
+    await saturn.fetch({ now })
+  } finally {
+    globalThis.fetch = original
+  }
+
+  const jupiterUrl = requestedUrls.find((url) => url.hostname === 'ssp.imcce.fr')
+  const saturnUrl = requestedUrls.find((url) => url.hostname === 'ssd.jpl.nasa.gov')
+  assert.ok(jupiterUrl)
+  assert.ok(saturnUrl)
+  assert.match(jupiterUrl.pathname, /2026-01-01T00%3A00%3A00$/)
+  assert.equal(saturnUrl.pathname, '/api/horizons.api')
+  assert.equal(saturnUrl.searchParams.get('COMMAND'), "'606'")
+  assert.equal(saturnUrl.searchParams.get('CENTER'), "'500@699'")
+  assert.equal(saturnUrl.searchParams.get('TLIST'), "'2026-01-01 00:00:00'")
+})
 
 test('neo: requests a dynamic 30-day window within 0.05 AU', async () => {
   const source = sources.find((candidate) => candidate.name === 'neo')

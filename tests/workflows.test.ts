@@ -36,7 +36,7 @@ async function readWorkflow(name: string): Promise<ParsedWorkflow> {
 const dispatchFiles: Array<[string, string, string]> = [
   ['hourly.yml', 'night-forecast dew-point wind upper-air-wind', 'Hourly weather'],
   ['three-hour.yml', 'space-weather transparency', '3-hour weather'],
-  ['six-hour.yml', 'launches satellites news', '6-hour launches and satellites'],
+  ['six-hour.yml', 'jupiter saturn launches satellites news', '6-hour jupiter saturn launches and satellites'],
   ['twelve-hour.yml', 'moon-live celestial-events', '12-hour moon and meteors'],
   ['daily.yml', 'visible-planets neo', 'Daily planets and NEOs'],
 ]

@@ -2,14 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   calculateLiveMoon,
-  azimuthToCompass,
   calculateGeneralLunarSkyGlow,
-  altitudeStatus,
   calculateParallacticAngle,
   calculateBrightLimbAngle,
   calculateMoonLimbTilt,
   formatMoonLive,
 } from '../src/formatters/moon-live.formatter.ts'
+import { azimuthToCompass, altitudeStatus } from '../src/utils/panel-helpers.ts'
 
 test('calculateLiveMoon returns current phase and horizontal coordinates', () => {
   const moon = calculateLiveMoon(

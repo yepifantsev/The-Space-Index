@@ -1,0 +1,80 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import * as Astronomy from 'astronomy-engine'
+import {
+  formatJupiterObservation,
+  formatSaturnObservation,
+} from '../src/formatters/planet-observations.formatter.ts'
+
+const now = new Date('2026-01-01T00:00:00Z')
+const observer = { lat: 51.4769, lon: -0.0005 }
+const jupiterEphemeris = {
+  data: [{
+    Dobs: 4.9,
+    'App. Radius': 20,
+    'SEP lat': -0.5,
+    NP: 22,
+    'SEP long': 100,
+    'GRS long': 105,
+    'GRS lat': -22,
+  }],
+}
+
+const titanEphemeris = {
+  result: [
+    '$$SOE',
+    ' 2026-Jan-01 00:00:00.000, , , 67.00919, -5.50401, 0.00811317667343, 0.1566801,',
+    '$$EOE',
+  ].join('\n'),
+}
+
+test('Jupiter observation includes apparent geometry, a visible GRS, and four moons', () => {
+  const observation = formatJupiterObservation(jupiterEphemeris, { now, observer })
+
+  assert.equal(observation.observedAt, now.toISOString())
+  assert.equal(observation.angularDiameterArcsec, 40)
+  assert.deepEqual(observation.observer, observer)
+  assert.ok(Number.isFinite(observation.altAzMag.altitude))
+  assert.ok(Number.isFinite(observation.altAzMag.azimuth))
+  assert.ok(Number.isFinite(observation.altAzMag.magnitude))
+  assert.equal(observation.greatRedSpot.visible, true)
+  assert.equal(observation.greatRedSpot.longitudeFromMeridianDeg, 5)
+  assert.deepEqual(observation.moons.map((moon) => moon.name), ['Io', 'Europa', 'Ganymede', 'Callisto'])
+  assert.ok(observation.moons.every((moon) =>
+    Number.isFinite(moon.xArcsec) && Number.isFinite(moon.yArcsec),
+  ))
+})
+
+test('Jupiter hides the Great Red Spot on the far hemisphere', () => {
+  const observation = formatJupiterObservation({
+    data: [{
+      ...jupiterEphemeris.data[0],
+      'GRS long': 280,
+    }],
+  }, { now, observer })
+
+  assert.equal(observation.greatRedSpot.visible, false)
+})
+
+test('Saturn observation derives ring tilt and projects Titan into the sky plane', () => {
+  const observation = formatSaturnObservation(titanEphemeris, { now, observer })
+
+  assert.ok(observation.distanceAu > 0)
+  assert.ok(observation.angularDiameterArcsec > 0)
+  assert.deepEqual(observation.observer, observer)
+  assert.ok(Number.isFinite(observation.altAzMag.altitude))
+  assert.ok(Number.isFinite(observation.altAzMag.azimuth))
+  assert.equal(
+    observation.altAzMag.magnitude,
+    Astronomy.Illumination(Astronomy.Body.Saturn, now).mag,
+  )
+  assert.ok(observation.ringOpeningAngleDeg >= -90 && observation.ringOpeningAngleDeg <= 90)
+  assert.equal(observation.moons[0].name, 'Titan')
+  assert.ok(Number.isFinite(observation.moons[0].xArcsec))
+  assert.ok(Number.isFinite(observation.moons[0].yArcsec))
+})
+
+test('invalid planet ephemerides fail explicitly', () => {
+  assert.throws(() => formatJupiterObservation({}, { now, observer }), /IMCCE Jupiter ephemeris/)
+  assert.throws(() => formatSaturnObservation({ result: 'unavailable' }, { now, observer }), /Horizons response/)
+})

@@ -10,7 +10,7 @@ export interface TooltipRow {
 
 // show/hide tooltip controller interface
 export interface ChartTooltipController {
-  show?: (event: Event, rows: TooltipRow[], time?: DateInput) => void
+  show?: (event: Event, rows: TooltipRow[], time?: DateInput, title?: string) => void
   hide?: () => void
 }
 
@@ -40,8 +40,9 @@ export function chartTooltipEvents(
   tooltip: ChartTooltipController | null | undefined,
   rows: TooltipRow[],
   time?: DateInput,
+  title?: string,
 ) {
-  const show = (event: Event) => tooltip?.show?.(event, rows, time)
+  const show = (event: Event) => tooltip?.show?.(event, rows, time, title)
   const hover = (event: PointerEvent) => {
     // Only show tooltip for non-touch events
     if (event.pointerType !== 'touch') show(event)
@@ -177,4 +178,17 @@ export function kpColor(kp: number | null | undefined): string {
   if (kp >= 5) return '#f2a65a'
   if (kp >= 3) return '#e5c95f'
   return '#67c9a2'
+}
+
+export function azimuthToCompass(azimuth: number): string {
+  const directions = [
+    'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+    'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW',
+  ]
+  const normalized = ((azimuth % 360) + 360) % 360
+  return directions[Math.floor((normalized + 11.25) / 22.5) % 16]
+}
+
+export function altitudeStatus(altitude: number): string {
+  return altitude >= 0 ? 'Above horizon' : 'Below horizon'
 }

@@ -11,6 +11,8 @@ import VectorWindShearPanel from './VectorWindShearPanel.vue'
 import NightForecastPanel from './NightForecastPanel.vue'
 import LaunchesPanel from './LaunchesPanel.vue'
 import MoonLivePanel from './MoonLivePanel.vue'
+import JupiterPanel from './JupiterPanel.vue'
+import SaturnPanel from './SaturnPanel.vue'
 import CelestialEventsPanel from './CelestialEventsPanel.vue'
 import SatellitesPanel from './SatellitesPanel.vue'
 import NewsPanel from './NewsPanel.vue'
@@ -29,6 +31,8 @@ export const vuePanels: Record<string, Component> = {
   'night-forecast': NightForecastPanel,
   launches: LaunchesPanel,
   'moon-live': MoonLivePanel,
+  jupiter: JupiterPanel,
+  saturn: SaturnPanel,
   'celestial-events': CelestialEventsPanel,
   satellites: SatellitesPanel,
   news: NewsPanel,

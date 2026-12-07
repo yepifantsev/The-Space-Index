@@ -2,6 +2,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { vuePanels } from '../../src/components/panels'
+import * as Astronomy from 'astronomy-engine'
+import { calculatePlanetAltAz } from '../../src/formatters/planet-observations.formatter'
+import { altitudeStatus, azimuthToCompass } from '../../src/utils/panel-helpers'
 
 type PanelName = keyof typeof vuePanels
 
@@ -27,6 +30,18 @@ function mountPanel(name: PanelName, data: unknown): VueWrapper {
   })
   wrappers.push(wrapper)
   return wrapper
+}
+
+function unmountPanel(wrapper: VueWrapper): void {
+  wrapper.unmount()
+  const index = wrappers.indexOf(wrapper)
+  if (index >= 0) wrappers.splice(index, 1)
+}
+
+function expectAltitudeAzimuth(wrapper: VueWrapper, altitude: number, azimuth: number): void {
+  const metrics = wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())
+  expect(metrics).toContain(`${altitude.toFixed(1)}° (${altitudeStatus(altitude)})`)
+  expect(metrics).toContain(`${azimuth.toFixed(1)}° (${azimuthToCompass(azimuth)})`)
 }
 
 function clearSourceData(wrapper: VueWrapper, name: PanelName): Promise<void> {
@@ -158,6 +173,61 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
     },
     expectedText: 'Waxing Crescent',
   },
+  jupiter: {
+    data: {
+      observedAt: '2026-01-01T00:00:00.000Z',
+      distanceAu: 4.9,
+      angularDiameterArcsec: 39.78,
+      altAzMag: {
+        altitude: 34.2,
+        azimuth: 182.7,
+        magnitude: -2.6,
+      },
+      observer: { lat: 30.3322, lon: -81.6556 },
+      subObserverLatitudeDeg: -0.5,
+      northPolePositionAngleDeg: 22,
+      centralMeridianLongitudeDeg: 100,
+      greatRedSpot: {
+        longitudeDeg: 105,
+        latitudeDeg: -22,
+        visible: true,
+        x: 0.1,
+        y: -0.4,
+        longitudeFromMeridianDeg: 5,
+      },
+      moons: [{
+        name: 'Io',
+        xArcsec: 12,
+        yArcsec: -2,
+        behindPlanet: false,
+        overlappingDisk: true,
+      }],
+    },
+    expectedText: 'Great Red Spot',
+  },
+  saturn: {
+    data: {
+      observedAt: '2026-01-01T00:00:00.000Z',
+      distanceAu: 9.5,
+      angularDiameterArcsec: 18,
+      altAzMag: {
+        altitude: 15.7,
+        azimuth: 275,
+        magnitude: 0.8,
+      },
+      observer: { lat: 30.3322, lon: -81.6556 },
+      ringOpeningAngleDeg: -7.5,
+      northPolePositionAngleDeg: 4,
+      moons: [{
+        name: 'Titan',
+        xArcsec: -55,
+        yArcsec: 8,
+        behindPlanet: true,
+        overlappingDisk: false,
+      }],
+    },
+    expectedText: 'The ring opening',
+  },
   'celestial-events': {
     data: {
       verdict: 'Active',
@@ -205,6 +275,106 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
 }
 
 describe('source panel matrix', () => {
+  test('Jupiter illustration scales to its apparent diameter', () => {
+    const wrapper = mountPanel('jupiter', goodFixtures.jupiter.data)
+    const transform = wrapper.get('.jupiter-apparent-size').attributes('transform') ?? ''
+    const scale = transform.match(/scale\(([\d.]+)\)/)
+
+    expect(scale).not.toBeNull()
+    expect(Number(scale?.[1])).toBeCloseTo(39.78 / 50.1)
+  })
+
+  test.each([
+    ['Jupiter', 'jupiter', Astronomy.Body.Jupiter, '-2.6'],
+    ['Saturn', 'saturn', Astronomy.Body.Saturn, '0.8'],
+  ] as const)('%s altitude and azimuth refresh each minute without changing magnitude', async (_planet, panel, body, magnitude) => {
+    vi.useFakeTimers()
+    const start = new Date('2026-01-01T00:00:00Z')
+    vi.setSystemTime(start)
+    const data = goodFixtures[panel].data as {
+      observer: { lat: number; lon: number }
+    }
+    const { lat, lon } = data.observer
+    const wrapper = mountPanel(panel, goodFixtures[panel].data)
+    await nextTick()
+    const metrics = wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())
+    const initial = calculatePlanetAltAz(lat, lon, body, start)
+
+    expect(wrapper.get('.planet-observation-metrics').classes()).not.toContain('muted')
+    expect(metrics).toContain('Altitude (h)')
+    expect(metrics).toContain('Azimuth (A)')
+    expect(metrics).toContain('Magnitude (m)')
+    expect(metrics).toContain(magnitude)
+    expectAltitudeAzimuth(wrapper, initial.altitude, initial.azimuth)
+
+    const timerCountBeforeUnmount = vi.getTimerCount()
+    expect(timerCountBeforeUnmount).toBe(1)
+    await vi.advanceTimersByTimeAsync(60_000)
+    await nextTick()
+    const updated = calculatePlanetAltAz(lat, lon, body, new Date(start.getTime() + 60_000))
+    expectAltitudeAzimuth(wrapper, updated.altitude, updated.azimuth)
+    expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())).toContain(magnitude)
+
+    unmountPanel(wrapper)
+    expect(vi.getTimerCount()).toBe(timerCountBeforeUnmount - 1)
+  })
+
+  test('Jupiter metrics are muted below the horizon', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    const data = {
+      ...(goodFixtures.jupiter.data as Record<string, unknown>),
+      observer: { lat: -90, lon: 0 },
+      altAzMag: {
+        altitude: -4.5,
+        azimuth: 182.7,
+        magnitude: -2.6,
+      },
+    }
+    const wrapper = mountPanel('jupiter', data)
+
+    expect(wrapper.get('.planet-observation-metrics').classes()).toContain('muted')
+  })
+
+  test('Saturn metrics are muted below the horizon', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    const data = {
+      ...(goodFixtures.saturn.data as Record<string, unknown>),
+      observer: { lat: 90, lon: 0 },
+      altAzMag: {
+        altitude: -4.5,
+        azimuth: 275,
+        magnitude: 0.8,
+      },
+    }
+    const wrapper = mountPanel('saturn', data)
+
+    expect(wrapper.get('.planet-observation-metrics').classes()).toContain('muted')
+  })
+
+  test('Saturn and Jupiter moon markers show position tooltips', async () => {
+    const saturn = mountPanel('saturn', goodFixtures.saturn.data)
+    expect(saturn.find('.satellite-legend').exists()).toBe(false)
+    const titan = saturn.get('.satellite-marker-interactive')
+    await titan.trigger('pointerenter', { clientX: 120, clientY: 80, pointerType: 'mouse' })
+
+    const tooltip = document.body.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(tooltip?.querySelector('.chart-tooltip-time')?.textContent).toBe('Titan')
+    expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    )).toEqual([
+      ['Distance from planet', '55.6″'],
+      ['East–West offset', '55.0″ W'],
+      ['North–South offset', '8.0″ N'],
+      ['Position relative to disk', 'off disk'],
+    ])
+
+    const jupiter = mountPanel('jupiter', goodFixtures.jupiter.data)
+    expect(jupiter.find('.satellite-legend').exists()).toBe(false)
+    expect(jupiter.find('.satellite-marker-interactive').exists()).toBe(true)
+  })
+
   test('moon age is muted and updates with the minute refresh', async () => {
     vi.useFakeTimers()
     const newMoon = Date.parse('2026-11-09T07:02:42.392Z')
@@ -262,12 +432,43 @@ describe('source panel matrix', () => {
     expect((wrapper.get('.moon-glyph').element as HTMLElement).style.transform).not.toBe('rotate(0deg)')
   })
 
-  test('chart panels expose title information tooltips', () => {
+  test('panel title information is available to assistive technology without a native tooltip', () => {
     for (const name of ['night-forecast', 'transparency', 'dew-point', 'wind'] as const) {
       const fixture = goodFixtures[name]
       const wrapper = mountPanel(name, fixture.data)
-      expect(wrapper.find('.panel-title-info').attributes('title')).toBeTruthy()
+      const infoButton = wrapper.get('.panel-title-info')
+      const descriptionId = infoButton.attributes('aria-describedby')
+      expect(infoButton.element.tagName).toBe('BUTTON')
+      expect(infoButton.attributes('title')).toBeUndefined()
+      expect(descriptionId).toBeTruthy()
+      expect(wrapper.get(`#${descriptionId}`).text()).toBeTruthy()
     }
+  })
+
+  test('panel title information uses the shared tooltip on hover, focus, and tap', async () => {
+    const wrapper = mountPanel('night-forecast', goodFixtures['night-forecast'].data)
+    const infoButton = wrapper.get('.panel-title-info')
+    const description = wrapper.get('.panel-title-info-description').text()
+
+    await infoButton.trigger('pointerenter', { pointerType: 'mouse', clientX: 100, clientY: 100 })
+    let tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(tooltip?.classList.contains('chart-tooltip')).toBe(true)
+    expect(tooltip?.querySelector('.chart-tooltip-description')?.textContent).toBe(description)
+    expect(tooltip?.querySelector('.chart-tooltip-time')).toBeNull()
+
+    await infoButton.trigger('pointerleave', { pointerType: 'mouse' })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    await infoButton.trigger('focus')
+    tooltip = document.querySelector<HTMLElement>('[role="tooltip"]')
+    expect(tooltip?.querySelector('.chart-tooltip-description')?.textContent).toBe(description)
+    await infoButton.trigger('blur')
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    await infoButton.trigger('pointerenter', { pointerType: 'touch' })
+    expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    await infoButton.trigger('click')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-description')?.textContent).toBe(description)
   })
 
   test('transparency shows an immediate HTML tooltip on hover and hides it on leaving', async () => {

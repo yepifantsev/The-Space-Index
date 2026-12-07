@@ -11,7 +11,7 @@ interface TooltipState {
   visible: boolean
   x: number
   y: number
-  time: string
+  title: string
   rows: TooltipRow[]
 }
 
@@ -20,7 +20,7 @@ const tooltip = reactive<TooltipState>({
   visible: false,
   x: 0,
   y: 0,
-  time: '',
+  title: '',
   rows: [],
 })
 
@@ -28,14 +28,20 @@ function hide(): void {
   tooltip.visible = false
 }
 
-function show(event: Event, rows: TooltipRow[], time?: DateInput): void {
+function show(event: Event, rows: TooltipRow[], time?: DateInput, title?: string): void {
   const target = event.currentTarget instanceof Element ? event.currentTarget : null
   const bounds = target?.getBoundingClientRect()
   const clientX = 'clientX' in event && typeof event.clientX === 'number' ? event.clientX : (bounds?.right ?? 0)
   const clientY = 'clientY' in event && typeof event.clientY === 'number' ? event.clientY : (bounds?.top ?? 0)
   const x = clientX + 12
   const y = clientY + 12
-  Object.assign(tooltip, { visible: true, x, y, time: formatEasternNavigation(time), rows })
+  Object.assign(tooltip, {
+    visible: true,
+    x,
+    y,
+    title: title ?? formatEasternNavigation(time),
+    rows,
+  })
   nextTick(() => {
     if (!tooltip.visible || !tooltipElement.value) return
     const { width, height } = tooltipElement.value.getBoundingClientRect()
@@ -75,7 +81,10 @@ defineExpose<ChartTooltipController>({ show, hide })
       role="tooltip"
       :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
     >
-      <div class="chart-tooltip-time"><strong>{{ tooltip.time }}</strong></div>
+      <div v-if="tooltip.rows.length" class="chart-tooltip-time">
+        <strong>{{ tooltip.title }}</strong>
+      </div>
+      <div v-else class="chart-tooltip-description">{{ tooltip.title }}</div>
       <div v-for="row in tooltip.rows" :key="row.label" class="chart-tooltip-row">
         <span>{{ row.label }}</span>
         <span>{{ row.value }}</span>
@@ -107,6 +116,10 @@ defineExpose<ChartTooltipController>({ show, hide })
   border-bottom: 1px solid #343b50;
 }
 
+.chart-tooltip-description {
+  line-height: 1.4;
+}
+
 .chart-tooltip-row {
   display: flex;
   justify-content: space-between;
@@ -116,5 +129,9 @@ defineExpose<ChartTooltipController>({ show, hide })
 
 .chart-tooltip-row + .chart-tooltip-row {
   margin-top: 4px;
+}
+
+.chart-tooltip {
+  max-width: min(400px, calc(100vw - 16px));
 }
 </style>

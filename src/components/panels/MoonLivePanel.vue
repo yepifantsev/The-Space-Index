@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatEasternNavigation } from '../../utils/panel-helpers'
 import {
-  altitudeStatus,
+  formatEasternNavigation,
   azimuthToCompass,
+  altitudeStatus,
+} from '../../utils/panel-helpers'
+import {
   calculateLiveMoon,
   type FormattedMoonLiveData,
   type LiveMoonData,
