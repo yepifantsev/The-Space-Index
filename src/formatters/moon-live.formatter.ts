@@ -99,19 +99,6 @@ export const attribution: AttributionLink[] = [
   { label: 'Open-Meteo', url: 'https://open-meteo.com' },
 ]
 
-export function azimuthToCompass(azimuth: number): string {
-  const directions = [
-    'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
-    'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW',
-  ]
-  const normalized = ((azimuth % 360) + 360) % 360
-  return directions[Math.floor((normalized + 11.25) / 22.5) % 16]
-}
-
-export function altitudeStatus(altitude: number): string {
-  return altitude >= 0 ? 'Above horizon' : 'Below horizon'
-}
-
 function normalizeUtcIso(value: unknown): string | null {
   if (typeof value !== 'string' || !value) return null
   const normalized = value.trim().replace(' ', 'T')

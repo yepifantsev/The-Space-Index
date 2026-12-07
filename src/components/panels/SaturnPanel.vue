@@ -4,6 +4,10 @@ import PanelCard from './PanelCard.vue'
 import SatellitePositionChart from './SatellitePositionChart.vue'
 import type { PanelSource } from './MetricPanel.vue'
 import type { SaturnObservation } from '../../formatters/planet-observations.formatter'
+import {
+  azimuthToCompass,
+  altitudeStatus,
+} from '../../utils/panel-helpers'
 
 const MAX_SATURN_DIAMETER_ARCSEC = 20.1
 const OBLATENESS_RATIO = 0.902
@@ -13,10 +17,20 @@ const props = defineProps<{
   source: PanelSource<SaturnObservation>
 }>()
 
+function isPlanetAltAzMag(value: unknown): value is SaturnObservation['altAzMag'] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const record = value as Record<string, unknown>
+  return (
+    typeof record.altitude === 'number' && Number.isFinite(record.altitude) &&
+    typeof record.azimuth === 'number' && Number.isFinite(record.azimuth) &&
+    typeof record.magnitude === 'number' && Number.isFinite(record.magnitude)
+  )
+}
+
 function isSaturnObservation(value: unknown): value is SaturnObservation {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const record = value as Record<string, unknown>
-  return Array.isArray(record.moons)
+  return Array.isArray(record.moons) && isPlanetAltAzMag(record.altAzMag)
 }
 
 const observation = computed(() =>
@@ -148,18 +162,24 @@ const ringMinorRadius = computed(() => {
         <text x="0" y="114" class="perihelic-opposition-caption">Max D = 20.1″ · rings 45.6″ (perihelic opposition)</text>
       </svg>
 
-      <div class="planet-observation-metrics">
+      <div :class="['planet-observation-metrics', { muted: observation.altAzMag.altitude < 0 }]">
+        <div>Altitude (<i>h</i>)</div>
+        <div><strong>{{ `${observation.altAzMag.altitude.toFixed(1)}° (${altitudeStatus(observation.altAzMag.altitude)})` }}</strong></div>
+        <div>Azimuth (<i>A</i>)</div>
+        <div><strong>{{ `${observation.altAzMag.azimuth.toFixed(1)}° (${azimuthToCompass(observation.altAzMag.azimuth)})` }} </strong></div>
+        <div>Magnitude (<i>m</i>)</div>
+        <div><strong>{{ observation.altAzMag.magnitude.toFixed(1) }}</strong></div>
         <div>Apparent diameter</div>
         <div><strong>{{ observation.angularDiameterArcsec.toFixed(2) }}″</strong></div>
-        <div>Earth distance</div>
-        <div><strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>
         <div>Ring opening</div>
         <div><strong>{{ observation.ringOpeningAngleDeg.toFixed(1) }}°</strong></div>
         <div>North-pole position angle</div>
         <div><strong>{{ observation.northPolePositionAngleDeg.toFixed(1) }}°</strong></div>
+        <div>Earth distance</div>
+        <div><strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>
       </div>
 
-      <SatellitePositionChart :moons="observation.moons" planet-name="Saturn" show-moon-tooltips include-disk-position />
+      <SatellitePositionChart :moons="observation.moons" planet-name="Saturn" position-title="Titan position" show-moon-tooltips include-disk-position />
     </div>
   </PanelCard>
 </template>
@@ -189,11 +209,11 @@ const ringMinorRadius = computed(() => {
 .planet-observation-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.2rem 0.5rem;
+  gap: 0rem 0.75rem;
+  align-items: baseline;
 }
 
-.planet-observation-metrics > div {
-  display: flex;
-  flex-direction: column;
+.planet-observation-metrics > div:first-child {
+  white-space: nowrap;
 }
 </style>

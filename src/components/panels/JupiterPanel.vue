@@ -4,6 +4,10 @@ import PanelCard from './PanelCard.vue'
 import SatellitePositionChart from './SatellitePositionChart.vue'
 import type { PanelSource } from './MetricPanel.vue'
 import type { JupiterObservation } from '../../formatters/planet-observations.formatter'
+import {
+  azimuthToCompass,
+  altitudeStatus,
+} from '../../utils/panel-helpers'
 
 const MAX_JUPITER_DIAMETER_ARCSEC = 50.1
 const OBLATENESS_RATIO = 0.93513
@@ -12,11 +16,25 @@ const props = defineProps<{
   source: PanelSource<JupiterObservation>
 }>()
 
+function isPlanetAltAzMag(value: unknown): value is JupiterObservation['altAzMag'] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const record = value as Record<string, unknown>
+  return (
+    typeof record.altitude === 'number' && Number.isFinite(record.altitude) &&
+    typeof record.azimuth === 'number' && Number.isFinite(record.azimuth) &&
+    typeof record.magnitude === 'number' && Number.isFinite(record.magnitude)
+  )
+}
+
 function isJupiterObservation(value: unknown): value is JupiterObservation {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const record = value as Record<string, unknown>
   const grs = record.greatRedSpot
-  return Array.isArray(record.moons) && Boolean(grs) && typeof grs === 'object'
+  return (
+    Array.isArray(record.moons) &&
+    Boolean(grs) && typeof grs === 'object' &&
+    isPlanetAltAzMag(record.altAzMag)
+  )
 }
 
 const observation = computed(() =>
@@ -133,11 +151,15 @@ function grsStyle(): Record<string, string> {
         <text x="20" y="114" class="perihelic-opposition-caption">Max D = 50.1″ (perihelic opposition)</text>
       </svg>
 
-      <div class="planet-observation-metrics">
+      <div :class="['planet-observation-metrics', { muted: observation.altAzMag.altitude <= 0 }]">
+        <div>Altitude (<i>h</i>)</div>
+        <div><strong>{{ `${observation.altAzMag.altitude.toFixed(1)}° (${altitudeStatus(observation.altAzMag.altitude)})` }}</strong></div>
+        <div>Azimuth (<i>A</i>)</div>
+        <div><strong>{{ `${observation.altAzMag.azimuth.toFixed(1)}° (${azimuthToCompass(observation.altAzMag.azimuth)})` }} </strong></div>
+        <div>Magnitude (<i>m</i>)</div>
+        <div><strong>{{ observation.altAzMag.magnitude.toFixed(1) }}</strong></div>
         <div>Apparent diameter</div>
         <div><strong>{{ observation.angularDiameterArcsec.toFixed(2) }}″</strong></div>
-        <div>Earth distance</div>
-        <div><strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>
         <div>GRS ({{ observation.greatRedSpot.visible ? 'visible' : 'far side' }})</div>
         <div>
           <strong>
@@ -148,9 +170,11 @@ function grsStyle(): Record<string, string> {
         <div>
           <strong>{{ observation.greatRedSpot.longitudeFromMeridianDeg.toFixed(1) }}°</strong>
         </div>
+        <div>Earth distance</div>
+        <div><strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>
       </div>
 
-      <SatellitePositionChart :moons="observation.moons" planet-name="Jupiter" show-moon-tooltips />
+      <SatellitePositionChart :moons="observation.moons" planet-name="Jupiter" position-title="Jovian moons position" show-moon-tooltips />
     </div>
   </PanelCard>
 </template>
@@ -180,11 +204,12 @@ function grsStyle(): Record<string, string> {
 .planet-observation-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.2rem 0.5rem;
+  gap: 0rem 0.75rem;
+  align-items: baseline;
 }
 
-.planet-observation-metrics > div {
-  display: flex;
-  flex-direction: column;
+.planet-observation-metrics > div:first-child {
+  white-space: nowrap;
 }
+
 </style>

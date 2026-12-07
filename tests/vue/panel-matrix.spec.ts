@@ -163,6 +163,11 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
       observedAt: '2026-01-01T00:00:00.000Z',
       distanceAu: 4.9,
       angularDiameterArcsec: 39.78,
+      altAzMag: {
+        altitude: 34.2,
+        azimuth: 182.7,
+        magnitude: -2.6,
+      },
       subObserverLatitudeDeg: -0.5,
       northPolePositionAngleDeg: 22,
       centralMeridianLongitudeDeg: 100,
@@ -189,6 +194,11 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
       observedAt: '2026-01-01T00:00:00.000Z',
       distanceAu: 9.5,
       angularDiameterArcsec: 18,
+      altAzMag: {
+        altitude: 15.7,
+        azimuth: 275,
+        magnitude: 0.8,
+      },
       ringOpeningAngleDeg: -7.5,
       northPolePositionAngleDeg: 4,
       moons: [{
@@ -199,7 +209,7 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
         overlappingDisk: false,
       }],
     },
-    expectedText: 'Ring opening',
+    expectedText: 'The ring opening',
   },
   'celestial-events': {
     data: {
@@ -257,6 +267,60 @@ describe('source panel matrix', () => {
     expect(Number(scale?.[1])).toBeCloseTo(39.78 / 50.1)
   })
 
+  test('Jupiter panel displays altitude, azimuth, and magnitude', () => {
+    const wrapper = mountPanel('jupiter', goodFixtures.jupiter.data)
+    const metrics = wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())
+
+    expect(wrapper.get('.planet-observation-metrics').classes()).not.toContain('muted')
+    expect(metrics).toContain('Altitude (h)')
+    expect(metrics).toContain('34.2° (Above horizon)')
+    expect(metrics).toContain('Azimuth (A)')
+    expect(metrics).toContain('182.7° (S)')
+    expect(metrics).toContain('Magnitude (m)')
+    expect(metrics).toContain('-2.6')
+  })
+
+  test('Jupiter metrics are muted below the horizon', () => {
+    const data = {
+      ...(goodFixtures.jupiter.data as Record<string, unknown>),
+      altAzMag: {
+        altitude: -4.5,
+        azimuth: 182.7,
+        magnitude: -2.6,
+      },
+    }
+    const wrapper = mountPanel('jupiter', data)
+
+    expect(wrapper.get('.planet-observation-metrics').classes()).toContain('muted')
+  })
+
+  test('Saturn panel displays altitude, azimuth, and magnitude', () => {
+    const wrapper = mountPanel('saturn', goodFixtures.saturn.data)
+    const metrics = wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())
+
+    expect(wrapper.get('.planet-observation-metrics').classes()).not.toContain('muted')
+    expect(metrics).toContain('Altitude (h)')
+    expect(metrics).toContain('15.7° (Above horizon)')
+    expect(metrics).toContain('Azimuth (A)')
+    expect(metrics).toContain('275.0° (W)')
+    expect(metrics).toContain('Magnitude (m)')
+    expect(metrics).toContain('0.8')
+  })
+
+  test('Saturn metrics are muted below the horizon', () => {
+    const data = {
+      ...(goodFixtures.saturn.data as Record<string, unknown>),
+      altAzMag: {
+        altitude: -4.5,
+        azimuth: 275,
+        magnitude: 0.8,
+      },
+    }
+    const wrapper = mountPanel('saturn', data)
+
+    expect(wrapper.get('.planet-observation-metrics').classes()).toContain('muted')
+  })
+
   test('Saturn and Jupiter moon markers show position tooltips', async () => {
     const saturn = mountPanel('saturn', goodFixtures.saturn.data)
     expect(saturn.find('.satellite-legend').exists()).toBe(false)
@@ -268,7 +332,7 @@ describe('source panel matrix', () => {
     expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
       [...row.children].map((cell) => cell.textContent),
     )).toEqual([
-      ['Distance from center', '55.6″'],
+      ['Distance from planet', '55.6″'],
       ['East–West offset', '55.0″ W'],
       ['North–South offset', '8.0″ N'],
       ['Position relative to disk', 'off disk'],

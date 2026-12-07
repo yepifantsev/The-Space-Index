@@ -1,4 +1,4 @@
-<script setup lang="ts">
+  <script setup lang="ts">
 import { computed, ref } from 'vue'
 import ChartTooltip from './ChartTooltip.vue'
 import {
@@ -11,6 +11,7 @@ import type { PlanetMoonPosition } from '../../formatters/planet-observations.fo
 const props = withDefaults(defineProps<{
   moons: PlanetMoonPosition[]
   planetName: string
+  positionTitle: string
   showMoonTooltips?: boolean
   includeDiskPosition?: boolean
 }>(), {
@@ -55,7 +56,7 @@ function moonPosition(moon: PlanetMoonPosition): string {
 function tooltipRows(moon: PlanetMoonPosition): TooltipRow[] {
   const separation = Math.hypot(moon.xArcsec, moon.yArcsec)
   const rows: TooltipRow[] = [
-    { label: 'Distance from center', value: formatArcsec(separation) },
+    { label: 'Distance from planet', value: formatArcsec(separation) },
     { label: 'East–West offset', value: formatOffset(moon.xArcsec, 'E', 'W') },
     { label: 'North–South offset', value: formatOffset(moon.yArcsec, 'N', 'S') },
   ]
@@ -78,7 +79,7 @@ function moonEvents(moon: PlanetMoonPosition) {
 
 <template>
   <div class="satellite-chart">
-    <p class="satellite-chart-heading">Moon(s) positions · east right · north up</p>
+    <p class="satellite-chart-heading">{{ props.positionTitle }} · east right · north up</p>
     <svg
       class="satellite-chart-svg"
       viewBox="0 0 320 124"
@@ -87,7 +88,7 @@ function moonEvents(moon: PlanetMoonPosition) {
     >
       <line x1="20" y1="62" x2="300" y2="62" class="satellite-axis" />
       <line x1="160" y1="12" x2="160" y2="112" class="satellite-axis" />
-      <circle cx="160" cy="62" r="5" class="satellite-planet-center" />
+      <circle cx="160" cy="62" r="1" class="satellite-planet-center" />
       <g v-for="moon in plottedMoons" :key="moon.name">
         <circle
           :cx="moon.cx"

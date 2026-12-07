@@ -29,6 +29,7 @@ export interface JupiterObservation {
   observedAt: string
   distanceAu: number
   angularDiameterArcsec: number
+  altAzMag: PlanetAltAzMag
   subObserverLatitudeDeg: number
   northPolePositionAngleDeg: number
   centralMeridianLongitudeDeg: number
@@ -47,9 +48,26 @@ export interface SaturnObservation {
   observedAt: string
   distanceAu: number
   angularDiameterArcsec: number
+  altAzMag: PlanetAltAzMag
   ringOpeningAngleDeg: number
   northPolePositionAngleDeg: number
   moons: PlanetMoonPosition[]
+}
+
+export interface PlanetAltAzMag {
+  altitude: number
+  azimuth: number
+  magnitude: number
+}
+
+export interface PlanetObserverLocation {
+  lat: number
+  lon: number
+}
+
+export interface PlanetObservationOptions {
+  observer: PlanetObserverLocation
+  now?: Date
 }
 
 export const jupiterTitle = 'Jupiter'
@@ -130,11 +148,17 @@ function normalizedLongitudeDifference(longitude: number, reference: number): nu
 
 export function formatJupiterObservation(
   raw: JupiterEphemerisResponse,
-  now = new Date(),
+  { observer, now = new Date() }: PlanetObservationOptions,
 ): JupiterObservation {
   const ephemeris = raw.data?.[0]
   if (!ephemeris) throw new Error('IMCCE Jupiter ephemeris did not include an observation')
 
+  const altAzMag = calculatePlanetAltAzMag(
+    observer.lat,
+    observer.lon,
+    Astronomy.Body.Jupiter,
+    now,
+  )
   const distanceAu = requiredNumber(ephemeris.Dobs, 'Jupiter distance')
   const angularDiameterArcsec = requiredNumber(ephemeris['App. Radius'], 'Jupiter apparent radius') * 2
   const subObserverLatitudeDeg = requiredNumber(ephemeris['SEP lat'], 'Jupiter sub-observer latitude')
@@ -173,6 +197,7 @@ export function formatJupiterObservation(
     observedAt: now.toISOString(),
     distanceAu,
     angularDiameterArcsec,
+    altAzMag,
     subObserverLatitudeDeg,
     northPolePositionAngleDeg,
     centralMeridianLongitudeDeg,
@@ -213,9 +238,16 @@ function parseHorizonsVector(result: string | undefined): { x: number; y: number
 
 export function formatSaturnObservation(
   raw: HorizonsEphemerisResponse,
-  now = new Date(),
+  { observer, now = new Date() }: PlanetObservationOptions,
 ): SaturnObservation {
   if (raw.error) throw new Error(`Horizons Titan ephemeris failed: ${raw.error}`)
+
+  const altAzMag = calculatePlanetAltAzMag(
+    observer.lat,
+    observer.lon,
+    Astronomy.Body.Saturn,
+    now,
+  )
   const titanGeocentric = parseHorizonsVector(raw.result)
   const saturnPosition = Astronomy.GeoVector(Astronomy.Body.Saturn, now, true)
   const titanRelative = {
@@ -242,8 +274,21 @@ export function formatSaturnObservation(
     observedAt: now.toISOString(),
     distanceAu: basis.distanceAu,
     angularDiameterArcsec,
+    altAzMag,
     ringOpeningAngleDeg,
     northPolePositionAngleDeg,
     moons: [projectedMoon('Titan', titanRelative, basis, angularDiameterArcsec)],
+  }
+}
+
+export function calculatePlanetAltAzMag(lat: number, lon: number, body: Astronomy.Body, now = new Date()): PlanetAltAzMag {
+  const observer = new Astronomy.Observer(lat, lon, 0)
+  const equatorial = Astronomy.Equator(body, now, observer, true, true)
+  const horizontal = Astronomy.Horizon(now, observer, equatorial.ra, equatorial.dec, 'normal')
+  const magnitude = Astronomy.Illumination(body, now).mag
+  return {
+    altitude: Number(horizontal.altitude.toFixed(1)),
+    azimuth: Number(horizontal.azimuth.toFixed(1)),
+    magnitude: magnitude
   }
 }
