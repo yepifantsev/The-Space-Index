@@ -29,6 +29,7 @@ export interface JupiterObservation {
   observedAt: string
   distanceAu: number
   angularDiameterArcsec: number
+  observer: PlanetObserverLocation
   altAzMag: PlanetAltAzMag
   subObserverLatitudeDeg: number
   northPolePositionAngleDeg: number
@@ -48,15 +49,19 @@ export interface SaturnObservation {
   observedAt: string
   distanceAu: number
   angularDiameterArcsec: number
+  observer: PlanetObserverLocation
   altAzMag: PlanetAltAzMag
   ringOpeningAngleDeg: number
   northPolePositionAngleDeg: number
   moons: PlanetMoonPosition[]
 }
 
-export interface PlanetAltAzMag {
+export interface PlanetAltAz {
   altitude: number
   azimuth: number
+}
+
+export interface PlanetAltAzMag extends PlanetAltAz {
   magnitude: number
 }
 
@@ -68,6 +73,15 @@ export interface PlanetObserverLocation {
 export interface PlanetObservationOptions {
   observer: PlanetObserverLocation
   now?: Date
+}
+
+export function isPlanetObserverLocation(value: unknown): value is PlanetObserverLocation {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const record = value as Record<string, unknown>
+  return (
+    typeof record.lat === 'number' && Number.isFinite(record.lat) && record.lat >= -90 && record.lat <= 90 &&
+    typeof record.lon === 'number' && Number.isFinite(record.lon) && record.lon >= -180 && record.lon <= 180
+  )
 }
 
 export const jupiterTitle = 'Jupiter'
@@ -197,6 +211,7 @@ export function formatJupiterObservation(
     observedAt: now.toISOString(),
     distanceAu,
     angularDiameterArcsec,
+    observer: { ...observer },
     altAzMag,
     subObserverLatitudeDeg,
     northPolePositionAngleDeg,
@@ -274,6 +289,7 @@ export function formatSaturnObservation(
     observedAt: now.toISOString(),
     distanceAu: basis.distanceAu,
     angularDiameterArcsec,
+    observer: { ...observer },
     altAzMag,
     ringOpeningAngleDeg,
     northPolePositionAngleDeg,
@@ -281,14 +297,19 @@ export function formatSaturnObservation(
   }
 }
 
-export function calculatePlanetAltAzMag(lat: number, lon: number, body: Astronomy.Body, now = new Date()): PlanetAltAzMag {
+export function calculatePlanetAltAz(lat: number, lon: number, body: Astronomy.Body, now = new Date()): PlanetAltAz {
   const observer = new Astronomy.Observer(lat, lon, 0)
   const equatorial = Astronomy.Equator(body, now, observer, true, true)
   const horizontal = Astronomy.Horizon(now, observer, equatorial.ra, equatorial.dec, 'normal')
-  const magnitude = Astronomy.Illumination(body, now).mag
   return {
     altitude: Number(horizontal.altitude.toFixed(1)),
     azimuth: Number(horizontal.azimuth.toFixed(1)),
-    magnitude: magnitude
+  }
+}
+
+export function calculatePlanetAltAzMag(lat: number, lon: number, body: Astronomy.Body, now = new Date()): PlanetAltAzMag {
+  return {
+    ...calculatePlanetAltAz(lat, lon, body, now),
+    magnitude: Astronomy.Illumination(body, now).mag,
   }
 }

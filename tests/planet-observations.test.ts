@@ -33,6 +33,7 @@ test('Jupiter observation includes apparent geometry, a visible GRS, and four mo
 
   assert.equal(observation.observedAt, now.toISOString())
   assert.equal(observation.angularDiameterArcsec, 40)
+  assert.deepEqual(observation.observer, observer)
   assert.ok(Number.isFinite(observation.altAzMag.altitude))
   assert.ok(Number.isFinite(observation.altAzMag.azimuth))
   assert.ok(Number.isFinite(observation.altAzMag.magnitude))
@@ -60,6 +61,7 @@ test('Saturn observation derives ring tilt and projects Titan into the sky plane
 
   assert.ok(observation.distanceAu > 0)
   assert.ok(observation.angularDiameterArcsec > 0)
+  assert.deepEqual(observation.observer, observer)
   assert.ok(Number.isFinite(observation.altAzMag.altitude))
   assert.ok(Number.isFinite(observation.altAzMag.azimuth))
   assert.equal(

@@ -3,7 +3,11 @@ import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
 import SatellitePositionChart from './SatellitePositionChart.vue'
 import type { PanelSource } from './MetricPanel.vue'
-import type { JupiterObservation } from '../../formatters/planet-observations.formatter'
+import {
+  isPlanetObserverLocation,
+  type JupiterObservation,
+} from '../../formatters/planet-observations.formatter'
+import { useLivePlanetAltAz } from '../../composables/use-live-planet-alt-az'
 import {
   azimuthToCompass,
   altitudeStatus,
@@ -33,6 +37,7 @@ function isJupiterObservation(value: unknown): value is JupiterObservation {
   return (
     Array.isArray(record.moons) &&
     Boolean(grs) && typeof grs === 'object' &&
+    isPlanetObserverLocation(record.observer) &&
     isPlanetAltAzMag(record.altAzMag)
   )
 }
@@ -40,6 +45,15 @@ function isJupiterObservation(value: unknown): value is JupiterObservation {
 const observation = computed(() =>
   isJupiterObservation(props.source.data) ? props.source.data : null,
 )
+const liveAltAz = useLivePlanetAltAz(() => observation.value?.observer, 'Jupiter')
+const displayedAltAz = computed(() => {
+  const savedAltAz = observation.value?.altAzMag
+  if (!savedAltAz) return null
+  return {
+    altitude: liveAltAz.value?.altitude ?? savedAltAz.altitude,
+    azimuth: liveAltAz.value?.azimuth ?? savedAltAz.azimuth,
+  }
+})
 const featureTransform = computed(() => {
   const angle = observation.value?.northPolePositionAngleDeg ?? 0
   return `rotate(${angle} 90 64)`
@@ -151,11 +165,11 @@ function grsStyle(): Record<string, string> {
         <text x="20" y="114" class="perihelic-opposition-caption">Max D = 50.1″ (perihelic opposition)</text>
       </svg>
 
-      <div :class="['planet-observation-metrics', { muted: observation.altAzMag.altitude <= 0 }]">
+      <div :class="['planet-observation-metrics', { muted: displayedAltAz != null && displayedAltAz.altitude <= 0 }]">
         <div>Altitude (<i>h</i>)</div>
-        <div><strong>{{ `${observation.altAzMag.altitude.toFixed(1)}° (${altitudeStatus(observation.altAzMag.altitude)})` }}</strong></div>
+        <div><strong>{{ displayedAltAz == null ? '—' : `${displayedAltAz.altitude.toFixed(1)}° (${altitudeStatus(displayedAltAz.altitude)})` }}</strong></div>
         <div>Azimuth (<i>A</i>)</div>
-        <div><strong>{{ `${observation.altAzMag.azimuth.toFixed(1)}° (${azimuthToCompass(observation.altAzMag.azimuth)})` }} </strong></div>
+        <div><strong>{{ displayedAltAz == null ? '—' : `${displayedAltAz.azimuth.toFixed(1)}° (${azimuthToCompass(displayedAltAz.azimuth)})` }} </strong></div>
         <div>Magnitude (<i>m</i>)</div>
         <div><strong>{{ observation.altAzMag.magnitude.toFixed(1) }}</strong></div>
         <div>Apparent diameter</div>

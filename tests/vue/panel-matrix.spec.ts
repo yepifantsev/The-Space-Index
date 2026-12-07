@@ -2,6 +2,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { vuePanels } from '../../src/components/panels'
+import * as Astronomy from 'astronomy-engine'
+import { calculatePlanetAltAz } from '../../src/formatters/planet-observations.formatter'
+import { altitudeStatus, azimuthToCompass } from '../../src/utils/panel-helpers'
 
 type PanelName = keyof typeof vuePanels
 
@@ -27,6 +30,18 @@ function mountPanel(name: PanelName, data: unknown): VueWrapper {
   })
   wrappers.push(wrapper)
   return wrapper
+}
+
+function unmountPanel(wrapper: VueWrapper): void {
+  wrapper.unmount()
+  const index = wrappers.indexOf(wrapper)
+  if (index >= 0) wrappers.splice(index, 1)
+}
+
+function expectAltitudeAzimuth(wrapper: VueWrapper, altitude: number, azimuth: number): void {
+  const metrics = wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())
+  expect(metrics).toContain(`${altitude.toFixed(1)}° (${altitudeStatus(altitude)})`)
+  expect(metrics).toContain(`${azimuth.toFixed(1)}° (${azimuthToCompass(azimuth)})`)
 }
 
 function clearSourceData(wrapper: VueWrapper, name: PanelName): Promise<void> {
@@ -168,6 +183,7 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
         azimuth: 182.7,
         magnitude: -2.6,
       },
+      observer: { lat: 30.3322, lon: -81.6556 },
       subObserverLatitudeDeg: -0.5,
       northPolePositionAngleDeg: 22,
       centralMeridianLongitudeDeg: 100,
@@ -199,6 +215,7 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
         azimuth: 275,
         magnitude: 0.8,
       },
+      observer: { lat: 30.3322, lon: -81.6556 },
       ringOpeningAngleDeg: -7.5,
       northPolePositionAngleDeg: 4,
       moons: [{
@@ -267,22 +284,47 @@ describe('source panel matrix', () => {
     expect(Number(scale?.[1])).toBeCloseTo(39.78 / 50.1)
   })
 
-  test('Jupiter panel displays altitude, azimuth, and magnitude', () => {
-    const wrapper = mountPanel('jupiter', goodFixtures.jupiter.data)
+  test.each([
+    ['Jupiter', 'jupiter', Astronomy.Body.Jupiter, '-2.6'],
+    ['Saturn', 'saturn', Astronomy.Body.Saturn, '0.8'],
+  ] as const)('%s altitude and azimuth refresh each minute without changing magnitude', async (_planet, panel, body, magnitude) => {
+    vi.useFakeTimers()
+    const start = new Date('2026-01-01T00:00:00Z')
+    vi.setSystemTime(start)
+    const data = goodFixtures[panel].data as {
+      observer: { lat: number; lon: number }
+    }
+    const { lat, lon } = data.observer
+    const wrapper = mountPanel(panel, goodFixtures[panel].data)
+    await nextTick()
     const metrics = wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())
+    const initial = calculatePlanetAltAz(lat, lon, body, start)
 
     expect(wrapper.get('.planet-observation-metrics').classes()).not.toContain('muted')
     expect(metrics).toContain('Altitude (h)')
-    expect(metrics).toContain('34.2° (Above horizon)')
     expect(metrics).toContain('Azimuth (A)')
-    expect(metrics).toContain('182.7° (S)')
     expect(metrics).toContain('Magnitude (m)')
-    expect(metrics).toContain('-2.6')
+    expect(metrics).toContain(magnitude)
+    expectAltitudeAzimuth(wrapper, initial.altitude, initial.azimuth)
+
+    const timerCountBeforeUnmount = vi.getTimerCount()
+    expect(timerCountBeforeUnmount).toBe(1)
+    await vi.advanceTimersByTimeAsync(60_000)
+    await nextTick()
+    const updated = calculatePlanetAltAz(lat, lon, body, new Date(start.getTime() + 60_000))
+    expectAltitudeAzimuth(wrapper, updated.altitude, updated.azimuth)
+    expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())).toContain(magnitude)
+
+    unmountPanel(wrapper)
+    expect(vi.getTimerCount()).toBe(timerCountBeforeUnmount - 1)
   })
 
   test('Jupiter metrics are muted below the horizon', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const data = {
       ...(goodFixtures.jupiter.data as Record<string, unknown>),
+      observer: { lat: -90, lon: 0 },
       altAzMag: {
         altitude: -4.5,
         azimuth: 182.7,
@@ -294,22 +336,12 @@ describe('source panel matrix', () => {
     expect(wrapper.get('.planet-observation-metrics').classes()).toContain('muted')
   })
 
-  test('Saturn panel displays altitude, azimuth, and magnitude', () => {
-    const wrapper = mountPanel('saturn', goodFixtures.saturn.data)
-    const metrics = wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())
-
-    expect(wrapper.get('.planet-observation-metrics').classes()).not.toContain('muted')
-    expect(metrics).toContain('Altitude (h)')
-    expect(metrics).toContain('15.7° (Above horizon)')
-    expect(metrics).toContain('Azimuth (A)')
-    expect(metrics).toContain('275.0° (W)')
-    expect(metrics).toContain('Magnitude (m)')
-    expect(metrics).toContain('0.8')
-  })
-
   test('Saturn metrics are muted below the horizon', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const data = {
       ...(goodFixtures.saturn.data as Record<string, unknown>),
+      observer: { lat: 90, lon: 0 },
       altAzMag: {
         altitude: -4.5,
         azimuth: 275,
