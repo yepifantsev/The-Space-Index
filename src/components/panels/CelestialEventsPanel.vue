@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
+import PanelEmptyState from './PanelEmptyState.vue'
 import { formatEasternNavigation } from '../../utils/panel-helpers'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedCelestialEventsData, MeteorShowerItem } from '../../formatters/celestial-events.formatter'
@@ -25,7 +26,7 @@ const comets = computed(() => props.source.data?.comets ?? [])
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
   >
-    <div v-if="source.data == null" class="muted">Data not available yet.</div>
+    <PanelEmptyState v-if="source.data == null" />
     <div v-else class="dense-card-content">
       <div class="muted">{{ source.data.verdict ?? 'Active meteor shower forecast' }}</div>
       <ul class="compact-list custom-bullet-list">

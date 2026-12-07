@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import ChartTooltip from './ChartTooltip.vue'
+import SafeExternalLink from './SafeExternalLink.vue'
 import { isSafeUrl } from '../../h'
 import {
   chartTooltipEvents,
@@ -85,9 +86,7 @@ const attributionLinks = computed<AttributionLink[]>(() => {
           :key="`${item.label}-${item.url}-${index}`"
         >
           <span v-if="index > 0"> · </span>
-          <a :href="item.url" target="_blank" rel="noopener noreferrer">
-            {{ item.label }}
-          </a>
+          <SafeExternalLink :href="item.url">{{ item.label }}</SafeExternalLink>
         </template>
       </template>
     </p>

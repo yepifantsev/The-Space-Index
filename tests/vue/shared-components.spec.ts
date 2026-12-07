@@ -1,7 +1,43 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PanelCard from '../../src/components/panels/PanelCard.vue'
+import PanelEmptyState from '../../src/components/panels/PanelEmptyState.vue'
+import SafeExternalLink from '../../src/components/panels/SafeExternalLink.vue'
 import UnknownSourcePanel from '../../src/components/panels/UnknownSourcePanel.vue'
+
+describe('PanelEmptyState', () => {
+  test('renders the shared unavailable-data message', () => {
+    const wrapper = mount(PanelEmptyState)
+
+    expect(wrapper.get('.muted').text()).toBe('Data not available yet.')
+  })
+})
+
+describe('SafeExternalLink', () => {
+  test('renders safe URLs as protected external links', () => {
+    const wrapper = mount(SafeExternalLink, {
+      props: { href: 'https://example.com/article' },
+      slots: { default: 'Example article' },
+    })
+
+    expect(wrapper.get('a').attributes()).toMatchObject({
+      href: 'https://example.com/article',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    })
+    expect(wrapper.get('a').text()).toBe('Example article')
+  })
+
+  test('renders unsafe URLs as plain text', () => {
+    const wrapper = mount(SafeExternalLink, {
+      props: { href: 'javascript:alert(1)' },
+      slots: { default: 'Unsafe article' },
+    })
+
+    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.get('span').text()).toBe('Unsafe article')
+  })
+})
 
 describe('PanelCard', () => {
   test('renders its ID, title, slot, and valid attribution links', () => {

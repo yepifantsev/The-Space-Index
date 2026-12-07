@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PanelCard from './PanelCard.vue'
+import PanelEmptyState from './PanelEmptyState.vue'
+import SafeExternalLink from './SafeExternalLink.vue'
 import { formatCneosDate } from '../../utils/panel-helpers'
-import { isSafeUrl } from '../../h'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedNeoData, NeoApproachItem } from '../../formatters/neo.formatter'
 
@@ -47,9 +48,7 @@ function impactWatchLabel(object: NeoApproachItem): string {
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
   >
-    <div v-if="source.data == null" class="muted">
-      Data not available yet.
-    </div>
+    <PanelEmptyState v-if="source.data == null" />
     <div v-else class="dense-card-content">
       <ul class="compact-list custom-bullet-list">
         <li
@@ -60,15 +59,7 @@ function impactWatchLabel(object: NeoApproachItem): string {
         >
           <span class="bullet-glyph asteroid-glyph" aria-hidden="true">🪨</span>
           <strong>
-            <a
-              v-if="typeof object.sbdbUrl === 'string' && isSafeUrl(object.sbdbUrl)"
-              :href="object.sbdbUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {{ object.name }}
-            </a>
-            <span v-else>{{ object.name }}</span>
+            <SafeExternalLink :href="object.sbdbUrl">{{ object.name }}</SafeExternalLink>
             <span class="muted"> · {{ formatCneosDate(object.date) }}</span>
             <span
               v-if="object.impactWatch"

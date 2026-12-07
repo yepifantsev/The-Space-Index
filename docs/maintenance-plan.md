@@ -21,8 +21,10 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 - [x] Audit metric/weather panel styles; confirm shared card/chart presentation is centralized and no duplicated scoped CSS remains
 - [x] Route repeated metric charts, axes, tooltip behavior, and metric-grid presentation through existing shared implementations where appropriate
 - [x] Consolidate metric value/color selection and shared gradient definitions so chart bars and current-hour outlines use the same logic
-- [ ] Compare `NewsPanel.vue`, `LaunchesPanel.vue`, `CelestialEventsPanel.vue`, `NeoPanel.vue`, and `SatellitesPanel.vue`; consolidate genuinely shared list spacing, badges, timestamps, and link styles into `PanelCard.vue` or shared CSS
+- [x] Compare `NewsPanel.vue`, `LaunchesPanel.vue`, `CelestialEventsPanel.vue`, `NeoPanel.vue`, and `SatellitesPanel.vue`; consolidate genuinely shared list spacing, badges, timestamps, and link styles into `PanelCard.vue` or shared CSS
 - [x] Audit list/feed panel styles; confirm shared list presentation is centralized and no duplicated scoped CSS remains
+- [x] Reuse a shared empty-state component for identical missing-data messages across list/feed panels
+- [x] Reuse a safe external-link component for News, NEO, and attribution links, preserving each panel's fallback behavior
 - [ ] Check other panel families for repeated Vue state or lifecycle logic and extract it to composables only when it depends on Vue reactivity or lifecycle
 - [ ] Verify the refactor preserves panel-specific behavior and visual output
 
