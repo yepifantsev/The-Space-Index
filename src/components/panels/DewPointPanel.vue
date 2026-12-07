@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
 import { chartTitle } from '../../formatters/dew-point.formatter'
+import { STANDARD_METRIC_GRADIENT } from '../../constants/metric-chart'
 
 defineProps<{
   source: PanelSource<MetricPanelData>
@@ -21,13 +22,7 @@ const metric: MetricPanelConfig = {
   legendLeft: 'Very Dry (> 18°F)',
   legendRight: 'Fog / Condensation (≤ 1°F)',
   titleInfo: 'Dew point spread shows how close the air is to saturation—smaller temperature gaps mean moisture will rapidly condense onto your telescope lenses and mirrors, fogging your optics.',
-  gradient: [
-    { offset: '0%', color: '#061160' },
-    { offset: '25%', color: '#4369a5' },
-    { offset: '50%', color: '#78a9c8' },
-    { offset: '75%', color: '#e6a04a' },
-    { offset: '100%', color: '#d66b63' },
-  ],
+  gradient: STANDARD_METRIC_GRADIENT,
 }
 </script>
 

@@ -123,6 +123,7 @@ describe('metric chart', () => {
     ['shear' as const, undefined, { speed: 25 }, 'Custom chart: 25 mph'],
     ['dew' as const, 'Spread', { spreadC: 5 }, 'Spread: 9 °F'],
     ['seeing' as const, 'Star blur', { seeing: 1.25 }, 'Star blur: 1.25″'],
+    ['wind' as const, 'Ground wind', { speed: 10 }, 'Ground wind: 10 mph'],
   ])('%s uses configured tooltip wording rather than a hardcoded metric label', (type, tooltipLabel, reading, expected) => {
     const time = '2026-01-01T12:00:00Z'
     const chart = renderStandaloneMetricWindow([{ time, ...reading }], Date.parse(time), {
@@ -269,27 +270,26 @@ describe('metric chart', () => {
     expect(wrapper.querySelectorAll('rect.night-cell').length).toBeGreaterThan(0)
   })
 
-  test('seeing current-hour outline matches the chart bar height', () => {
-    vi.setSystemTime(new Date('2026-01-01T00:30:00Z'))
-    const start = Date.parse('2026-01-01T00:00:00Z')
-    const seeingMetric: MetricChartConfig = {
-      type: 'seeing',
-      title: 'Astronomical Seeing',
-      yLabel: 'Seeing',
-      min: 0.25,
-      max: 2.75,
-      ticks: [{ value: 0.25, label: '<0.5″' }, { value: 2.75, label: '>2.5″' }],
-      legendTitle: 'Seeing',
-      legendLeft: 'Exceptional',
-      legendRight: 'Poor',
-      gradient: [{ offset: '0%', color: '#061160' }],
-    }
+  test.each([
+    ['transparency', { extinction: 0.6 }],
+    ['seeing', { seeing: 1.5 }],
+    ['dew', { spreadC: 5 }],
+    ['jet', { speed: 50 }],
+    ['shear', { speed: 25 }],
+    ['wind', { speed: 10 }],
+  ] as const)('current-hour outline shares %s value mapping with its chart bar', (type, reading) => {
+    const time = '2026-01-01T12:00:00Z'
     const chart = renderStandaloneMetricWindow([
-      { time: '2026-01-01T00:00:00Z', seeing: 0.5 },
-    ], start, seeingMetric)
+      { time, ...reading },
+    ], Date.parse(time), {
+      ...transparencyMetric,
+      type,
+      min: 0,
+      max: 100,
+    })
     const bar = chart.querySelector('rect.night-cell')
     const currentHour = chart.querySelector('rect.night-current-hour')
-    
+
     expect(bar).not.toBeNull()
     expect(currentHour).not.toBeNull()
     expect(currentHour!.getAttribute('y')).toBe(bar!.getAttribute('y'))

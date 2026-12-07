@@ -1,4 +1,5 @@
 import { h } from '../h'
+import { METRIC_COLORS, type MetricGradientStop } from '../constants/metric-chart'
 import {
   bindChartTooltip,
   formatChartValue,
@@ -10,6 +11,8 @@ import {
 } from './panel-helpers'
 import { transparencyTooltipRows } from '../formatters/transparency.formatter.ts'
 
+export type { MetricGradientStop } from '../constants/metric-chart'
+
 export type MetricType = 'transparency' | 'seeing' | 'dew' | 'jet' | 'shear' | 'wind'
 
 
@@ -20,11 +23,6 @@ export interface MetricTick {
   label: string
 }
 
-export interface MetricGradientStop {
-  offset: string
-  color: string
-}
-
 export interface MetricChartConfig {
   type: MetricType
   title: string
@@ -33,7 +31,7 @@ export interface MetricChartConfig {
   min?: number
   max: number
   ticks: MetricTick[]
-  gradient: MetricGradientStop[]
+  gradient: readonly MetricGradientStop[]
   legendTitle: string
   legendLeft: string
   legendRight: string
@@ -49,22 +47,28 @@ export interface MetricHourPoint {
   [key: string]: unknown
 }
 
+const SEEING_VALUES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.75] as const
+const COLOR_START = [6, 22, 70] as const
+const COLOR_END = [170, 170, 170] as const
+
 
 /* Metric chart helper functions */
 
+function interpolateMetricColor(value: number, min: number, max: number, exponent: number): string {
+  const normalized = Math.max(0, Math.min(1, (value - min) / (max - min)))
+  const amount = normalized ** exponent
+  return `rgb(${COLOR_START.map((channel, index) =>
+    Math.round(channel + (COLOR_END[index] - channel) * amount),
+  ).join(', ')})`
+}
 
 export function transparencyColorForValue(value: number | null | undefined): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '#343b50'
-  const navy = [6, 22, 70]
-  const gray = [170, 170, 170]
-  const normalized = Math.max(0, Math.min(1, (value - 0.2) / 1))
-  const amount = normalized ** 1.3
-  return `rgb(${navy.map((channel, i) => Math.round(channel + (gray[i] - channel) * amount)).join(', ')})`
+  if (typeof value !== 'number' || !Number.isFinite(value)) return METRIC_COLORS.empty
+  return interpolateMetricColor(value, 0.2, 1.2, 1.3)
 }
 
 export function seeingNumeric(rating: number | string | null | undefined): number {
-  const values = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.75]
-  return values[Math.max(1, Math.min(8, Number(rating))) - 1]
+  return SEEING_VALUES[Math.max(1, Math.min(8, Number(rating))) - 1]
 }
 
 export function seeingTooltip(code: number | null | undefined): string {
@@ -86,56 +90,72 @@ export function seeingTooltip(code: number | null | undefined): string {
 
 export function seeingTooltipForValue(value: number | null | undefined): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 'No data'
-  const values = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.75]
-  const index = values.reduce((closest, candidate, candidateIndex) =>
-    Math.abs(candidate - value) < Math.abs(values[closest] - value) ? candidateIndex : closest,
+  const index = SEEING_VALUES.reduce((closest, candidate, candidateIndex) =>
+    Math.abs(candidate - value) < Math.abs(SEEING_VALUES[closest] - value) ? candidateIndex : closest,
   0)
   return seeingTooltip(index + 1)
 }
 
 export function seeingColorForValue(value: number | null | undefined): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '#343b50'
-  const navy = [6, 22, 70]
-  const gray = [170, 170, 170]
-  const normalized = Math.max(0, Math.min(1, (value - 0.25) / 2.5))
-  const amount = normalized ** 1.5
-  return `rgb(${navy.map((channel, i) => Math.round(channel + (gray[i] - channel) * amount)).join(', ')})`
+  if (typeof value !== 'number' || !Number.isFinite(value)) return METRIC_COLORS.empty
+  return interpolateMetricColor(value, 0.25, 2.75, 1.5)
 }
 
 export function dewSpreadColor(fahrenheit: number | null | undefined): string {
-  if (typeof fahrenheit !== 'number' || !Number.isFinite(fahrenheit)) return '#343b50'
-  if (fahrenheit > 12) return '#061160'
-  if (fahrenheit >= 8) return '#4369a5'
-  if (fahrenheit >= 5) return '#78a9c8'
-  if (fahrenheit >= 2) return '#e6a04a'
-  return '#d66b63'
+  if (typeof fahrenheit !== 'number' || !Number.isFinite(fahrenheit)) return METRIC_COLORS.empty
+  if (fahrenheit > 12) return METRIC_COLORS.navy
+  if (fahrenheit >= 8) return METRIC_COLORS.blue
+  if (fahrenheit >= 5) return METRIC_COLORS.sky
+  if (fahrenheit >= 2) return METRIC_COLORS.amber
+  return METRIC_COLORS.coral
 }
 
 export function windSpeedColor(mph: number | null | undefined): string {
-  if (typeof mph !== 'number' || !Number.isFinite(mph)) return '#343b50'
-  if (mph <= 5) return '#061160'
-  if (mph <= 8) return '#4369a5'
-  if (mph <= 11) return '#78a9c8'
-  if (mph <= 14) return '#e6a04a'
-  return '#d66b63'
+  if (typeof mph !== 'number' || !Number.isFinite(mph)) return METRIC_COLORS.empty
+  if (mph <= 5) return METRIC_COLORS.navy
+  if (mph <= 8) return METRIC_COLORS.blue
+  if (mph <= 11) return METRIC_COLORS.sky
+  if (mph <= 14) return METRIC_COLORS.amber
+  return METRIC_COLORS.coral
 }
 
 export function jetSpeedColor(mph: number | null | undefined): string {
-  if (typeof mph !== 'number' || !Number.isFinite(mph)) return '#343b50'
-  if (mph < 45) return '#061160'
-  if (mph < 56) return '#4369a5'
-  if (mph < 67) return '#78a9c8'
-  if (mph < 78) return '#e6a04a'
-  return '#d66b63'
+  if (typeof mph !== 'number' || !Number.isFinite(mph)) return METRIC_COLORS.empty
+  if (mph < 45) return METRIC_COLORS.navy
+  if (mph < 56) return METRIC_COLORS.blue
+  if (mph < 67) return METRIC_COLORS.sky
+  if (mph < 78) return METRIC_COLORS.amber
+  return METRIC_COLORS.coral
 }
 
 export function windShearColor(mph: number | null | undefined): string {
-  if (typeof mph !== 'number' || !Number.isFinite(mph)) return '#343b50'
-  if (mph < 22) return '#061160'
-  if (mph < 45) return '#4369a5'
-  if (mph < 67) return '#78a9c8'
-  if (mph < 90) return '#e6a04a'
-  return '#d66b63'
+  if (typeof mph !== 'number' || !Number.isFinite(mph)) return METRIC_COLORS.empty
+  if (mph < 22) return METRIC_COLORS.navy
+  if (mph < 45) return METRIC_COLORS.blue
+  if (mph < 67) return METRIC_COLORS.sky
+  if (mph < 90) return METRIC_COLORS.amber
+  return METRIC_COLORS.coral
+}
+
+function metricValueForHour(hour: MetricHourPoint, type: MetricType): number | null {
+  const rawValue = type === 'transparency'
+    ? Number(hour.extinction)
+    : type === 'seeing'
+      ? Number(hour.seeing)
+      : type === 'dew'
+        ? Number(hour.spreadC)
+        : Number(hour.speed)
+  const value = type === 'dew' ? rawValue * 9 / 5 : rawValue
+  return Number.isFinite(value) ? value : null
+}
+
+function metricColorForValue(value: number, type: MetricType): string {
+  if (type === 'transparency') return transparencyColorForValue(value)
+  if (type === 'seeing') return seeingColorForValue(value)
+  if (type === 'dew') return dewSpreadColor(value)
+  if (type === 'jet') return jetSpeedColor(value)
+  if (type === 'shear') return windShearColor(value)
+  return windSpeedColor(value)
 }
 
 /**
@@ -188,30 +208,9 @@ export function renderStandaloneMetricWindow(
 
   hours.forEach((hour) => {
     const hourStart = Date.parse(hour.time)
-    let value: number | null
-    let fill: string
-
-    if (metric.type === 'transparency') {
-      value = Number(hour.extinction)
-      fill = transparencyColorForValue(value)
-    } else if (metric.type === 'seeing') {
-      value = Number(hour.seeing)
-      fill = seeingColorForValue(value)
-    } else if (metric.type === 'dew') {
-      const spreadC = Number(hour.spreadC)
-      value = Number.isFinite(spreadC) ? spreadC * 9 / 5 : null
-      fill = dewSpreadColor(value)
-    } else if (metric.type === 'jet') {
-      value = Number(hour.speed)
-      fill = jetSpeedColor(value)
-    } else if (metric.type === 'shear') {
-      value = Number(hour.speed)
-      fill = windShearColor(value)
-    } else {
-      value = Number(hour.speed)
-      fill = windSpeedColor(value)
-    }
-    if (typeof value !== 'number' || !Number.isFinite(value)) return
+    const value = metricValueForHour(hour, metric.type)
+    if (value == null) return
+    const fill = metricColorForValue(value, metric.type)
 
     const duration = 60 * 60 * 1000
     const barWidth = duration / (24 * 60 * 60 * 1000) * (right - left)
@@ -245,18 +244,8 @@ export function renderStandaloneMetricWindow(
       const hourStart = Date.parse(hour.time)
       return hourStart <= currentHourStart && hourStart + 60 * 60 * 1000 > currentHourStart
     })
-    let currentValue: number | null = null
-    if (currentHour) {
-      if (metric.type === 'transparency') currentValue = Number(currentHour.extinction)
-      else if (metric.type === 'seeing') currentValue = Number(currentHour.seeing)
-      else if (metric.type === 'dew') {
-        const spreadC = Number(currentHour.spreadC)
-        currentValue = Number.isFinite(spreadC) ? spreadC * 9 / 5 : null
-      } else {
-        currentValue = Number(currentHour.speed)
-      }
-    }
-    const currentBarY = typeof currentValue === 'number' && Number.isFinite(currentValue) ? y(currentValue) : bottom
+    const currentValue = currentHour ? metricValueForHour(currentHour, metric.type) : null
+    const currentBarY = currentValue == null ? bottom : y(currentValue)
     chart.append(svgElement('rect', {
       x: x(currentHourStart) + 1,
       y: currentBarY,

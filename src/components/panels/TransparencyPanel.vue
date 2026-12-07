@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
 import { title } from '../../formatters/transparency.formatter'
+import { MONOCHROME_METRIC_GRADIENT } from '../../constants/metric-chart'
 
 defineProps<{
   source: PanelSource<MetricPanelData>
@@ -24,11 +25,7 @@ const metric: MetricPanelConfig = {
   legendLeft: 'Crystal Clear (< 0.3)',
   legendRight: 'Murky (> 1.0)',
   titleInfo: "Atmospheric extinction (mag/airmass) measures how much the Earth's atmosphere dims starlight—meaning higher values wash out faint galaxies and nebulae, especially when looking lower toward the horizon. The 7Timer! estimate is increased only when Open-Meteo AOD exceeds 0.12; dust and PM2.5 are shown for context.",
-  gradient: [
-    { offset: '0%', color: '#061160' },
-    { offset: '20%', color: '#061160' },
-    { offset: '100%', color: '#aaaaaa' },
-  ],
+  gradient: MONOCHROME_METRIC_GRADIENT,
 }
 </script>
 
