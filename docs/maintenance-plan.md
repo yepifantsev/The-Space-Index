@@ -36,10 +36,10 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 - [ ] Unify overlapping payload and view-model interfaces where they represent the same contract; keep distinct API shapes explicit
 
 ### 3. Fetcher Shared Logic
-- [ ] Audit `scripts/fetchers/*.fetcher.ts` for repeated API parameter construction, error/fallback payloads, and timestamp generation
-- [ ] Reuse or extract shared fetcher logic into `scripts/lib/http.ts`, `scripts/lib/time.ts`, or another suitable scripts-only helper
-- [ ] Keep fetchers responsible for retrieving raw, unmodified payloads; do not move UI copy or formatting into the fetch layer
-- [ ] Preserve fetcher-specific API behavior and error reporting
+- [x] Audit `scripts/fetchers/*.fetcher.ts` for repeated API parameter construction, error/fallback payloads, and timestamp generation
+- [x] Reuse or extract shared fetcher logic into `scripts/lib/http.ts`, `scripts/lib/time.ts`, or another suitable scripts-only helper
+- [x] Keep fetchers responsible for retrieving raw, unmodified payloads; do not move UI copy or formatting into the fetch layer
+- [x] Preserve fetcher-specific API behavior and error reporting
 
 ### 4. TypeScript Strictness and Static Analysis
 - [ ] Compare contracts in `scripts/lib/fetcher.types.ts`, `src/formatters/`, and panel props; consolidate only genuinely duplicated types at a layer compatible with all consumers

@@ -389,3 +389,51 @@ test('toUtcIso normalizes offset-less UTC timestamps', async () => {
   assert.equal(toUtcIso('2026-01-01T18:00:00+02:00'), '2026-01-01T18:00:00+02:00')
   assert.equal(toUtcIso(null), null)
 })
+
+test('configured location helpers preserve defaults, overrides, and observer validation', async () => {
+  const { configuredLocation, configuredLocationName, configuredPlanetObserverLocation } =
+    await import('../scripts/lib/location.ts')
+  const originalLat = process.env.SITE_LAT
+  const originalLon = process.env.SITE_LON
+  const originalName = process.env.SITE_LOCATION_NAME
+  try {
+    delete process.env.SITE_LAT
+    delete process.env.SITE_LON
+    delete process.env.SITE_LOCATION_NAME
+    assert.deepEqual(configuredLocation(), { lat: 51.4769, lon: -0.0005 })
+    assert.equal(configuredLocationName(), 'Greenwich, UK')
+
+    process.env.SITE_LAT = '40.7128'
+    process.env.SITE_LON = '-74.006'
+    process.env.SITE_LOCATION_NAME = '"New York"'
+    assert.deepEqual(configuredLocation(), { lat: 40.7128, lon: -74.006 })
+    assert.deepEqual(configuredPlanetObserverLocation(), { lat: 40.7128, lon: -74.006 })
+    assert.equal(configuredLocationName(), 'New York')
+
+    process.env.SITE_LAT = '91'
+    assert.throws(configuredPlanetObserverLocation, /SITE_LAT must be a number/)
+    process.env.SITE_LAT = '40.7128'
+    process.env.SITE_LON = '-181'
+    assert.throws(configuredPlanetObserverLocation, /SITE_LON must be a number/)
+  } finally {
+    if (originalLat === undefined) delete process.env.SITE_LAT
+    else process.env.SITE_LAT = originalLat
+    if (originalLon === undefined) delete process.env.SITE_LON
+    else process.env.SITE_LON = originalLon
+    if (originalName === undefined) delete process.env.SITE_LOCATION_NAME
+    else process.env.SITE_LOCATION_NAME = originalName
+  }
+})
+
+test('Open-Meteo location parameters and UTC date formatting keep API values stable', async () => {
+  const { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } =
+    await import('../scripts/lib/open-meteo.ts')
+  const { toUtcDateString } = await import('../scripts/lib/time.ts')
+
+  assert.equal(OPEN_METEO_FORECAST_ENDPOINT, 'https://api.open-meteo.com/v1/forecast')
+  assert.equal(
+    openMeteoLocationParams({ lat: 51.4769, lon: -0.0005 }),
+    'latitude=51.4769&longitude=-0.0005',
+  )
+  assert.equal(toUtcDateString(new Date('2026-01-01T23:30:00-05:00')), '2026-01-02')
+})

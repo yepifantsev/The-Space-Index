@@ -1,5 +1,6 @@
 import { fetchJson } from '../lib/http.ts'
-import { DEFAULT_LOCATION } from '../lib/location.ts'
+import { configuredLocation, configuredLocationName } from '../lib/location.ts'
+import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import {
   attribution,
@@ -16,14 +17,11 @@ interface OpenMeteoMoonDailyResponse {
 }
 
 async function fetchRaw(): Promise<MoonLiveRawPayload> {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
-  const locationName = (process.env.SITE_LOCATION_NAME || 'Greenwich, UK')
-    .replace(/^["']|["']$/g, '')
-    .trim()
+  const location = configuredLocation()
+  const { lat, lon } = location
+  const locationName = configuredLocationName()
   const url =
-      'https://api.open-meteo.com/v1/forecast' +
-      `?latitude=${lat}&longitude=${lon}` +
+      `${OPEN_METEO_FORECAST_ENDPOINT}?${openMeteoLocationParams(location)}` +
       '&daily=sunrise,sunset,moonrise,moonset&timezone=UTC&forecast_days=7'
   const raw = await fetchJson<OpenMeteoMoonDailyResponse>(url)
   return {

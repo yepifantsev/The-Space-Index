@@ -1,5 +1,6 @@
 import { fetchJson } from '../lib/http.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
+import { toUtcDateString } from '../lib/time.ts'
 import {
   title,
   attribution,
@@ -12,8 +13,8 @@ type CadApiResponse = NonNullable<NeoRawPayload['cad']>
 type SentryApiResponse = NonNullable<NeoRawPayload['sentry']>
 
 async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<NeoRawPayload> {
-  const dateStart = now.toISOString().slice(0, 10)
-  const dateEnd = new Date(now.getTime() + 30 * 86400000).toISOString().slice(0, 10)
+  const dateStart = toUtcDateString(now)
+  const dateEnd = toUtcDateString(new Date(now.getTime() + 30 * 86400000))
   const cadUrl =
       'https://ssd-api.jpl.nasa.gov/cad.api' +
       `?date-min=${dateStart}&date-max=${dateEnd}` +

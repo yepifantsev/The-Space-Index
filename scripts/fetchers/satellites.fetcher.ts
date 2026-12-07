@@ -1,6 +1,7 @@
 import { fetchJson, fetchText } from '../lib/http.ts'
 import * as satellite from 'satellite.js'
-import { DEFAULT_LOCATION, type Coordinates } from '../lib/location.ts'
+import { configuredLocation, type Coordinates } from '../lib/location.ts'
+import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import { title, attribution } from '../../src/formatters/satellites.formatter.ts'
 import { resolveClockInput, toUtcIso, type ClockInput } from '../lib/time.ts'
@@ -45,7 +46,7 @@ interface ActivePassState {
 // CelesTrak general perturbations (GP) elements for the visual-satellite group.
 const ENDPOINT = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=TLE'
 const SUN_ENDPOINT =
-  'https://api.open-meteo.com/v1/forecast' +
+  OPEN_METEO_FORECAST_ENDPOINT +
   '?daily=sunrise,sunset&timezone=UTC&forecast_days=7'
 
 function compassDirection(azimuthDegrees: number): string {
@@ -149,12 +150,12 @@ function formatSatelliteRaw(raw: SatellitesRawPayload, now: ClockInput = new Dat
 }
 
 async function fetchRaw(): Promise<SatellitesRawPayload> {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
+  const location = configuredLocation()
+  const { lat, lon } = location
   const [raw, sunRaw] = await Promise.all([
     fetchText(ENDPOINT),
     fetchJson<OpenMeteoSunResponse>(
-      `${SUN_ENDPOINT}&latitude=${lat}&longitude=${lon}`,
+      `${SUN_ENDPOINT}&${openMeteoLocationParams(location)}`,
     ),
   ])
   return { location: { lat, lon }, tle: raw, sun: sunRaw.daily ?? {} }

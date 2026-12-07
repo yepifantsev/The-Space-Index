@@ -1,5 +1,5 @@
 import { fetchJson } from '../lib/http.ts'
-import { DEFAULT_LOCATION } from '../lib/location.ts'
+import { configuredPlanetObserverLocation } from '../lib/location.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import {
   formatSaturnObservation,
@@ -7,23 +7,10 @@ import {
   saturnTitle,
   type HorizonsEphemerisResponse,
   type SaturnObservation,
-  type PlanetObserverLocation,
 } from '../../src/formatters/planet-observations.formatter.ts'
 
 function horizonsDateTime(date: Date): string {
   return date.toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, '')
-}
-
-function configuredObserverLocation(): PlanetObserverLocation {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-    throw new Error('SITE_LAT must be a number between -90 and 90')
-  }
-  if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
-    throw new Error('SITE_LON must be a number between -180 and 180')
-  }
-  return { lat, lon }
 }
 
 async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<HorizonsEphemerisResponse> {
@@ -51,7 +38,7 @@ function formatRaw(
 ): SaturnObservation {
   return formatSaturnObservation(raw, {
     now,
-    observer: configuredObserverLocation(),
+    observer: configuredPlanetObserverLocation(),
   })
 }
 

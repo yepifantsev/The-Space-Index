@@ -1,6 +1,7 @@
 import { fetchJson } from '../lib/http.ts'
-import { DEFAULT_LOCATION } from '../lib/location.ts'
+import { configuredLocation } from '../lib/location.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
+import { toUtcDateString } from '../lib/time.ts'
 import {
   title,
   attribution,
@@ -36,8 +37,7 @@ interface CobsCometListResponse {
 }
 
 async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<CelestialEventsRawPayload> {
-  const lat = Number(process.env.SITE_LAT || DEFAULT_LOCATION.lat)
-  const lon = Number(process.env.SITE_LON || DEFAULT_LOCATION.lon)
+  const { lat, lon } = configuredLocation()
   const meteorUrl =
       'https://meteorshowercal.com/api/v1/tonight' +
       `?lat=${lat}&lon=${lon}`
@@ -60,7 +60,7 @@ async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<Celest
       if (!Number.isFinite(zhr)) return null
       const detail = await fetchJson<MeteorShowerDetailResponse>(
           `https://meteorshowercal.com/api/v1/shower/${encodeURIComponent(shower.code)}` +
-          `?lat=${lat}&lon=${lon}&date=${now.toISOString().slice(0, 10)}`,
+            `?lat=${lat}&lon=${lon}&date=${toUtcDateString(now)}`,
       )
       return {
         name: shower.name,

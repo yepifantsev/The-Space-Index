@@ -8,3 +8,7 @@ export {
   resolveClockInput,
 } from '../../src/utils/format-helpers.ts'
 export type { ClockInput } from '../../src/utils/format-helpers.ts'
+
+export function toUtcDateString(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
