@@ -1,5 +1,5 @@
-name: 6-hour launches and satellites
-run-name: "6-hour launches and satellites: ${{ github.event_name }}"
+name: 6-hour jupiter saturn launches and satellites
+run-name: "6-hour jupiter saturn launches and satellites: ${{ github.event_name }}"
 
 on:
   workflow_dispatch:
@@ -12,5 +12,5 @@ jobs:
       id-token: write
     uses: ./.github/workflows/reusable-deploy.yml
     with:
-      source_names: "launches satellites news"
-      run_label: "6-hour launches and satellites"
+      source_names: "jupiter saturn launches satellites news"
+      run_label: "6-hour jupiter saturn launches and satellites"
