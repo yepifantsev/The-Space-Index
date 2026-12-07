@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.7.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.6...v1.7.0) (2026-12-07)
+
+### Features
+
+* adde altitude, azimuth and magnitude to Saturn and Jupiter, plus various minor adjustments ([145d795](https://github.com/yepifantsev/The-Space-Index/commit/145d7951acd141a405b79f86dce90f9699f0878b))
+* added two new panels, Jupiter and Saturn, for initial commit, wip ([0b7d41e](https://github.com/yepifantsev/The-Space-Index/commit/0b7d41ebe07dd3ea664db1ed67634839abded12e))
+* adding planets' moons tooltips, better visibility chary, better layout for planetary info, applying formula to convert plant shapes from circle to ellipse to account for oblateness, aligning that with surface features, replacing stroke outline with gradient fade that also scales and rotates. ([b2dc413](https://github.com/yepifantsev/The-Space-Index/commit/b2dc4130bcf52546b148163260b91a3c7a4931b0))
+* both planets alt and az now recalculate live every monute, like Moon ([572fe54](https://github.com/yepifantsev/The-Space-Index/commit/572fe540cb8114d16f2454b9e7045ef7ba347c0f))
+* calculating Jupiter apparent size for current date, appying reusable oblateness to calculatiuon, adding outline for max historic apparent diameter with label ([6be40e8](https://github.com/yepifantsev/The-Space-Index/commit/6be40e823f003cef5b5a833938151af87a3263c5))
+* converted Panel desciption titles from native to styled tooltips ([670263a](https://github.com/yepifantsev/The-Space-Index/commit/670263ae9b753373124aa607022c975ef0734d06))
+* updated Saturn oblateness applied to planet disk, bands, GRS, to fade outline, and to perihelic opposition outline with description - to be in line with Jupiter. ([b09c5ed](https://github.com/yepifantsev/The-Space-Index/commit/b09c5ed34e959d900352320df2a8364cdea13f02))
+
+### Bug Fixes
+
+* correcting position of moons on plotted line, correcting Satur's relative geocentic position, adding row for calcualted moon position from the planet on its tooltip ([15925e7](https://github.com/yepifantsev/The-Space-Index/commit/15925e7547dbd70cbd550bfb8093f7a2305110dc))
+* updating Saturn to be accurate in relative apparent size to Jupiter ([b5dc180](https://github.com/yepifantsev/The-Space-Index/commit/b5dc1807f7c85ba3cbd3b1ef833242609da61765))
+
+### Styles
+
+* minor style modifications for panels ([74b9538](https://github.com/yepifantsev/The-Space-Index/commit/74b95380ae01c1433a16c9fd74a12a8e67a54341))
+
+### Tests
+
+* updated tests after panel contents updates ([10e5f42](https://github.com/yepifantsev/The-Space-Index/commit/10e5f427f67d79769be43a9c3d57cbba9a8d0222))
+
+### Continuous Integration
+
+* promoted two new planets to 6-hour refresh workflow ([36979b0](https://github.com/yepifantsev/The-Space-Index/commit/36979b039e736655fe12809753aff79c7d0a7197))
+
 ## [1.6.6](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.5...v1.6.6) (2026-12-05)
 
 ### Bug Fixes
