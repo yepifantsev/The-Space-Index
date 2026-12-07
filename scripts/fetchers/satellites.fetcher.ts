@@ -3,8 +3,7 @@ import * as satellite from 'satellite.js'
 import { DEFAULT_LOCATION, type Coordinates } from '../lib/location.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import { title, attribution } from '../../src/formatters/satellites.formatter.ts'
-import type { ClockInput } from '../../src/formatters/transparency.formatter.ts'
-import { toUtcIso } from '../lib/time.ts'
+import { resolveClockInput, toUtcIso, type ClockInput } from '../lib/time.ts'
 
 export interface SatelliteSunDaily {
   sunrise?: string[]
@@ -107,7 +106,7 @@ function findNextPass(
 }
 
 function formatSatelliteRaw(raw: SatellitesRawPayload, now: ClockInput = new Date()): FormattedSatellitesData {
-  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const at = resolveClockInput(now)
   const lat = raw.location.lat
   const lon = raw.location.lon
   const twilightWindows: Array<[number, number]> = []

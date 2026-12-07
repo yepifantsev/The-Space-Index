@@ -1,4 +1,7 @@
 import type { AttributionLink } from './transparency.formatter'
+import { normalizeUtcIso } from '../utils/format-helpers.ts'
+
+export { normalizeUtcIso as toUtcIso } from '../utils/format-helpers.ts'
 
 /* Format raw space weather data, for now only Kp index */
 
@@ -27,12 +30,6 @@ export const attribution: AttributionLink = {
   url: 'https://noaa.gov',
 }
 
-export function toUtcIso(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return null
-  const normalized = value.trim().replace(' ', 'T')
-  return /(Z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`
-}
-
 export function formatRaw(raw: unknown): FormattedSpaceWeatherData {
   let rows: RawKpRecord[] = []
   if (Array.isArray(raw) && Array.isArray(raw[0])) {
@@ -45,7 +42,7 @@ export function formatRaw(raw: unknown): FormattedSpaceWeatherData {
   }
   const kp = rows
     .map((row) => ({
-      time: toUtcIso(row.time_tag),
+      time: normalizeUtcIso(row.time_tag),
       kp: Number(row.Kp ?? row.kp ?? row.kp_index),
     }))
     .filter((row): row is KpPoint => typeof row.time === 'string' && Number.isFinite(row.kp))

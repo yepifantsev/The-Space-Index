@@ -1,6 +1,7 @@
 /* Shared formatters for atmospheric transparency and seeing data */
 
 import type { TooltipRow } from '../utils/panel-helpers'
+import { formatChartValue, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 
 /* Interfaces modeling weather data structures */
 
@@ -64,7 +65,7 @@ export interface FormattedSeeingData {
   forecast: SevenTimerForecastPoint[]
 }
 
-export type ClockInput = Date | { now?: Date }
+export type { ClockInput } from '../utils/format-helpers.ts'
 
 export const title = 'Atmospheric Transparency'
 export const seeingAttribution: AttributionLink = { label: '7Timer!', url: 'https://www.7timer.info/' }
@@ -80,13 +81,11 @@ export const seeingTooltipLabel = 'Seeing'
 
 // Returns an array of tooltip rows for a given hour
 export function transparencyTooltipRows(hour: TransparencyTooltipInput): TooltipRow[] {
-  const reading = (value: number | null | undefined, unit = '', decimals = 2): string =>
-    typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(decimals)}${unit}` : 'No data'
   return [
-    { label: 'Transparency', value: reading(hour.extinction, ' mag / air mass') },
-    { label: 'AOD (550 nm)', value: reading(hour.aerosolOpticalDepth) },
-    { label: 'Dust', value: reading(hour.dust, ' μg/m³', 0) },
-    { label: 'Smoke/PM2.5', value: reading(hour.pm25, ' μg/m³', 0) },
+    { label: 'Transparency', value: formatChartValue(hour.extinction, ' mag / air mass') },
+    { label: 'AOD (550 nm)', value: formatChartValue(hour.aerosolOpticalDepth) },
+    { label: 'Dust', value: formatChartValue(hour.dust, ' μg/m³', 0) },
+    { label: 'Smoke/PM2.5', value: formatChartValue(hour.pm25, ' μg/m³', 0) },
   ]
 }
 
@@ -155,7 +154,7 @@ function formatSevenTimerForecast(
   ratingField: 'transparency' | 'seeing',
   now?: ClockInput,
 ): SevenTimerForecastPoint[] {
-  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const at = resolveClockInput(now)
   const init = String(raw?.init ?? '')
   const initIso = init.length === 10
     ? `${init.slice(0, 4)}-${init.slice(4, 6)}-${init.slice(6, 8)}T${init.slice(8, 10)}:00:00Z`

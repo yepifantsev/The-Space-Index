@@ -1,4 +1,5 @@
-import type { AttributionLink, ClockInput } from './transparency.formatter'
+import type { AttributionLink } from './transparency.formatter'
+import { resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 
 /* 
  * This formatter processes raw data from NASA/JPL Horizons to produce
@@ -127,7 +128,7 @@ export function formatRaw(
   raw: VisiblePlanetsRawPayload,
   now: ClockInput = new Date(),
 ): FormattedVisiblePlanetsData {
-  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const at = resolveClockInput(now)
   const planets = (raw.horizons ?? []).map((planet) => {
     const positions = parseHorizons(planet.text)
     const nearest = positions.reduce<(HorizonsPosition & { distance: number }) | null>((best, position) => {

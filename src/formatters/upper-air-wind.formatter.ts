@@ -1,5 +1,6 @@
-import type { AttributionLink, ClockInput } from './transparency.formatter'
+import type { AttributionLink } from './transparency.formatter'
 import type { WindHourPoint } from './wind.formatter'
+import { normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 
 /* 
  * Upper Air Wind data structures and functions
@@ -48,12 +49,6 @@ export function metersPerSecondToMph(value: number | null | undefined): number |
   return isFiniteNumber(value) ? value * METERS_PER_SECOND_TO_MPH : null
 }
 
-function toUtcIso(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return null
-  const normalized = value.trim().replace(' ', 'T')
-  return /(Z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`
-}
-
 // Calculate vector wind shear from upper and lower wind speeds and directions
 export function calcVectorWindShear(
   speedUpper: number | null | undefined,
@@ -79,7 +74,7 @@ export function formatRaw(
   raw: UpperAirWindRawPayload | null | undefined,
   now: ClockInput = new Date(),
 ): FormattedUpperAirWindData {
-  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const at = resolveClockInput(now)
   const hourly = raw?.hourly ?? {}
   const rows = (hourly.time ?? [])
     .map((time, index) => {
@@ -89,7 +84,7 @@ export function formatRaw(
       const dir250 = hourly.wind_direction_250hPa?.[index] ?? null
       const dir500 = hourly.wind_direction_500hPa?.[index] ?? null
       return {
-        time: toUtcIso(time),
+        time: normalizeUtcIso(time),
         jetSpeed: isFiniteNumber(speed250) && isFiniteNumber(speed300)
           ? Math.max(speed250, speed300)
           : null,

@@ -1,5 +1,7 @@
 const EASTERN_TIME_ZONE = 'America/New_York'
 
+export { formatChartValue } from './format-helpers.ts'
+
 export const SVG_NS = 'http://www.w3.org/2000/svg'
 
 // Chart tooltip row interface
@@ -26,13 +28,6 @@ export function svgElement<K extends keyof SVGElementTagNameMap>(
   for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value))
   if (text != null) element.textContent = text
   return element
-}
-
-// Format chart value with unit and decimals, fallback to 'No data' if value is not a number
-export function formatChartValue(value: number | null | undefined, unit = '', decimals = 2): string {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? `${value.toFixed(decimals)}${unit}`
-    : 'No data'
 }
 
 // Tooltip event handlers for chart elements

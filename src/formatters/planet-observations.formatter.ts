@@ -1,5 +1,6 @@
 import * as Astronomy from 'astronomy-engine'
 import type { AttributionLink } from './transparency.formatter'
+import { roundTo } from '../utils/format-helpers.ts'
 
 const AU_KM = 149597870.7
 const ARCSECONDS_PER_RADIAN = 206264.80624709636
@@ -302,8 +303,8 @@ export function calculatePlanetAltAz(lat: number, lon: number, body: Astronomy.B
   const equatorial = Astronomy.Equator(body, now, observer, true, true)
   const horizontal = Astronomy.Horizon(now, observer, equatorial.ra, equatorial.dec, 'normal')
   return {
-    altitude: Number(horizontal.altitude.toFixed(1)),
-    azimuth: Number(horizontal.azimuth.toFixed(1)),
+    altitude: roundTo(horizontal.altitude, 1),
+    azimuth: roundTo(horizontal.azimuth, 1),
   }
 }
 

@@ -1,5 +1,6 @@
 import * as Astronomy from 'astronomy-engine'
 import type { AttributionLink } from './transparency.formatter'
+import { normalizeUtcIso, roundTo } from '../utils/format-helpers.ts'
 
 const SYNODIC_MONTH_DAYS = 29.53058867
 const KNOWN_NEW_MOON_MS = Date.parse('2000-01-06T18:14:00Z')
@@ -99,12 +100,6 @@ export const attribution: AttributionLink[] = [
   { label: 'Open-Meteo', url: 'https://open-meteo.com' },
 ]
 
-function normalizeUtcIso(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return null
-  const normalized = value.trim().replace(' ', 'T')
-  return /(Z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`
-}
-
 function calculateMoonAge(now: Date): number {
   // Include a new Moon at the search boundary without counting a future event.
   const searchFrom = new Date(now.getTime() + 1000)
@@ -157,8 +152,8 @@ export function calculateMoonAltAz(lat: number, lon: number, now = new Date()): 
   const equatorial = Astronomy.Equator(Astronomy.Body.Moon, now, observer, true, true)
   const horizontal = Astronomy.Horizon(now, observer, equatorial.ra, equatorial.dec, 'normal')
   return {
-    altitude: Number(horizontal.altitude.toFixed(1)),
-    azimuth: Number(horizontal.azimuth.toFixed(1)),
+    altitude: roundTo(horizontal.altitude, 1),
+    azimuth: roundTo(horizontal.azimuth, 1),
   }
 }
 
@@ -224,9 +219,9 @@ export function calculateMoonLimbTilt(lat: number, lon: number, now = new Date()
   while (theta < -180) theta += 360
 
   return {
-    brightLimbPositionAngle: Number(chi.toFixed(1)),
-    parallacticAngle: Number(q.toFixed(1)),
-    tiltRelativeToHorizon: Number(theta.toFixed(1)),
+    brightLimbPositionAngle: roundTo(chi, 1),
+    parallacticAngle: roundTo(q, 1),
+    tiltRelativeToHorizon: roundTo(theta, 1),
   }
 }
 
@@ -262,10 +257,10 @@ export function calculateGeneralLunarSkyGlow(
 
   if (moonAltDeg <= 0 || k <= 0.001) {
     return {
-      phaseAngleDeg: Number(alphaDeg.toFixed(1)),
-      apparentMag: Number(apparentMag.toFixed(2)),
+      phaseAngleDeg: roundTo(alphaDeg, 1),
+      apparentMag: roundTo(apparentMag, 2),
       extinctedMag: null,
-      zenithSkySqm: Number(darkSkySqm.toFixed(2)),
+      zenithSkySqm: roundTo(darkSkySqm, 2),
     }
   }
 
@@ -284,10 +279,10 @@ export function calculateGeneralLunarSkyGlow(
   const zenithSkySqm = (20.7233 - Math.log((darkBrightness + moonBrightness) / 34.08)) / 0.92104
 
   return {
-    phaseAngleDeg: Number(alphaDeg.toFixed(1)),
-    apparentMag: Number(apparentMag.toFixed(2)),
-    extinctedMag: Number((apparentMag + extinction * moonAirMass).toFixed(2)),
-    zenithSkySqm: Number(zenithSkySqm.toFixed(2)),
+    phaseAngleDeg: roundTo(alphaDeg, 1),
+    apparentMag: roundTo(apparentMag, 2),
+    extinctedMag: roundTo(apparentMag + extinction * moonAirMass, 2),
+    zenithSkySqm: roundTo(zenithSkySqm, 2),
   }
 }
 

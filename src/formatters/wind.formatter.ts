@@ -1,4 +1,5 @@
-import type { AttributionLink, ClockInput } from './transparency.formatter'
+import type { AttributionLink } from './transparency.formatter'
+import { normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 
 /**
  * Wind formatter
@@ -32,24 +33,16 @@ export const attribution: AttributionLink = {
   url: 'https://open-meteo.com',
 }
 
-// convert date to UTC format.
-// TODO: this function is copied to several files - needs to be centralized
-function toUtcIso(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return null
-  const normalized = value.trim().replace(' ', 'T')
-  return /(Z|[+-]\d{2}:?\d{2})$/i.test(normalized) ? normalized : `${normalized}Z`
-}
-
 // Format raw wind data
 export function formatRaw(
   raw: WindRawPayload | null | undefined,
   now: ClockInput = new Date(),
 ): FormattedWindData {
-  const at = now instanceof Date ? now : now?.now instanceof Date ? now.now : new Date()
+  const at = resolveClockInput(now)
   const hourly = raw?.hourly ?? {}
   const forecast = (hourly.time ?? [])
     .map((time, index) => ({
-      time: toUtcIso(time),
+      time: normalizeUtcIso(time),
       speed: hourly.wind_speed_10m?.[index] ?? null,
     }))
     .filter((row): row is WindHourPoint =>
