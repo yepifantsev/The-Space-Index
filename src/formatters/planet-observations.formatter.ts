@@ -1,5 +1,5 @@
 import * as Astronomy from 'astronomy-engine'
-import type { AttributionLink } from './transparency.formatter'
+import type { AttributionLink } from '../types/attribution'
 import { roundTo } from '../utils/format-helpers.ts'
 
 const AU_KM = 149597870.7

@@ -1,5 +1,5 @@
 import * as Astronomy from 'astronomy-engine'
-import type { AttributionLink } from './transparency.formatter'
+import type { AttributionLink } from '../types/attribution'
 import { normalizeUtcIso, roundTo } from '../utils/format-helpers.ts'
 
 const SYNODIC_MONTH_DAYS = 29.53058867

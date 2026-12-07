@@ -33,7 +33,7 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 - [x] Consolidate duplicated pure helpers into an appropriate browser-safe utility; reuse existing helpers before adding new ones
 - [x] Check observer coordinates, astronomical constants, unit labels, and thresholds for cross-file duplication
 - [x] Centralize genuinely shared constants in a module that is safe for all consumers, including scripts when applicable
-- [ ] Unify overlapping payload and view-model interfaces where they represent the same contract; keep distinct API shapes explicit
+- [x] Unify overlapping payload and view-model interfaces where they represent the same contract; keep distinct API shapes explicit
 
 ### 3. Fetcher Shared Logic
 - [x] Audit `scripts/fetchers/*.fetcher.ts` for repeated API parameter construction, error/fallback payloads, and timestamp generation
@@ -42,7 +42,7 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 - [x] Preserve fetcher-specific API behavior and error reporting
 
 ### 4. TypeScript Strictness and Static Analysis
-- [ ] Compare contracts in `scripts/lib/fetcher.types.ts`, `src/formatters/`, and panel props; consolidate only genuinely duplicated types at a layer compatible with all consumers
+- [x] Compare contracts in `scripts/lib/fetcher.types.ts`, `src/formatters/`, and panel props; consolidate only genuinely duplicated types at a layer compatible with all consumers
 - [ ] Search `src/` and `scripts/` for `any`, `@ts-ignore`, and `as` assertions; replace unsafe raw-payload assertions with explicit types, guards, or narrowing
 - [ ] Enable `noUncheckedIndexedAccess` and `noUnusedLocals` in `tsconfig.json`, then resolve the resulting errors without weakening type safety
 - [ ] Verify ESLint rules cover Vue component consistency, unused variables, and import order; record any missing or unavailable lint setup
@@ -51,6 +51,6 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 
 ### 5. Tests, Build, and Completion
 - [ ] Extract duplicated test fixtures or mocks into shared test helpers only where this reduces real duplication
-- [ ] After each completed refactor phase, run `npm run typecheck` and `npm test`; run `npm run build` as well before marking that phase complete
+- [x] After each completed refactor phase, run `npm run typecheck` and `npm test`; run `npm run build` as well before marking that phase complete
 - [ ] Inspect production bundle chunks for accidental bloat after relevant frontend changes
 - [ ] Confirm intended behavior and visual output are preserved, and record any accepted deviations or deferred findings

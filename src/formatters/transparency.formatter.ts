@@ -2,13 +2,11 @@
 
 import type { TooltipRow } from '../utils/panel-helpers'
 import { formatChartValue, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
+import type { AttributionLink } from '../types/attribution'
+
+export type { AttributionLink } from '../types/attribution'
 
 /* Interfaces modeling weather data structures */
-
-export interface AttributionLink {
-  label: string
-  url: string
-}
 
 export interface TransparencyTooltipInput {
   extinction?: number | null

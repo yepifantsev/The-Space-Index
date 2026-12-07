@@ -4,24 +4,10 @@ import PanelCard from './PanelCard.vue'
 import PanelEmptyState from './PanelEmptyState.vue'
 import { formatLocationNavigation } from '../../utils/panel-helpers'
 import type { PanelSource } from './MetricPanel.vue'
-
-export interface SatelliteNextPass {
-  time: string
-  maxAltitude?: number | null
-  direction?: string | null
-}
-
-export interface SatelliteItem {
-  name: string
-  nextPass?: SatelliteNextPass | null
-}
-
-export interface SatellitesPanelData {
-  satellites?: SatelliteItem[]
-}
+import type { FormattedSatellitesData } from '../../formatters/satellites.formatter'
 
 const props = defineProps<{
-  source: PanelSource<SatellitesPanelData>
+  source: PanelSource<FormattedSatellitesData>
 }>()
 
 const satellites = computed(() =>

@@ -44,7 +44,9 @@ export interface MetricHourPoint {
   rating?: number | null
   spreadC?: number | null
   speed?: number | null
-  [key: string]: unknown
+  aerosolOpticalDepth?: number | null
+  dust?: number | null
+  pm25?: number | null
 }
 
 const SEEING_VALUES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.75] as const

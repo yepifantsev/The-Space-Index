@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
-import { chartTitle } from '../../formatters/dew-point.formatter'
+import MetricPanel, { type MetricPanelConfig, type PanelSource } from './MetricPanel.vue'
+import { chartTitle, type FormattedDewPointData } from '../../formatters/dew-point.formatter'
 import { STANDARD_METRIC_GRADIENT } from '../../constants/metric-chart'
 
 defineProps<{
-  source: PanelSource<MetricPanelData>
+  source: PanelSource<FormattedDewPointData>
 }>()
 
 const metric: MetricPanelConfig = {

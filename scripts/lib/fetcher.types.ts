@@ -1,4 +1,4 @@
-import type { AttributionLink } from '../../src/formatters/transparency.formatter.ts'
+import type { AttributionLink } from '../../src/types/attribution.ts'
 
 /* All fetchers will share one clean type definition */
 

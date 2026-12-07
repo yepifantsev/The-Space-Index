@@ -3,7 +3,13 @@ import * as satellite from 'satellite.js'
 import { configuredLocation, type Coordinates } from '../lib/location.ts'
 import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
-import { title, attribution } from '../../src/formatters/satellites.formatter.ts'
+import {
+  title,
+  attribution,
+  type FormattedSatellitesData,
+  type FormattedSatellite,
+  type SatellitePass,
+} from '../../src/formatters/satellites.formatter.ts'
 import { resolveClockInput, toUtcIso, type ClockInput } from '../lib/time.ts'
 
 export interface SatelliteSunDaily {
@@ -15,22 +21,6 @@ export interface SatellitesRawPayload {
   location: Coordinates
   tle: string
   sun: SatelliteSunDaily
-}
-
-export interface SatellitePass {
-  time: string
-  maxAltitude: number
-  direction: string
-}
-
-export interface FormattedSatellite {
-  name: string
-  noradId: string
-  nextPass: SatellitePass
-}
-
-export interface FormattedSatellitesData {
-  satellites: FormattedSatellite[]
 }
 
 interface OpenMeteoSunResponse {

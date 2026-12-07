@@ -1,4 +1,4 @@
-import type { AttributionLink } from './transparency.formatter'
+import type { AttributionLink } from '../types/attribution'
 
 /* NEO data structures and orbit formatters */
 

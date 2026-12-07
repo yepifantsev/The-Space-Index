@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
-import { vectorShearTitle } from '../../formatters/upper-air-wind.formatter'
+import MetricPanel, { type MetricPanelConfig, type PanelSource } from './MetricPanel.vue'
+import {
+  vectorShearTitle,
+  type FormattedVectorShearData,
+} from '../../formatters/upper-air-wind.formatter'
 import { STANDARD_METRIC_GRADIENT } from '../../constants/metric-chart'
 import { WIND_SPEED_UNIT } from '../../constants/units'
 
 defineProps<{
-  source: PanelSource<MetricPanelData>
+  source: PanelSource<FormattedVectorShearData>
 }>()
 
 const metric: MetricPanelConfig = {

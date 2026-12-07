@@ -1,4 +1,4 @@
-import type { AttributionLink } from './transparency.formatter'
+import type { AttributionLink } from '../types/attribution'
 import { normalizeUtcIso } from '../utils/format-helpers.ts'
 
 export { normalizeUtcIso as toUtcIso } from '../utils/format-helpers.ts'

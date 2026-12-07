@@ -252,6 +252,7 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
     data: {
       satellites: [{
         name: 'ISS (ZARYA)',
+        noradId: '25544',
         nextPass: {
           time: '2026-01-01T12:00:00Z',
           maxAltitude: 45,

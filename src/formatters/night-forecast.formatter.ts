@@ -1,4 +1,4 @@
-import type { AttributionLink } from './transparency.formatter'
+import type { AttributionLink } from '../types/attribution'
 import { normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 
 /* Cloud Cover forecast data structures and formatter */

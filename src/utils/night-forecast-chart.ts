@@ -1,4 +1,5 @@
 import { h } from '../h'
+import type { NightForecastHourPoint } from '../formatters/night-forecast.formatter'
 import {
   bindChartTooltip,
   formatChartValue,
@@ -8,13 +9,8 @@ import {
   type ChartTooltipController,
 } from './panel-helpers'
 
-export interface NightSkyHourPoint {
-  time: string
-  isDay?: boolean
-  cloudCoverHigh?: number | null
-  cloudCoverMid?: number | null
-  cloudCoverLow?: number | null
-}
+export type NightSkyHourPoint = Pick<NightForecastHourPoint, 'time'> &
+  Partial<Pick<NightForecastHourPoint, 'isDay' | 'cloudCoverHigh' | 'cloudCoverMid' | 'cloudCoverLow'>>
 
 type CloudLayerKey = 'cloudCoverHigh' | 'cloudCoverMid' | 'cloudCoverLow'
 

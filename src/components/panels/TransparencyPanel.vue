@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import MetricPanel, { type MetricPanelConfig, type MetricPanelData, type PanelSource } from './MetricPanel.vue'
-import { title } from '../../formatters/transparency.formatter'
+import MetricPanel, { type MetricPanelConfig, type PanelSource } from './MetricPanel.vue'
+import { title, type FormattedTransparencyData } from '../../formatters/transparency.formatter'
 import { MONOCHROME_METRIC_GRADIENT } from '../../constants/metric-chart'
 
 defineProps<{
-  source: PanelSource<MetricPanelData>
+  source: PanelSource<FormattedTransparencyData>
 }>()
 
 const metric: MetricPanelConfig = {

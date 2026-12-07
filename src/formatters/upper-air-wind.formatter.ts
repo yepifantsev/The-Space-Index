@@ -1,4 +1,4 @@
-import type { AttributionLink } from './transparency.formatter'
+import type { AttributionLink } from '../types/attribution'
 import type { WindHourPoint } from './wind.formatter'
 import { normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 

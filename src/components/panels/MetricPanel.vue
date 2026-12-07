@@ -8,7 +8,7 @@ import {
   type MetricHourPoint,
 } from '../../utils/metric-chart'
 import type { DateInput } from '../../utils/panel-helpers'
-import type { AttributionLink } from '../../formatters/transparency.formatter'
+import type { AttributionLink } from '../../types/attribution'
 
 export interface PanelSource<T = unknown> {
   name: string

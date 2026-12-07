@@ -9,7 +9,7 @@ import {
   type ChartTooltipController,
   type DateInput,
 } from '../../utils/panel-helpers'
-import type { AttributionLink } from '../../formatters/transparency.formatter'
+import type { AttributionLink } from '../../types/attribution'
 
 const props = withDefaults(
   defineProps<{
