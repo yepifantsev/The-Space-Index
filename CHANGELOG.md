@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.7.1](https://github.com/yepifantsev/The-Space-Index/compare/v1.7.0...v1.7.1) (2026-12-07)
+
+### Bug Fixes
+
+* **urls:** corrected fetcher and attribution URLs that were likely eaten up during code migration to TS. ([a6614a4](https://github.com/yepifantsev/The-Space-Index/commit/a6614a481f565b6c8a4f514b9bd6dc29725d9e81))
+
+### Code Refactoring
+
+* **css:** consolidate shared panel styles into style.css ([de282ab](https://github.com/yepifantsev/The-Space-Index/commit/de282ab9b3999f431842d95870abf2ded94476aa))
+* **ts:** audit of 'as' and 'any', resulting in adding plyload guards, removing unsafe assertions from panels and formatter, consolidated reusable guards ([a1392c1](https://github.com/yepifantsev/The-Space-Index/commit/a1392c108cd8026cc1e161360624bbd288d229eb))
+* **tsconfig:** project-wide code update after turning noUncheckedIndexedAccess and noUnusedLocals flags on ([1eb9d2a](https://github.com/yepifantsev/The-Space-Index/commit/1eb9d2a32fc4e735c3cf58e88aef9ec83d27be52))
+* **units:** factored out repeated unit and time conversions from formatters into shared format and panel helpers ([45d2386](https://github.com/yepifantsev/The-Space-Index/commit/45d2386d1dae930f7776ff4d8c463d497a2182c0))
+
+### Documentation
+
+* add code maintenance plan and agent instructions ([3a987fd](https://github.com/yepifantsev/The-Space-Index/commit/3a987fdc8db0169349fa41b21e9913e13a46ca63))
+* added more details to maintenance plan ([d917511](https://github.com/yepifantsev/The-Space-Index/commit/d91751198ed5d0a4251611833c5d7b0db5003772))
+* checked off several more confirmed items and updated remaining open ones for review at a later time ([edecc17](https://github.com/yepifantsev/The-Space-Index/commit/edecc17ee5c3577ff6f639ab0a153f6889e24229))
+* updated README based on refactor changes in this branch ([b6de19d](https://github.com/yepifantsev/The-Space-Index/commit/b6de19d4eb52a545f4c085eab1c0d3fa14a88247))
+* updated site description ([e46578d](https://github.com/yepifantsev/The-Space-Index/commit/e46578d9055c61a15888281853d8ca09a69ca1e1))
+
 ## [1.7.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.6.6...v1.7.0) (2026-12-07)
 
 ### Features
