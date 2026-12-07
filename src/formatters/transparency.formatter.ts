@@ -67,10 +67,10 @@ export interface FormattedSeeingData {
 export type ClockInput = Date | { now?: Date }
 
 export const title = 'Atmospheric Transparency'
-export const seeingAttribution: AttributionLink = { label: '7Timer!', url: 'https://7timer.info' }
+export const seeingAttribution: AttributionLink = { label: '7Timer!', url: 'https://www.7timer.info/' }
 export const attribution: AttributionLink[] = [
   seeingAttribution,
-  { label: 'Open-Meteo / CAMS', url: 'https://open-meteo.com' },
+  { label: 'Open-Meteo / CAMS', url: 'https://open-meteo.com/en/docs/air-quality-api' },
 ]
 export const seeingTitle = 'Astronomical Seeing'
 export const seeingTooltipLabel = 'Seeing'

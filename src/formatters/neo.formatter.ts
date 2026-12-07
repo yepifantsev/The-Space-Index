@@ -37,8 +37,8 @@ export interface NeoRawPayload {
 
 export const title = 'NEO Close Approaches'
 export const attribution: AttributionLink[] = [
-  { label: 'JPL CNEOS', url: 'https://nasa.gov' },
-  { label: 'JPL Sentry', url: 'https://nasa.gov' },
+  { label: 'JPL CNEOS', url: 'https://cneos.jpl.nasa.gov/ca/' },
+  { label: 'JPL Sentry', url: 'https://ssd-api.jpl.nasa.gov/sentry.api' },
 ]
 
 export const AU_TO_LD = 389.1704
@@ -158,7 +158,7 @@ export function formatRaw(raw: NeoRawPayload | null | undefined): FormattedNeoDa
         sentryInfo && Number.isFinite(sentryInfo.palermoMax) ? sentryInfo.palermoMax : null
       return {
         name,
-        sbdbUrl: `https://nasa.gov{encodeURIComponent(name)}`,
+        sbdbUrl: `https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(name)}`,
         date: String(row[index.cd] ?? ''),
         missDistanceLd: distanceAu * AU_TO_LD,
         relativeVelocityKph: Number(row[index.v_rel]) * 3600,

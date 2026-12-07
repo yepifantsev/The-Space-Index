@@ -95,7 +95,7 @@ export interface LiveMoonData extends MoonPhaseInfo, MoonLimbTilt {
 
 export const title = 'Moon Live'
 export const attribution: AttributionLink[] = [
-  { label: 'Astronomy', url: 'https://github.com' },
+  { label: 'Astronomy', url: 'https://github.com/cosinekitty/astronomy' },
   { label: 'Open-Meteo', url: 'https://open-meteo.com' },
 ]
 

@@ -44,7 +44,7 @@ export interface FormattedVisiblePlanetsData {
 export const title = 'Visible Planets Tonight'
 export const attribution: AttributionLink = {
   label: 'NASA/JPL Horizons',
-  url: 'https://nasa.gov',
+  url: 'https://ssd.jpl.nasa.gov/horizons/',
 }
 
 const PLANETS = [

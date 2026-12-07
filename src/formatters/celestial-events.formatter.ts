@@ -43,8 +43,8 @@ export interface FormattedCelestialEventsData {
 
 export const title = 'Active Meteor Showers & Comets'
 export const attribution: AttributionLink[] = [
-  { label: 'MSCal', url: 'https://meteorshowercal.com' },
-  { label: 'COBS', url: 'https://cobs.si' },
+  { label: 'MSCal', url: 'https://meteorshowercal.com/api/docs/' },
+  { label: 'COBS', url: 'https://www.cobs.si/' },
 ]
 
 
