@@ -1,32 +1,50 @@
 # Code Maintenance Flight Plan
 
 ## Goal
-Consolidate duplicated code, enforce strict TypeScript hygiene, and keep frontend (`src/`) and data-fetching scripts (`scripts/`) modular without altering visual output or breaking existing tests.
+Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the frontend (`src/`) and data-fetching scripts (`scripts/`) modular without altering visual output or breaking existing behavior.
 
 ## Architectural Rules for Deduplication
-- **Reactive / Lifecycle Logic** (`ref`, `computed`, `watch`, `onMounted`) -> `src/composables/use*.ts`
-- **Pure Functions / Formatting / Math** (no Vue imports) -> `src/utils/*.ts` or `src/formatters/*.ts`
-- **Repeated Template Markup + `<style>`** -> Reusable `.vue` components with props/slots
-- **Shared Magic Numbers / Thresholds / Labels** -> `src/constants/*.ts`
+- **Reactive / lifecycle logic** (`ref`, `computed`, `watch`, `onMounted`) -> `src/composables/use*.ts`
+- **Pure functions / formatting / math** (no Vue imports) -> `src/utils/*.ts` or `src/formatters/*.ts`
+- **Repeated template markup and styles** -> reusable `.vue` components with props/slots, or shared classes and CSS variables in `src/style.css`
+- **Shared constants** -> a browser-safe shared module in `src/constants/` or another location that can be imported safely by every consumer
+- **Data contracts** -> define shared types at the narrowest common layer; keep formatters browser-safe and do not import frontend modules into fetchers
+- Prefer removing genuine duplication over introducing abstractions for code that only looks similar.
 
 ## Checklist
 
-### 1. Deduplication & Architecture
-- [ ] Extract repeated stateful Vue logic into `src/composables/`
-- [ ] Move repeated pure calculations and formatting into `src/utils/` or `src/formatters/`
-- [ ] Consolidate repeated `<style scoped>` blocks (grids, metric rows, cards) into global utility classes or CSS variables in root CSS
-- [ ] Centralize duplicated constants and unify overlapping TypeScript interfaces
+### 1. Component and CSS Deduplication
+- [ ] Compare `JupiterPanel.vue` and `SaturnPanel.vue`; identify repeated SVG rendering, planet-shape calculations, observation metric markup, and scoped styles
+- [ ] Extract only genuinely shared planet rendering or metric markup into a reusable component or helper; preserve each planet's distinct rendering and calculations
+- [ ] Compare `DewPointPanel.vue`, `WindPanel.vue`, `JetStreamSpeedPanel.vue`, `VectorWindShearPanel.vue`, `TransparencyPanel.vue`, and `AstronomicalSeeingPanel.vue` with `MetricPanel.vue` and `src/utils/metric-chart.ts`
+- [ ] Route repeated metric charts, axes, tooltip behavior, and metric-grid presentation through existing shared implementations where appropriate
+- [ ] Compare `NewsPanel.vue`, `LaunchesPanel.vue`, `CelestialEventsPanel.vue`, `NeoPanel.vue`, and `SatellitesPanel.vue`; consolidate genuinely shared list spacing, badges, timestamps, and link styles into `PanelCard.vue` or shared CSS
+- [ ] Check other panel families for repeated Vue state or lifecycle logic and extract it to composables only when it depends on Vue reactivity or lifecycle
+- [ ] Verify the refactor preserves panel-specific behavior and visual output
 
-### 2. Dead Code & Dependency Hygiene
-- [ ] Run `npx knip` to find unused files, unreferenced exports, and orphaned dependencies across `src/` and `scripts/`
-- [ ] Run `npm outdated` and `npm audit` to check for stale or vulnerable packages
+### 2. Formatter Helpers and Constants
+- [ ] Audit `src/formatters/*.formatter.ts` for repeated date/time formatting, rounding, null fallbacks, and sorting
+- [ ] Consolidate duplicated pure helpers into an appropriate browser-safe utility; reuse existing helpers before adding new ones
+- [ ] Check observer coordinates, astronomical constants, unit labels, and thresholds for cross-file duplication
+- [ ] Centralize genuinely shared constants in a module that is safe for all consumers, including scripts when applicable
+- [ ] Unify overlapping payload and view-model interfaces where they represent the same contract; keep distinct API shapes explicit
 
-### 3. TypeScript & Linting Strictness
-- [ ] Audit and eliminate `any`, `@ts-ignore`, and unnecessary `as` assertions
-- [ ] Evaluate enabling `noUncheckedIndexedAccess` and `noUnusedLocals` in `tsconfig.json`
-- [ ] Verify ESLint rules cover Vue component consistency, unused variables, and import order
+### 3. Fetcher Shared Logic
+- [ ] Audit `scripts/fetchers/*.fetcher.ts` for repeated API parameter construction, error/fallback payloads, and timestamp generation
+- [ ] Reuse or extract shared fetcher logic into `scripts/lib/http.ts`, `scripts/lib/time.ts`, or another suitable scripts-only helper
+- [ ] Keep fetchers responsible for retrieving raw, unmodified payloads; do not move UI copy or formatting into the fetch layer
+- [ ] Preserve fetcher-specific API behavior and error reporting
 
-### 4. Build & Test Verification
-- [ ] Run `npm run typecheck`, `npm test`, and `npm run build` after each refactor step
-- [ ] Inspect production bundle chunks for accidental bloat
-- [ ] Extract duplicated test fixtures/mocks into shared test helpers
+### 4. TypeScript Strictness and Static Analysis
+- [ ] Compare contracts in `scripts/lib/fetcher.types.ts`, `src/formatters/`, and panel props; consolidate only genuinely duplicated types at a layer compatible with all consumers
+- [ ] Search `src/` and `scripts/` for `any`, `@ts-ignore`, and `as` assertions; replace unsafe raw-payload assertions with explicit types, guards, or narrowing
+- [ ] Enable `noUncheckedIndexedAccess` and `noUnusedLocals` in `tsconfig.json`, then resolve the resulting errors without weakening type safety
+- [ ] Verify ESLint rules cover Vue component consistency, unused variables, and import order; record any missing or unavailable lint setup
+- [ ] Run `npx knip`; remove or document unused files, exports, and dependencies it identifies
+- [ ] Run `npm outdated` and `npm audit`; review findings and document justified deferrals rather than applying unrelated or breaking upgrades
+
+### 5. Tests, Build, and Completion
+- [ ] Extract duplicated test fixtures or mocks into shared test helpers only where this reduces real duplication
+- [ ] After each completed refactor phase, run `npm run typecheck` and `npm test`; run `npm run build` as well before marking that phase complete
+- [ ] Inspect production bundle chunks for accidental bloat after relevant frontend changes
+- [ ] Confirm intended behavior and visual output are preserved, and record any accepted deviations or deferred findings
