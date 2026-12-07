@@ -1,6 +1,7 @@
 import { fetchJson } from '../lib/http.ts'
 import { DEFAULT_LOCATION } from '../lib/location.ts'
 import type { FetcherSource } from '../lib/fetcher.types.ts'
+import { WIND_SPEED_UNIT } from '../../src/constants/units.ts'
 import { 
   title, 
   attribution, 
@@ -21,7 +22,7 @@ async function fetchRaw(): Promise<WindRawPayload> {
   const raw = await fetchJson<OpenMeteoWindResponse>(
     'https://api.open-meteo.com/v1/forecast' +
     `?latitude=${lat}&longitude=${lon}` +
-    '&hourly=wind_speed_10m&wind_speed_unit=mph&timezone=UTC&past_hours=24&forecast_hours=72',
+    `&hourly=wind_speed_10m&wind_speed_unit=${WIND_SPEED_UNIT}&timezone=UTC&past_hours=24&forecast_hours=72`,
   )
   return { location: { lat, lon }, hourly: raw.hourly ?? {} }
 }

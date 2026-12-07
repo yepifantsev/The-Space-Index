@@ -31,8 +31,8 @@ Consolidate duplicated code, enforce strict TypeScript hygiene, and keep the fro
 ### 2. Formatter Helpers and Constants
 - [ ] Audit `src/formatters/*.formatter.ts` for repeated date/time formatting, rounding, null fallbacks, and sorting
 - [ ] Consolidate duplicated pure helpers into an appropriate browser-safe utility; reuse existing helpers before adding new ones
-- [ ] Check observer coordinates, astronomical constants, unit labels, and thresholds for cross-file duplication
-- [ ] Centralize genuinely shared constants in a module that is safe for all consumers, including scripts when applicable
+- [x] Check observer coordinates, astronomical constants, unit labels, and thresholds for cross-file duplication
+- [x] Centralize genuinely shared constants in a module that is safe for all consumers, including scripts when applicable
 - [ ] Unify overlapping payload and view-model interfaces where they represent the same contract; keep distinct API shapes explicit
 
 ### 3. Fetcher Shared Logic
