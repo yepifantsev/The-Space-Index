@@ -26,6 +26,7 @@ export interface PlanetMoonPosition {
   yArcsec: number
   behindPlanet: boolean
   overlappingDisk: boolean
+  magnitude?: number
 }
 
 export interface JupiterObservation {
@@ -100,7 +101,8 @@ function isPlanetMoonPosition(value: unknown): value is PlanetMoonPosition {
     isFiniteNumber(value.xArcsec) &&
     isFiniteNumber(value.yArcsec) &&
     isBoolean(value.behindPlanet) &&
-    isBoolean(value.overlappingDisk)
+    isBoolean(value.overlappingDisk) &&
+    (value.magnitude === undefined || isFiniteNumber(value.magnitude))
 }
 
 export function isJupiterObservation(value: unknown): value is JupiterObservation {
@@ -191,22 +193,40 @@ function skyBasis(direction: { x: number; y: number; z: number }): {
   }
 }
 
+const MOON_PHOTOMETRY: Record<string, { v10: number; phaseSlope: number }> = {
+  Io: { v10: -1.68, phaseSlope: 0.03 },
+  Europa: { v10: -1.41, phaseSlope: 0.02 },
+  Ganymede: { v10: -2.09, phaseSlope: 0.03 },
+  Callisto: { v10: -1.05, phaseSlope: 0.04 },
+  Titan: { v10: -1.28, phaseSlope: 0.015 },
+}
+
+function calculateMoonMagnitude(name: string, illumination: Astronomy.IlluminationInfo): number | undefined {
+  const photometry = MOON_PHOTOMETRY[name]
+  if (!photometry) return undefined
+  const distanceTerm = 5 * Math.log10(illumination.helio_dist * illumination.geo_dist)
+  return roundTo(photometry.v10 + distanceTerm + photometry.phaseSlope * illumination.phase_angle, 2)
+}
+
 function projectedMoon(
   name: string,
   relativePosition: { x: number; y: number; z: number },
   basis: ReturnType<typeof skyBasis>,
   angularDiameterArcsec: number,
+  illumination?: Astronomy.IlluminationInfo,
 ): PlanetMoonPosition {
   const xArcsec = (dot(relativePosition, basis.east) / basis.distanceAu) * ARCSECONDS_PER_RADIAN
   const yArcsec = (dot(relativePosition, basis.north) / basis.distanceAu) * ARCSECONDS_PER_RADIAN
   const behindPlanet = dot(relativePosition, basis.direction) > 0
   const overlappingDisk = Math.hypot(xArcsec, yArcsec) <= angularDiameterArcsec / 2
+  const magnitude = illumination ? calculateMoonMagnitude(name, illumination) : undefined
   return {
     name,
     xArcsec,
     yArcsec,
     behindPlanet,
     overlappingDisk,
+    ...(magnitude !== undefined ? { magnitude } : {}),
   }
 }
 
@@ -256,12 +276,16 @@ export function formatJupiterObservation(
   const ephemeris = raw.data?.[0]
   if (!ephemeris) throw new Error('IMCCE Jupiter ephemeris did not include an observation')
 
-  const altAzMag = calculatePlanetAltAzMag(
-    observer.lat,
-    observer.lon,
-    Astronomy.Body.Jupiter,
-    now,
-  )
+  const illumination = Astronomy.Illumination(Astronomy.Body.Jupiter, now)
+  const altAzMag = {
+    ...calculatePlanetAltAzMag(
+      observer.lat,
+      observer.lon,
+      Astronomy.Body.Jupiter,
+      now,
+    ),
+    magnitude: illumination.mag,
+  }
   const distanceAu = requiredNumber(ephemeris.Dobs, 'Jupiter distance')
   const angularDiameterArcsec = requiredNumber(ephemeris['App. Radius'], 'Jupiter apparent radius') * 2
   const subObserverLatitudeDeg = requiredNumber(ephemeris['SEP lat'], 'Jupiter sub-observer latitude')
@@ -293,7 +317,7 @@ export function formatJupiterObservation(
     { name: 'Ganymede', position: moonVectors.ganymede },
     { name: 'Callisto', position: moonVectors.callisto },
   ].map(({ name, position }) =>
-    projectedMoon(name, position, basis, angularDiameterArcsec),
+    projectedMoon(name, position, basis, angularDiameterArcsec, illumination),
   )
 
   return {
@@ -354,12 +378,16 @@ export function formatSaturnObservation(
 ): SaturnObservation {
   if (raw.error) throw new Error(`Horizons Titan ephemeris failed: ${raw.error}`)
 
-  const altAzMag = calculatePlanetAltAzMag(
-    observer.lat,
-    observer.lon,
-    Astronomy.Body.Saturn,
-    now,
-  )
+  const illumination = Astronomy.Illumination(Astronomy.Body.Saturn, now)
+  const altAzMag = {
+    ...calculatePlanetAltAzMag(
+      observer.lat,
+      observer.lon,
+      Astronomy.Body.Saturn,
+      now,
+    ),
+    magnitude: illumination.mag,
+  }
   const titanGeocentric = parseHorizonsVector(raw.result)
   const saturnPosition = Astronomy.GeoVector(Astronomy.Body.Saturn, now, true)
   const titanRelative = {
@@ -390,7 +418,7 @@ export function formatSaturnObservation(
     altAzMag,
     ringOpeningAngleDeg,
     northPolePositionAngleDeg,
-    moons: [projectedMoon('Titan', titanRelative, basis, angularDiameterArcsec)],
+    moons: [projectedMoon('Titan', titanRelative, basis, angularDiameterArcsec, illumination)],
   }
 }
 

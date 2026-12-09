@@ -456,7 +456,6 @@ describe('source panel matrix', () => {
       ['Distance from planet', '55.6″'],
       ['East–West offset', '55.0″ W'],
       ['North–South offset', '8.0″ N'],
-      ['Position relative to disk', 'off disk'],
     ])
 
     const jupiter = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)

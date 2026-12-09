@@ -8,12 +8,17 @@ import {
 } from '../../utils/panel-helpers'
 import type { PlanetMoonPosition } from '../../formatters/planet-observations.formatter'
 
+const MIN_MOON_RADIUS = 2.2
+const MAX_MOON_RADIUS = 4.8
+const BRIGHT_MAG = 4.5 // Ganymede / Io near opposition
+const FAINT_MAG = 10.5 // Rhea / Tethys / Dione range
+
+
 const props = withDefaults(defineProps<{
   moons: PlanetMoonPosition[]
   planetName: string
   positionTitle: string
   showMoonTooltips?: boolean
-  includeDiskPosition?: boolean
   eastOnLeft?: boolean
 }>(), {
   showMoonTooltips: false,
@@ -25,6 +30,12 @@ const tooltip = ref<InstanceType<typeof ChartTooltip> | null>(null)
 const tooltipController: ChartTooltipController = {
   show: (event, rows, time, title) => tooltip.value?.show?.(event, rows, time, title),
   hide: () => tooltip.value?.hide?.(),
+}
+
+function moonRadius(magnitude?: number): number {
+  if (typeof magnitude !== 'number' || !Number.isFinite(magnitude)) return 3.5
+  const t = Math.max(0, Math.min(1, (FAINT_MAG - magnitude) / (FAINT_MAG - BRIGHT_MAG)))
+  return Number((MIN_MOON_RADIUS + t * (MAX_MOON_RADIUS - MIN_MOON_RADIUS)).toFixed(2))
 }
 
 const plottedMoons = computed(() => {
@@ -39,6 +50,7 @@ const plottedMoons = computed(() => {
     cx: 160 + eastWestDirection * moon.xArcsec * scale,
     cy: 62 - moon.yArcsec * scale,
     color: colors[index % colors.length],
+    r: moonRadius(moon.magnitude),
   }))
 })
 
@@ -51,11 +63,6 @@ function formatOffset(value: number, positive: string, negative: string): string
   return `${Math.abs(value).toFixed(1)}″ ${value > 0 ? positive : negative}`
 }
 
-function moonPosition(moon: PlanetMoonPosition): string {
-  const disk = moon.overlappingDisk ? 'against disk' : 'off disk'
-  return `${disk}`
-}
-
 function tooltipRows(moon: PlanetMoonPosition): TooltipRow[] {
   const separation = Math.hypot(moon.xArcsec, moon.yArcsec)
   const rows: TooltipRow[] = [
@@ -63,8 +70,8 @@ function tooltipRows(moon: PlanetMoonPosition): TooltipRow[] {
     { label: 'East–West offset', value: formatOffset(moon.xArcsec, 'E', 'W') },
     { label: 'North–South offset', value: formatOffset(moon.yArcsec, 'N', 'S') },
   ]
-  if (props.includeDiskPosition) {
-    rows.push({ label: 'Position relative to disk', value: moonPosition(moon) })
+  if (typeof moon.magnitude === 'number') {
+    rows.push({ label: 'Magnitude', value: moon.magnitude.toFixed(1) })
   }
   return rows
 }
@@ -90,12 +97,11 @@ function moonEvents(moon: PlanetMoonPosition) {
     >
       <line x1="20" y1="62" x2="300" y2="62" class="satellite-axis" />
       <line x1="160" y1="12" x2="160" y2="112" class="satellite-axis" />
-      <circle cx="160" cy="62" r="1" class="satellite-planet-center" />
       <g v-for="moon in plottedMoons" :key="moon.name">
         <circle
           :cx="moon.cx"
           :cy="moon.cy"
-          r="4"
+          :r="moon.r"
           :fill="moon.color"
           :opacity="moon.behindPlanet && moon.overlappingDisk ? 0.5 : 1"
           :class="{ 'satellite-marker-interactive': showMoonTooltips }"
@@ -155,10 +161,6 @@ function moonEvents(moon: PlanetMoonPosition) {
   stroke: #39405c;
   stroke-width: 1;
   stroke-dasharray: 3 4;
-}
-
-.satellite-planet-center {
-  fill: #e6e8f0;
 }
 
 .satellite-marker-interactive {
