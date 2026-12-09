@@ -414,12 +414,7 @@ export function formatSaturnObservation(
 
   const moons = rawMoons.map(({ name, response }) => {
     if (response.error) throw new Error(`Horizons ${name} ephemeris failed: ${response.error}`)
-    const moonGeocentric = parseHorizonsVector(response.result)
-    const moonRelative = {
-      x: moonGeocentric.x - saturnPosition.x,
-      y: moonGeocentric.y - saturnPosition.y,
-      z: moonGeocentric.z - saturnPosition.z,
-    }
+    const moonRelative = parseHorizonsVector(response.result)
     return projectedMoon(name, moonRelative, basis, angularDiameterArcsec, illumination)
   })
 
