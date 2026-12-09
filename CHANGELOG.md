@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.8.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.7.1...v1.8.0) (2026-12-09)
+
+### Features
+
+* **moons:** added major moons magnitude info and logic to scale them on chart relative to mag ([9d1b04d](https://github.com/yepifantsev/The-Space-Index/commit/9d1b04d6ad7afc00488ed5c15c18ee691e65ec33))
+* **Saturn:** added 3 more Saturnian moons and updated logic to work with multiple moons ([6d178ad](https://github.com/yepifantsev/The-Space-Index/commit/6d178ad00054b0b03d64c11271ffcdc876e5e1da))
+* **Saturn:** applied same transforamtion to Saturn and its moon ([21650cb](https://github.com/yepifantsev/The-Space-Index/commit/21650cb84d53b449781d006fab3ac891fc2ec5ef))
+* **Saturn:** updated formulas, calculations and styles to render signed Saturn ring orientation and soft elliptical cloud bands ([ae06657](https://github.com/yepifantsev/The-Space-Index/commit/ae066572b0a1328ae36f6104a7fe5a99d1d746c2))
+* **Jupiter:** applied more realistic cound bands blurring to Jupiter, similar to Saturn ([667dcd1](https://github.com/yepifantsev/The-Space-Index/commit/667dcd1b454339781cc0ef15e30253094f9bb42d))
+* **Jupiter:** continuing with updates to flip charts to adopt more conventional west=right direction. This affects planet, GRS, its rotation axis angle, and all plotted satellites ([f3458ec](https://github.com/yepifantsev/The-Space-Index/commit/f3458ecf4c60bbe93cd28290feede6a61765ec70))
+* **Jupiter:** worked on GRS: adjusted its site, outline colors, and implemented formula to make its movement dynamic. ([ff27491](https://github.com/yepifantsev/The-Space-Index/commit/ff274910b3f98309489aa2aa8530042559841dc6))
+* **ui:** added ability to switch between planet and moons view, aligned both charts to match, re-aligned panels layouts ([dab30d2](https://github.com/yepifantsev/The-Space-Index/commit/dab30d2593363b75dc15966ab878e35679d6e165))
+
+### Bug Fixes
+
+* **ts:** addressing typecheck ([f936409](https://github.com/yepifantsev/The-Space-Index/commit/f9364096574323f166a8573eaaf65ac5c675a90f))
+* **Saturn:** correct issue with incorrect angular separation for Saturn moons ([e637665](https://github.com/yepifantsev/The-Space-Index/commit/e6376656ec5dc5c309976df88d7e5a84ad488747))
+
 ## [1.7.1](https://github.com/yepifantsev/The-Space-Index/compare/v1.7.0...v1.7.1) (2026-12-07)
 
 ### Bug Fixes
