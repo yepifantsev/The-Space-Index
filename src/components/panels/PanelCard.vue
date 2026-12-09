@@ -56,21 +56,27 @@ const attributionLinks = computed<AttributionLink[]>(() => {
 
 <template>
   <section :id="id" class="card">
-    <h2>
-      {{ title }}
-      <button
-        v-if="titleInfo"
-        type="button"
-        class="panel-title-info"
-        :aria-label="`Information about ${title}`"
-        :aria-describedby="`${id}-title-info-description`"
-        v-on="titleInfoEvents"
-      >&#9432;</button>
-      <span
-        v-if="titleInfo"
-        :id="`${id}-title-info-description`"
-        class="panel-title-info-description"
-      >{{ titleInfo }}</span>
+    <h2 class="panel-header">
+      <span class="panel-title-group">
+        {{ title }}
+        <button
+          v-if="titleInfo"
+          type="button"
+          class="panel-title-info"
+          :aria-label="`Information about ${title}`"
+          :aria-describedby="`${id}-title-info-description`"
+          v-on="titleInfoEvents"
+        >&#9432;</button>
+        <span
+          v-if="titleInfo"
+          :id="`${id}-title-info-description`"
+          class="panel-title-info-description"
+        >{{ titleInfo }}</span>
+      </span>
+
+      <span v-if="$slots['header-actions']" class="panel-header-actions">
+        <slot name="header-actions" />
+      </span>
     </h2>
 
     <div class="card-body">
@@ -95,6 +101,19 @@ const attributionLinks = computed<AttributionLink[]>(() => {
 </template>
 
 <style scoped>
+.panel-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.panel-header-actions {
+  font-size: 0.78rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .panel-title-info-description {
   position: absolute;
   width: 1px;
@@ -106,4 +125,5 @@ const attributionLinks = computed<AttributionLink[]>(() => {
   white-space: nowrap;
   border: 0;
 }
+
 </style>

@@ -82,9 +82,6 @@ function moonEvents(moon: PlanetMoonPosition) {
 
 <template>
   <div class="satellite-chart">
-    <p class="satellite-chart-heading">
-      {{ props.positionTitle }} · east {{ props.eastOnLeft ? 'left' : 'right' }} · north up
-    </p>
     <svg
       class="satellite-chart-svg"
       viewBox="0 0 320 124"
@@ -137,11 +134,10 @@ function moonEvents(moon: PlanetMoonPosition) {
 
 <style scoped>
 .satellite-chart {
-  margin-top: 0.25rem;
+  min-height: 150px;
   font-size: 0.76rem;
 }
 
-.satellite-chart-heading,
 .satellite-chart-note {
   margin: 0.25rem 0;
   color: #9aa0b4;
@@ -149,6 +145,7 @@ function moonEvents(moon: PlanetMoonPosition) {
 }
 
 .satellite-chart-svg {
+  padding-top: 5px;
   display: block;
   width: 100%;
   height: 114px;

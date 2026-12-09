@@ -315,12 +315,10 @@ describe('source panel matrix', () => {
       .toContain('GRS (far side)')
   })
 
-  test('Jupiter moon chart uses east-left while Saturn keeps east-right', () => {
+  test('Jupiter and Saturn moon charts uses east-left', () => {
     const jupiter = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
     const jupiterChart = jupiter.get('.satellite-chart')
     const jupiterMarker = jupiterChart.get('circle.satellite-marker-interactive')
-    expect(jupiterChart.get('.satellite-chart-heading').text())
-      .toBe('Jovian moons position · east left · north up')
     expect(jupiterChart.get('.satellite-chart-svg').attributes('aria-label'))
       .toBe('Jupiter moon positions, north up and east to the left')
     expect(Number(jupiterMarker.attributes('cx'))).toBeLessThan(160)
@@ -329,8 +327,6 @@ describe('source panel matrix', () => {
 
     const saturn = mountPanel('saturn', requireDefined(goodFixtures.saturn).data)
     const saturnChart = saturn.get('.satellite-chart')
-    expect(saturnChart.get('.satellite-chart-heading').text())
-      .toBe('Titan position · east left · north up')
     expect(saturnChart.get('.satellite-chart-svg').attributes('aria-label'))
       .toBe('Saturn moon positions, north up and east to the left')
     expect(saturnChart.findAll('.satellite-axis-label').map((label) => label.text()))
@@ -339,6 +335,40 @@ describe('source panel matrix', () => {
       .toBeGreaterThan(160)
     expect(saturn.get('.saturn-east-left-view').attributes('transform'))
       .toBe('translate(180 0) scale(-1 1)')
+  })
+
+  test.each([
+    ['jupiter', 'Jovian moons', 'Planet disk'],
+    ['saturn', 'Saturnian moons', 'Planet disk'],
+  ] as const)('%s header toggle switches between planet disk and moons view', async (panel, moonsLabel, diskLabel) => {
+    const wrapper = mountPanel(panel, requireDefined(goodFixtures[panel]).data)
+    const toggle = wrapper.get('.soft-view-link')
+    const disk = wrapper.get('.planet-disk-view')
+    const moons = wrapper.get('.planet-moons-view')
+
+    // Initial state: planet disk shown, moons chart hidden
+    expect(toggle.text()).toBe(moonsLabel)
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(disk.attributes('style') ?? '').not.toContain('display: none')
+    expect(moons.attributes('style') ?? '').toContain('display: none')
+
+    // Switch to moons view
+    await toggle.trigger('click')
+    expect(toggle.text()).toBe(diskLabel)
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(disk.attributes('style') ?? '').toContain('display: none')
+    expect(moons.attributes('style') ?? '').not.toContain('display: none')
+
+    // Switch back to planet disk view
+    await toggle.trigger('click')
+    expect(toggle.text()).toBe(moonsLabel)
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(disk.attributes('style') ?? '').not.toContain('display: none')
+    expect(moons.attributes('style') ?? '').toContain('display: none')
+
+    // Empty state hides the toggle button
+    await clearSourceData(wrapper, panel)
+    expect(wrapper.find('.soft-view-link').exists()).toBe(false)
   })
 
   test.each([
