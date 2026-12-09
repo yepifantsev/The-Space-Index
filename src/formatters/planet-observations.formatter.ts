@@ -154,7 +154,7 @@ export const jupiterAttribution: AttributionLink[] = [
 ]
 
 export const saturnAttribution: AttributionLink[] = [
-  { label: 'NASA/JPL Horizons', url: 'https://ssd.jpl.nasa.gov/horizons/' },
+  { label: 'NASA/JPL', url: 'https://ssd.jpl.nasa.gov/horizons/' },
   { label: 'Astronomy', url: 'https://github.com/cosinekitty/astronomy' },
 ]
 

@@ -6,7 +6,6 @@ import {
   formatJupiterObservation,
   formatSaturnObservation,
 } from '../src/formatters/planet-observations.formatter.ts'
-import { requireDefined } from './helpers/required.ts'
 
 const now = new Date('2026-01-01T00:00:00Z')
 const observer = { lat: 51.4769, lon: -0.0005 }
