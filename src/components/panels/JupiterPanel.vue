@@ -86,7 +86,7 @@ function grsStyle(): Record<string, string> {
     :title="source.title"
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
-    title-info="The planet illustration is north-up. Its cloud bands and Great Red Spot are rotated by the pole position angle."
+    title-info="The planet illustration is north-up with east on the left. Its cloud bands and Great Red Spot are rotated by the pole position angle."
   >
     <div v-if="observation == null" class="muted">
       {{ source.data == null ? 'Data not available yet.' : 'Observation data is incomplete.' }}
@@ -96,7 +96,7 @@ function grsStyle(): Record<string, string> {
         class="planet-illustration"
         viewBox="0 0 180 128"
         role="img"
-        aria-label="Illustration of Jupiter with its visible cloud bands and Great Red Spot"
+        aria-label="North-up illustration of Jupiter with east on the left, its cloud bands, and Great Red Spot"
       >
         <defs>
           <clipPath id="jupiter-disk-clip">
@@ -113,56 +113,58 @@ function grsStyle(): Record<string, string> {
           </radialGradient>
         </defs>
 
-        <!-- Rotate the entire oblate planet (disk + bands + GRS + limb fade) together -->
-        <g :transform="featureTransform">
-          <g :transform="sizeTransform" class="jupiter-apparent-size">
-            <g clip-path="url(#jupiter-disk-clip)">
-              <!-- Base Jupiter disk -->
-              <ellipse
-                cx="90"
-                cy="64"
-                rx="43"
-                ry="40.21"
-                fill="url(#jupiter-disk-shade)"
-              />
+        <g class="jupiter-east-left-view" transform="translate(180 0) scale(-1 1)">
+          <!-- Rotate the entire oblate planet (disk + bands + GRS + limb fade) together -->
+          <g :transform="featureTransform">
+            <g :transform="sizeTransform" class="jupiter-apparent-size">
+              <g clip-path="url(#jupiter-disk-clip)">
+                <!-- Base Jupiter disk -->
+                <ellipse
+                  cx="90"
+                  cy="64"
+                  rx="43"
+                  ry="40.21"
+                  fill="url(#jupiter-disk-shade)"
+                />
 
-              <!-- Cloud bands squashed to match oblateness -->
-              <g :transform="`translate(90, 64) scale(1, ${OBLATENESS_RATIO}) translate(-90, -64)`" fill="none">
-                <path d="M 38 39 Q 90 44 142 39" stroke="#f0d7ae" stroke-width="9" opacity="0.82" />
-                <path d="M 35 52 Q 90 57 145 52" stroke="#9e684c" stroke-width="8" opacity="0.92" />
-                <path d="M 33 65 Q 90 69 147 65" stroke="#d7a977" stroke-width="9" opacity="0.9" />
-                <path d="M 36 78 Q 90 82 144 78" stroke="#875740" stroke-width="8" opacity="0.85" />
-                <path d="M 42 91 Q 90 94 138 91" stroke="#e0bf91" stroke-width="8" opacity="0.85" />
+                <!-- Cloud bands squashed to match oblateness -->
+                <g :transform="`translate(90, 64) scale(1, ${OBLATENESS_RATIO}) translate(-90, -64)`" fill="none">
+                  <path d="M 38 39 Q 90 44 142 39" stroke="#f0d7ae" stroke-width="9" opacity="0.82" />
+                  <path d="M 35 52 Q 90 57 145 52" stroke="#9e684c" stroke-width="8" opacity="0.92" />
+                  <path d="M 33 65 Q 90 69 147 65" stroke="#d7a977" stroke-width="9" opacity="0.9" />
+                  <path d="M 36 78 Q 90 82 144 78" stroke="#875740" stroke-width="8" opacity="0.85" />
+                  <path d="M 42 91 Q 90 94 138 91" stroke="#e0bf91" stroke-width="8" opacity="0.85" />
+                </g>
+
+                <!-- Great Red Spot -->
+                <ellipse
+                  v-if="liveGreatRedSpot?.visible"
+                  class="jupiter-great-red-spot"
+                  v-bind="grsStyle()"
+                  ry="2.5"
+                  fill="#bd5c42"
+                  stroke="#c26a50"
+                  stroke-width="1"
+                />
               </g>
 
-              <!-- Great Red Spot -->
-              <ellipse
-                v-if="liveGreatRedSpot?.visible"
-                class="jupiter-great-red-spot"
-                v-bind="grsStyle()"
-                ry="2.5"
-                fill="#bd5c42"
-                stroke="#b26a40"
-                stroke-width="1"
-              />
+              <!-- Slightly larger (+0.5px) limb fade eliminates the anti-aliased edge fringe -->
+              <ellipse cx="90" cy="64" rx="43.5" ry="40.71" fill="url(#jupiter-limb-fade)" />
             </g>
 
-            <!-- Slightly larger (+0.5px) limb fade eliminates the anti-aliased edge fringe -->
-            <ellipse cx="90" cy="64" rx="43.5" ry="40.71" fill="url(#jupiter-limb-fade)" />
+            <!-- Subtle max-opposition reference outline (50.1" = 100% scale) -->
+            <ellipse
+              cx="90"
+              cy="64"
+              rx="43"
+              ry="40.21"
+              fill="none"
+              stroke="#ffffff"
+              stroke-opacity="0.24"
+              stroke-dasharray="2 3"
+              stroke-width="0.75"
+            />
           </g>
-
-          <!-- Subtle max-opposition reference outline (50.1" = 100% scale) -->
-          <ellipse
-            cx="90"
-            cy="64"
-            rx="43"
-            ry="40.21"
-            fill="none"
-            stroke="#ffffff"
-            stroke-opacity="0.24"
-            stroke-dasharray="2 3"
-            stroke-width="0.75"
-          />
         </g>
         <text x="20" y="114" class="perihelic-opposition-caption">Max D = 50.1″ (perihelic opposition)</text>
       </svg>
@@ -190,7 +192,13 @@ function grsStyle(): Record<string, string> {
         <div><strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>
       </div>
 
-      <SatellitePositionChart :moons="observation.moons" planet-name="Jupiter" position-title="Jovian moons position" show-moon-tooltips />
+      <SatellitePositionChart
+        :moons="observation.moons"
+        planet-name="Jupiter"
+        position-title="Jovian moons position"
+        show-moon-tooltips
+        east-on-left
+      />
     </div>
   </PanelCard>
 </template>

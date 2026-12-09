@@ -14,8 +14,10 @@ const props = withDefaults(defineProps<{
   positionTitle: string
   showMoonTooltips?: boolean
   includeDiskPosition?: boolean
+  eastOnLeft?: boolean
 }>(), {
   showMoonTooltips: false,
+  eastOnLeft: false,
 })
 
 const colors = ['#ffd166', '#8dd3ff', '#c4a7ff', '#ff9f80']
@@ -31,9 +33,10 @@ const plottedMoons = computed(() => {
     ...props.moons.map((moon) => Math.hypot(moon.xArcsec, moon.yArcsec)),
   )
   const scale = 136 / maxDistance
+  const eastWestDirection = props.eastOnLeft ? -1 : 1
   return props.moons.map((moon, index) => ({
     ...moon,
-    cx: 160 + moon.xArcsec * scale,
+    cx: 160 + eastWestDirection * moon.xArcsec * scale,
     cy: 62 - moon.yArcsec * scale,
     color: colors[index % colors.length],
   }))
@@ -79,12 +82,14 @@ function moonEvents(moon: PlanetMoonPosition) {
 
 <template>
   <div class="satellite-chart">
-    <p class="satellite-chart-heading">{{ props.positionTitle }} · east right · north up</p>
+    <p class="satellite-chart-heading">
+      {{ props.positionTitle }} · east {{ props.eastOnLeft ? 'left' : 'right' }} · north up
+    </p>
     <svg
       class="satellite-chart-svg"
       viewBox="0 0 320 124"
       role="img"
-      :aria-label="`${planetName} moon positions, north up and east to the right`"
+      :aria-label="`${planetName} moon positions, north up and east to the ${props.eastOnLeft ? 'left' : 'right'}`"
     >
       <line x1="20" y1="62" x2="300" y2="62" class="satellite-axis" />
       <line x1="160" y1="12" x2="160" y2="112" class="satellite-axis" />
@@ -105,8 +110,8 @@ function moonEvents(moon: PlanetMoonPosition) {
           <title v-if="!showMoonTooltips">{{ moon.name }}</title>
         </circle>
       </g>
-      <text x="15" y="60" class="satellite-axis-label">W</text>
-      <text x="295" y="60" class="satellite-axis-label">E</text>
+      <text x="15" y="60" class="satellite-axis-label">{{ props.eastOnLeft ? 'E' : 'W' }}</text>
+      <text x="295" y="60" class="satellite-axis-label">{{ props.eastOnLeft ? 'W' : 'E' }}</text>
       <text x="162" y="13" class="satellite-axis-label">N</text>
       <text x="162" y="115" class="satellite-axis-label">S</text>
     </svg>

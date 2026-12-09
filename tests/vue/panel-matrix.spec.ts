@@ -292,13 +292,18 @@ describe('source panel matrix', () => {
     vi.setSystemTime(observedAt)
     const wrapper = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
     await nextTick()
+    expect(wrapper.get('.jupiter-east-left-view').attributes('transform'))
+      .toBe('translate(180 0) scale(-1 1)')
     const spot = wrapper.get('.jupiter-great-red-spot')
     const initialX = Number(spot.attributes('cx'))
 
     await vi.advanceTimersByTimeAsync(60 * 60 * 1000)
     await nextTick()
 
-    expect(Number(wrapper.get('.jupiter-great-red-spot').attributes('cx'))).toBeLessThan(initialX)
+    const displayedXAfterHour =
+      180 - Number(wrapper.get('.jupiter-great-red-spot').attributes('cx'))
+    const displayedXAtStart = 180 - initialX
+    expect(displayedXAfterHour).toBeGreaterThan(displayedXAtStart)
     expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text()))
       .toContain('GRS (visible)')
 
@@ -308,6 +313,26 @@ describe('source panel matrix', () => {
     expect(wrapper.find('.jupiter-great-red-spot').exists()).toBe(false)
     expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text()))
       .toContain('GRS (far side)')
+  })
+
+  test('Jupiter moon chart uses east-left while Saturn keeps east-right', () => {
+    const jupiter = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
+    const jupiterChart = jupiter.get('.satellite-chart')
+    const jupiterMarker = jupiterChart.get('circle.satellite-marker-interactive')
+    expect(jupiterChart.get('.satellite-chart-heading').text())
+      .toBe('Jovian moons position · east left · north up')
+    expect(jupiterChart.get('.satellite-chart-svg').attributes('aria-label'))
+      .toBe('Jupiter moon positions, north up and east to the left')
+    expect(Number(jupiterMarker.attributes('cx'))).toBeLessThan(160)
+    expect(jupiterChart.findAll('.satellite-axis-label').map((label) => label.text()))
+      .toEqual(['E', 'W', 'N', 'S'])
+
+    const saturn = mountPanel('saturn', requireDefined(goodFixtures.saturn).data)
+    const saturnChart = saturn.get('.satellite-chart')
+    expect(saturnChart.get('.satellite-chart-heading').text())
+      .toBe('Titan position · east right · north up')
+    expect(saturnChart.findAll('.satellite-axis-label').map((label) => label.text()))
+      .toEqual(['W', 'E', 'N', 'S'])
   })
 
   test.each([
