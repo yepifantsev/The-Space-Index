@@ -111,6 +111,10 @@ function grsStyle(): Record<string, string> {
             <stop offset="94%" stop-color="#151a2d" stop-opacity="0.55" />
             <stop offset="100%" stop-color="#151a2d" stop-opacity="1" />
           </radialGradient>
+
+          <filter id="jupiter-band-blur" x="-15%" y="-15%" width="130%" height="130%">
+            <feGaussianBlur stdDeviation="0.55" />
+          </filter>
         </defs>
 
         <g class="jupiter-east-left-view" transform="translate(180 0) scale(-1 1)">
@@ -128,24 +132,24 @@ function grsStyle(): Record<string, string> {
                 />
 
                 <!-- Cloud bands squashed to match oblateness -->
-                <g :transform="`translate(90, 64) scale(1, ${OBLATENESS_RATIO}) translate(-90, -64)`" fill="none">
+                <g :transform="`translate(90, 64) scale(1, ${OBLATENESS_RATIO}) translate(-90, -64)`" fill="none" filter="url(#jupiter-band-blur)">
                   <path d="M 38 39 Q 90 44 142 39" stroke="#f0d7ae" stroke-width="9" opacity="0.82" />
                   <path d="M 35 52 Q 90 57 145 52" stroke="#9e684c" stroke-width="8" opacity="0.92" />
                   <path d="M 33 65 Q 90 69 147 65" stroke="#d7a977" stroke-width="9" opacity="0.9" />
                   <path d="M 36 78 Q 90 82 144 78" stroke="#875740" stroke-width="8" opacity="0.85" />
                   <path d="M 42 91 Q 90 94 138 91" stroke="#e0bf91" stroke-width="8" opacity="0.85" />
+                  
+                  <!-- Great Red Spot -->
+                  <ellipse
+                    v-if="liveGreatRedSpot?.visible"
+                    class="jupiter-great-red-spot"
+                    v-bind="grsStyle()"
+                    ry="2.5"
+                    fill="#bd5c42"
+                    stroke="#c26a50"
+                    stroke-width="1"
+                  />
                 </g>
-
-                <!-- Great Red Spot -->
-                <ellipse
-                  v-if="liveGreatRedSpot?.visible"
-                  class="jupiter-great-red-spot"
-                  v-bind="grsStyle()"
-                  ry="2.5"
-                  fill="#bd5c42"
-                  stroke="#c26a50"
-                  stroke-width="1"
-                />
               </g>
 
               <!-- Slightly larger (+0.5px) limb fade eliminates the anti-aliased edge fringe -->
