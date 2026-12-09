@@ -22,13 +22,48 @@ const jupiterEphemeris = {
   }],
 }
 
-const titanEphemeris = {
-  result: [
-    '$$SOE',
-    ' 2026-Jan-01 00:00:00.000, , , 67.00919, -5.50401, 0.00811317667343, 0.1566801,',
-    '$$EOE',
-  ].join('\n'),
-}
+const saturnMoonsEphemeris = [
+  {
+    name: 'Titan',
+    response: {
+      result: [
+        '$$SOE',
+        ' 2026-Jan-01 00:00:00.000, , , 67.00919, -5.50401, 0.00811317667343, 0.1566801,',
+        '$$EOE',
+      ].join('\n'),
+    },
+  },
+  {
+    name: 'Rhea',
+    response: {
+      result: [
+        '$$SOE',
+        ' 2026-Jan-01 00:00:00.000, , , 120.5, 2.1, 0.00352, 0.05,',
+        '$$EOE',
+      ].join('\n'),
+    },
+  },
+  {
+    name: 'Dione',
+    response: {
+      result: [
+        '$$SOE',
+        ' 2026-Jan-01 00:00:00.000, , , 210.0, -1.8, 0.00252, -0.04,',
+        '$$EOE',
+      ].join('\n'),
+    },
+  },
+  {
+    name: 'Tethys',
+    response: {
+      result: [
+        '$$SOE',
+        ' 2026-Jan-01 00:00:00.000, , , 315.2, 4.0, 0.00197, 0.03,',
+        '$$EOE',
+      ].join('\n'),
+    },
+  },
+]
 
 test('Jupiter observation includes apparent geometry, a visible GRS, and four moons', () => {
   const observation = formatJupiterObservation(jupiterEphemeris, { now, observer })
@@ -80,8 +115,8 @@ test('Jupiter Great Red Spot advances across the disk and returns after one Syst
   assert.ok(Math.abs(tenHoursLater.longitudeFromMeridianDeg) < 5)
 })
 
-test('Saturn observation derives ring tilt and projects Titan into the sky plane', () => {
-  const observation = formatSaturnObservation(titanEphemeris, { now, observer })
+test('Saturn observation derives ring tilt and projects four moons into the sky plane', () => {
+  const observation = formatSaturnObservation(saturnMoonsEphemeris, { now, observer })
 
   assert.ok(observation.distanceAu > 0)
   assert.ok(observation.angularDiameterArcsec > 0)
@@ -93,13 +128,20 @@ test('Saturn observation derives ring tilt and projects Titan into the sky plane
     Astronomy.Illumination(Astronomy.Body.Saturn, now).mag,
   )
   assert.ok(observation.ringOpeningAngleDeg >= -90 && observation.ringOpeningAngleDeg <= 90)
-  const titan = requireDefined(observation.moons[0])
-  assert.equal(titan.name, 'Titan')
-  assert.ok(Number.isFinite(titan.xArcsec))
-  assert.ok(Number.isFinite(titan.yArcsec))
+  assert.deepEqual(observation.moons.map((moon) => moon.name), ['Titan', 'Rhea', 'Dione', 'Tethys'])
+  assert.ok(observation.moons.every((moon) =>
+    Number.isFinite(moon.xArcsec) &&
+    Number.isFinite(moon.yArcsec) &&
+    typeof moon.magnitude === 'number' &&
+    Number.isFinite(moon.magnitude),
+  ))
 })
 
 test('invalid planet ephemerides fail explicitly', () => {
   assert.throws(() => formatJupiterObservation({}, { now, observer }), /IMCCE Jupiter ephemeris/)
-  assert.throws(() => formatSaturnObservation({ result: 'unavailable' }, { now, observer }), /Horizons response/)
+  assert.throws(() => formatSaturnObservation([], { now, observer }), /Horizons Saturn moons ephemeris/)
+  assert.throws(
+    () => formatSaturnObservation([{ name: 'Titan', response: { result: 'unavailable' } }], { now, observer }),
+    /Horizons response/,
+  )
 })

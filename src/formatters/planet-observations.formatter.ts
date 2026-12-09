@@ -69,6 +69,11 @@ export interface PlanetAltAzMag extends PlanetAltAz {
   magnitude: number
 }
 
+export interface SaturnMoonEphemerisInput {
+  name: string
+  response: HorizonsEphemerisResponse
+}
+
 export function isPlanetAltAzMag(value: unknown): value is PlanetAltAzMag {
   return isRecord(value) &&
     isFiniteNumber(value.altitude) &&
@@ -199,6 +204,9 @@ const MOON_PHOTOMETRY: Record<string, { v10: number; phaseSlope: number }> = {
   Ganymede: { v10: -2.09, phaseSlope: 0.03 },
   Callisto: { v10: -1.05, phaseSlope: 0.04 },
   Titan: { v10: -1.28, phaseSlope: 0.015 },
+  Rhea: { v10: 0.16, phaseSlope: 0.025 },
+  Tethys: { v10: 0.67, phaseSlope: 0.02 },
+  Dione: { v10: 0.87, phaseSlope: 0.025 },
 }
 
 function calculateMoonMagnitude(name: string, illumination: Astronomy.IlluminationInfo): number | undefined {
@@ -373,10 +381,10 @@ function parseHorizonsVector(result: string | undefined): { x: number; y: number
 }
 
 export function formatSaturnObservation(
-  raw: HorizonsEphemerisResponse,
+  rawMoons: SaturnMoonEphemerisInput[],
   { observer, now = new Date() }: PlanetObservationOptions,
 ): SaturnObservation {
-  if (raw.error) throw new Error(`Horizons Titan ephemeris failed: ${raw.error}`)
+  if (rawMoons.length === 0) throw new Error('Horizons Saturn moons ephemeris did not include any moons')
 
   const illumination = Astronomy.Illumination(Astronomy.Body.Saturn, now)
   const altAzMag = {
@@ -388,13 +396,7 @@ export function formatSaturnObservation(
     ),
     magnitude: illumination.mag,
   }
-  const titanGeocentric = parseHorizonsVector(raw.result)
   const saturnPosition = Astronomy.GeoVector(Astronomy.Body.Saturn, now, true)
-  const titanRelative = {
-    x: titanGeocentric.x - saturnPosition.x,
-    y: titanGeocentric.y - saturnPosition.y,
-    z: titanGeocentric.z - saturnPosition.z,
-  }
   const basis = skyBasis(saturnPosition)
   const axis = Astronomy.RotationAxis(Astronomy.Body.Saturn, now).north
   const poleNorthComponent = dot(axis, basis.north)
@@ -410,6 +412,17 @@ export function formatSaturnObservation(
   const angularDiameterArcsec =
     2 * Math.atan((SATURN_EQUATORIAL_RADIUS_KM / AU_KM) / basis.distanceAu) * ARCSECONDS_PER_RADIAN
 
+  const moons = rawMoons.map(({ name, response }) => {
+    if (response.error) throw new Error(`Horizons ${name} ephemeris failed: ${response.error}`)
+    const moonGeocentric = parseHorizonsVector(response.result)
+    const moonRelative = {
+      x: moonGeocentric.x - saturnPosition.x,
+      y: moonGeocentric.y - saturnPosition.y,
+      z: moonGeocentric.z - saturnPosition.z,
+    }
+    return projectedMoon(name, moonRelative, basis, angularDiameterArcsec, illumination)
+  })
+
   return {
     observedAt: now.toISOString(),
     distanceAu: basis.distanceAu,
@@ -418,7 +431,7 @@ export function formatSaturnObservation(
     altAzMag,
     ringOpeningAngleDeg,
     northPolePositionAngleDeg,
-    moons: [projectedMoon('Titan', titanRelative, basis, angularDiameterArcsec, illumination)],
+    moons,
   }
 }
 

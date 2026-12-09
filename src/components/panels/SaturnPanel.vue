@@ -248,7 +248,7 @@ const southEquatorialBeltPath = computed(() =>
         <SatellitePositionChart
           :moons="observation.moons"
           planet-name="Saturn"
-          position-title="Titan position"
+          position-title="Saturnian moons"
           show-moon-tooltips
           include-disk-position
           east-on-left

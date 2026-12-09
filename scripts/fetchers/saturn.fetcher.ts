@@ -7,8 +7,16 @@ import {
   saturnAttribution,
   saturnTitle,
   type HorizonsEphemerisResponse,
+  type SaturnMoonEphemerisInput,
   type SaturnObservation,
 } from '../../src/formatters/planet-observations.formatter.ts'
+
+const SATURN_MOONS = [
+  { name: 'Titan', command: "'606'" },
+  { name: 'Rhea', command: "'605'" },
+  { name: 'Dione', command: "'604'" },
+  { name: 'Tethys', command: "'603'" },
+] as const
 
 function isHorizonsEphemerisResponse(value: unknown): value is HorizonsEphemerisResponse {
   return isRecord(value) &&
@@ -20,13 +28,16 @@ function horizonsDateTime(date: Date): string {
   return date.toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, '')
 }
 
-async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<HorizonsEphemerisResponse> {
+async function fetchMoonRaw(
+  command: string,
+  now: Date,
+): Promise<HorizonsEphemerisResponse> {
   const params = new URLSearchParams({
     format: 'json',
     OBJ_DATA: 'NO',
     MAKE_EPHEM: 'YES',
     EPHEM_TYPE: 'OBSERVER',
-    COMMAND: "'606'",
+    COMMAND: command,
     CENTER: "'500@699'",
     TLIST: `'${horizonsDateTime(now)}'`,
     TLIST_TYPE: 'CAL',
@@ -40,8 +51,17 @@ async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<Horizo
   )
 }
 
+async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<SaturnMoonEphemerisInput[]> {
+  return Promise.all(
+    SATURN_MOONS.map(async ({ name, command }) => ({
+      name,
+      response: await fetchMoonRaw(command, now),
+    })),
+  )
+}
+
 function formatRaw(
-  raw: HorizonsEphemerisResponse,
+  raw: SaturnMoonEphemerisInput[],
   { now = new Date() }: FetchContext = {},
 ): SaturnObservation {
   return formatSaturnObservation(raw, {
@@ -50,7 +70,7 @@ function formatRaw(
   })
 }
 
-const saturn: FetcherSource<HorizonsEphemerisResponse, SaturnObservation> = {
+const saturn: FetcherSource<SaturnMoonEphemerisInput[], SaturnObservation> = {
   name: 'saturn',
   title: saturnTitle,
   attribution: saturnAttribution,
