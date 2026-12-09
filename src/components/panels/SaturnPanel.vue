@@ -16,6 +16,9 @@ import {
 const MAX_SATURN_DIAMETER_ARCSEC = 20.1
 const OBLATENESS_RATIO = 0.902
 const RING_OUTER_RADIUS = 39.14
+const SATURN_EQUATORIAL_RADIUS = 17.25 // sizeTransform takes care of scaling
+const DISK_CENTER_X = 90
+const DISK_CENTER_Y = 63
 
 const props = defineProps<{
   source: PanelSource<SaturnObservation>
@@ -48,6 +51,39 @@ const ringMinorRadius = computed(() => {
   const opening = observation.value?.ringOpeningAngleDeg ?? 0
   return Math.max(0.6, RING_OUTER_RADIUS * Math.abs(Math.sin(opening * Math.PI / 180)))
 })
+const isSouthernRingView = computed(
+  () => (observation.value?.ringOpeningAngleDeg ?? 0) < 0,
+)
+function buildCloudBandPath(latitudeDeg: number, openingDeg: number): string {
+  const latRad = (latitudeDeg * Math.PI) / 180
+  const openRad = (openingDeg * Math.PI) / 180
+
+  const rx = SATURN_EQUATORIAL_RADIUS * Math.cos(latRad)
+  const ry = Math.max(0.01, rx * Math.abs(Math.sin(openRad)))
+  const cy =
+    DISK_CENTER_Y -
+    SATURN_EQUATORIAL_RADIUS * OBLATENESS_RATIO * Math.sin(latRad) * Math.cos(openRad)
+
+  const xStart = DISK_CENTER_X - rx
+  const xEnd = DISK_CENTER_X + rx
+  // sweep = 0 arches upward (B < 0, southern underside view)
+  // sweep = 1 dips downward (B > 0, northern top view)
+  const sweep = openingDeg < 0 ? 0 : 1
+
+  return `M ${xStart.toFixed(2)} ${cy.toFixed(2)} A ${rx.toFixed(2)} ${ry.toFixed(2)} 0 0 ${sweep} ${xEnd.toFixed(2)} ${cy.toFixed(2)}`
+}
+
+const equatorialZonePath = computed(() =>
+  buildCloudBandPath(0, observation.value?.ringOpeningAngleDeg ?? 0),
+)
+
+const northEquatorialBeltPath = computed(() =>
+  buildCloudBandPath(16, observation.value?.ringOpeningAngleDeg ?? 0),
+)
+
+const southEquatorialBeltPath = computed(() =>
+  buildCloudBandPath(-16, observation.value?.ringOpeningAngleDeg ?? 0),
+)
 </script>
 
 <template>
@@ -72,12 +108,16 @@ const ringMinorRadius = computed(() => {
           <clipPath id="saturn-disk-clip">
             <ellipse cx="90" cy="63" rx="17.25" ry="15.56" />
           </clipPath>
+          
+          <!-- When ringOpeningAngleDeg < 0 (underside view):
+            Back half is on the bottom (y=63..128), Front half is on the top (y=0..63) -->
           <clipPath id="saturn-ring-back-clip">
-            <rect x="20" y="0" width="140" height="63" />
+            <rect x="20" :y="isSouthernRingView ? 63 : 0" width="140" :height="isSouthernRingView ? 65 : 63" />
           </clipPath>
           <clipPath id="saturn-ring-front-clip">
-            <rect x="20" y="63" width="140" height="65" />
+            <rect x="20" :y="isSouthernRingView ? 0 : 63" width="140" :height="isSouthernRingView ? 63 : 65" />
           </clipPath>
+
           <mask id="saturn-ring-mask">
             <rect x="0" y="0" width="180" height="128" fill="black" />
             <ellipse cx="90" cy="63" :rx="RING_OUTER_RADIUS" :ry="ringMinorRadius" fill="white" />
@@ -92,6 +132,10 @@ const ringMinorRadius = computed(() => {
             <stop offset="93%" stop-color="#151a2d" stop-opacity="0.45" />
             <stop offset="100%" stop-color="#151a2d" stop-opacity="1" />
           </radialGradient>
+
+          <filter id="saturn-band-blur" x="-20%" y="-100%" width="140%" height="300%">
+            <feGaussianBlur stdDeviation="1.15" />
+          </filter>
         </defs>
 
         <g class="saturn-east-left-view" transform="translate(180 0) scale(-1 1)">
@@ -120,9 +164,28 @@ const ringMinorRadius = computed(() => {
                   ry="15.56"
                   fill="url(#saturn-disk-shade)"
                 />
-                <g :transform="`translate(90, 63) scale(1, ${OBLATENESS_RATIO}) translate(-90, -63)`" fill="none">
-                  <path d="M 68.2 56.2 Q 90 58.5 111.8 56.2" stroke="#f2dfa9" stroke-width="3.75" opacity="0.75" />
-                  <path d="M 68.2 66.8 Q 90 69.0 111.8 66.8" stroke="#927448" stroke-width="3.75" opacity="0.72" />
+                <g fill="none" filter="url(#saturn-band-blur)">
+                  <!-- Dimmer, soft-edged bright Equatorial Zone (0°) -->
+                  <path
+                    :d="equatorialZonePath"
+                    stroke="#f2dfa9"
+                    stroke-width="4.2"
+                    opacity="0.38"
+                  />
+                  <!-- Symmetrical North Equatorial Belt (+16°) -->
+                  <path
+                    :d="northEquatorialBeltPath"
+                    stroke="#927448"
+                    stroke-width="3.2"
+                    opacity="0.48"
+                  />
+                  <!-- Symmetrical South Equatorial Belt (-16°) -->
+                  <path
+                    :d="southEquatorialBeltPath"
+                    stroke="#927448"
+                    stroke-width="3.2"
+                    opacity="0.48"
+                  />
                 </g>
               </g>
 
@@ -136,8 +199,11 @@ const ringMinorRadius = computed(() => {
                   cy="63"
                   :rx="RING_OUTER_RADIUS"
                   :ry="ringMinorRadius"
-                  fill="#c6ad79"
-                  opacity="0.78"
+                  fill="#b99c63"
+                  opacity="0.88"
+                  stroke="#5e4929" 
+                  stroke-width="0.6" 
+                  stroke-opacity="0.45"
                   mask="url(#saturn-ring-mask)"
                 />
               </g>
