@@ -56,7 +56,7 @@ const ringMinorRadius = computed(() => {
     :title="source.title"
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
-    title-info="The ring opening is Saturn's signed sub-observer latitude. Ring orientation uses the north-pole position angle, not the ecliptic angle."
+    title-info="The illustration is north-up with east on the left. The ring opening is Saturn's signed sub-observer latitude, and ring orientation uses the north-pole position angle."
   >
     <div v-if="observation == null" class="muted">
       {{ source.data == null ? 'Data not available yet.' : 'Observation data is incomplete.' }}
@@ -66,7 +66,7 @@ const ringMinorRadius = computed(() => {
         class="planet-illustration"
         viewBox="0 0 180 128"
         role="img"
-        aria-label="Illustration of Saturn and its rings at their current apparent tilt"
+        aria-label="North-up illustration of Saturn and its rings with east on the left"
       >
         <defs>
           <clipPath id="saturn-disk-clip">
@@ -94,66 +94,68 @@ const ringMinorRadius = computed(() => {
           </radialGradient>
         </defs>
 
-        <!-- Rotate the entire oblate planet + rings together -->
-        <g :transform="featureTransform">
-          <g :transform="sizeTransform" class="saturn-apparent-size">
-            <!-- Back half of rings (behind Saturn's globe) -->
-            <g clip-path="url(#saturn-ring-back-clip)">
-              <ellipse
-                cx="90"
-                cy="63"
-                :rx="RING_OUTER_RADIUS"
-                :ry="ringMinorRadius"
-                fill="#c6ad79"
-                opacity="0.68"
-                mask="url(#saturn-ring-mask)"
-              />
-            </g>
+        <g class="saturn-east-left-view" transform="translate(180 0) scale(-1 1)">
+          <!-- Rotate the entire oblate planet + rings together -->
+          <g :transform="featureTransform">
+            <g :transform="sizeTransform" class="saturn-apparent-size">
+              <!-- Back half of rings (behind Saturn's globe) -->
+              <g clip-path="url(#saturn-ring-back-clip)">
+                <ellipse
+                  cx="90"
+                  cy="63"
+                  :rx="RING_OUTER_RADIUS"
+                  :ry="ringMinorRadius"
+                  fill="#c6ad79"
+                  opacity="0.68"
+                  mask="url(#saturn-ring-mask)"
+                />
+              </g>
 
-            <!-- Oblate Saturn disk + bands -->
-            <g clip-path="url(#saturn-disk-clip)">
-              <ellipse
-                cx="90"
-                cy="63"
-                rx="17.25"
-                ry="15.56"
-                fill="url(#saturn-disk-shade)"
-              />
-              <g :transform="`translate(90, 63) scale(1, ${OBLATENESS_RATIO}) translate(-90, -63)`" fill="none">
-                <path d="M 68.2 56.2 Q 90 58.5 111.8 56.2" stroke="#f2dfa9" stroke-width="3.75" opacity="0.75" />
-                <path d="M 68.2 66.8 Q 90 69.0 111.8 66.8" stroke="#927448" stroke-width="3.75" opacity="0.72" />
+              <!-- Oblate Saturn disk + bands -->
+              <g clip-path="url(#saturn-disk-clip)">
+                <ellipse
+                  cx="90"
+                  cy="63"
+                  rx="17.25"
+                  ry="15.56"
+                  fill="url(#saturn-disk-shade)"
+                />
+                <g :transform="`translate(90, 63) scale(1, ${OBLATENESS_RATIO}) translate(-90, -63)`" fill="none">
+                  <path d="M 68.2 56.2 Q 90 58.5 111.8 56.2" stroke="#f2dfa9" stroke-width="3.75" opacity="0.75" />
+                  <path d="M 68.2 66.8 Q 90 69.0 111.8 66.8" stroke="#927448" stroke-width="3.75" opacity="0.72" />
+                </g>
+              </g>
+
+              <!-- Limb fade overlay (+0.5px eliminates anti-aliasing fringe) -->
+              <ellipse cx="90" cy="63" rx="17.75" ry="16.06" fill="url(#saturn-limb-fade)" />
+
+              <!-- Front half of rings (in front of Saturn's globe) -->
+              <g clip-path="url(#saturn-ring-front-clip)">
+                <ellipse
+                  cx="90"
+                  cy="63"
+                  :rx="RING_OUTER_RADIUS"
+                  :ry="ringMinorRadius"
+                  fill="#c6ad79"
+                  opacity="0.78"
+                  mask="url(#saturn-ring-mask)"
+                />
               </g>
             </g>
 
-            <!-- Limb fade overlay (+0.5px eliminates anti-aliasing fringe) -->
-            <ellipse cx="90" cy="63" rx="17.75" ry="16.06" fill="url(#saturn-limb-fade)" />
-
-            <!-- Front half of rings (in front of Saturn's globe) -->
-            <g clip-path="url(#saturn-ring-front-clip)">
-              <ellipse
-                cx="90"
-                cy="63"
-                :rx="RING_OUTER_RADIUS"
-                :ry="ringMinorRadius"
-                fill="#c6ad79"
-                opacity="0.78"
-                mask="url(#saturn-ring-mask)"
-              />
-            </g>
+            <!-- Max-opposition reference outline (20.1" globe + 45.6" outer ring span) -->
+            <ellipse
+              cx="90"
+              cy="63"
+              rx="17.25"
+              ry="15.56"
+              fill="none"
+              stroke="#ffffff"
+              stroke-opacity="0.24"
+              stroke-dasharray="2 3"
+              stroke-width="0.75"
+            />
           </g>
-
-          <!-- Max-opposition reference outline (20.1" globe + 45.6" outer ring span) -->
-          <ellipse
-            cx="90"
-            cy="63"
-            rx="17.25"
-            ry="15.56"
-            fill="none"
-            stroke="#ffffff"
-            stroke-opacity="0.24"
-            stroke-dasharray="2 3"
-            stroke-width="0.75"
-          />
         </g>
 
         <text x="0" y="114" class="perihelic-opposition-caption">Max D = 20.1″ · rings 45.6″ (perihelic opposition)</text>
@@ -176,7 +178,14 @@ const ringMinorRadius = computed(() => {
         <div><strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>
       </div>
 
-      <SatellitePositionChart :moons="observation.moons" planet-name="Saturn" position-title="Titan position" show-moon-tooltips include-disk-position />
+      <SatellitePositionChart
+        :moons="observation.moons"
+        planet-name="Saturn"
+        position-title="Titan position"
+        show-moon-tooltips
+        include-disk-position
+        east-on-left
+      />
     </div>
   </PanelCard>
 </template>

@@ -330,9 +330,15 @@ describe('source panel matrix', () => {
     const saturn = mountPanel('saturn', requireDefined(goodFixtures.saturn).data)
     const saturnChart = saturn.get('.satellite-chart')
     expect(saturnChart.get('.satellite-chart-heading').text())
-      .toBe('Titan position · east right · north up')
+      .toBe('Titan position · east left · north up')
+    expect(saturnChart.get('.satellite-chart-svg').attributes('aria-label'))
+      .toBe('Saturn moon positions, north up and east to the left')
     expect(saturnChart.findAll('.satellite-axis-label').map((label) => label.text()))
-      .toEqual(['W', 'E', 'N', 'S'])
+      .toEqual(['E', 'W', 'N', 'S'])
+    expect(Number(saturnChart.get('circle.satellite-marker-interactive').attributes('cx')))
+      .toBeGreaterThan(160)
+    expect(saturn.get('.saturn-east-left-view').attributes('transform'))
+      .toBe('translate(180 0) scale(-1 1)')
   })
 
   test.each([
