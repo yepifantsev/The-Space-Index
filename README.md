@@ -20,7 +20,7 @@ A static, database-free space & atmospheric telemetry dashboard built with Node.
 | Wind | [Open-Meteo](https://open-meteo.com/) wind speed | `data/wind.json` |
 | Moon live | [Open-Meteo](https://open-meteo.com/) rise/set times · [Astronomy Engine](https://github.com/cosinekitty/astronomy) altitude, phase, illumination, and lunar sky calculations | `data/moon-live.json` |
 | Jupiter | [IMCCE JGRS](https://ssp.imcce.fr/webservices/vo-tools/jgrs/) Great Red Spot ephemeris · [Astronomy Engine](https://github.com/cosinekitty/astronomy) Galilean moon positions | `data/jupiter.json` |
-| Saturn | [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) Titan position · [Astronomy Engine](https://github.com/cosinekitty/astronomy) Saturn geometry | `data/saturn.json` |
+| Saturn | [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) Saturnian moons · [Astronomy Engine](https://github.com/cosinekitty/astronomy) Saturn geometry | `data/saturn.json` |
 | Visible planets | [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) location-based planet ephemerides | `data/visible-planets.json` |
 | Meteor showers & comets | [MeteorShowerCal](https://meteorshowercal.com/api/docs/) ZHR · [COBS](https://www.cobs.si/) comet magnitudes | `data/celestial-events.json` |
 | NEO close approaches | [NASA/JPL CNEOS](https://cneos.jpl.nasa.gov/ca/) close-approach data · [NASA/JPL Sentry](https://ssd-api.jpl.nasa.gov/sentry.api) impact-watch data | `data/neo.json` |

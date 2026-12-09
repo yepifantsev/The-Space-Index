@@ -6,6 +6,7 @@ import { isArrayOf, isBoolean, isFiniteNumber, isRecord, isString } from '../uti
 const AU_KM = 149597870.7
 const ARCSECONDS_PER_RADIAN = 206264.80624709636
 const LIGHT_SPEED_AU_PER_DAY = 173.144632674
+const JUPITER_SYSTEM_II_ROTATION_PERIOD_MS = (9 * 60 * 60 + 55 * 60 + 40.6) * 1000
 const SATURN_EQUATORIAL_RADIUS_KM = 60268
 
 type EphemerisValue = number | string | null
@@ -25,6 +26,7 @@ export interface PlanetMoonPosition {
   yArcsec: number
   behindPlanet: boolean
   overlappingDisk: boolean
+  magnitude?: number
 }
 
 export interface JupiterObservation {
@@ -67,6 +69,11 @@ export interface PlanetAltAzMag extends PlanetAltAz {
   magnitude: number
 }
 
+export interface SaturnMoonEphemerisInput {
+  name: string
+  response: HorizonsEphemerisResponse
+}
+
 export function isPlanetAltAzMag(value: unknown): value is PlanetAltAzMag {
   return isRecord(value) &&
     isFiniteNumber(value.altitude) &&
@@ -99,7 +106,8 @@ function isPlanetMoonPosition(value: unknown): value is PlanetMoonPosition {
     isFiniteNumber(value.xArcsec) &&
     isFiniteNumber(value.yArcsec) &&
     isBoolean(value.behindPlanet) &&
-    isBoolean(value.overlappingDisk)
+    isBoolean(value.overlappingDisk) &&
+    (value.magnitude === undefined || isFiniteNumber(value.magnitude))
 }
 
 export function isJupiterObservation(value: unknown): value is JupiterObservation {
@@ -107,6 +115,7 @@ export function isJupiterObservation(value: unknown): value is JupiterObservatio
   const greatRedSpot = value.greatRedSpot
   return (
     isString(value.observedAt) &&
+    Number.isFinite(Date.parse(value.observedAt)) &&
     isFiniteNumber(value.distanceAu) &&
     isFiniteNumber(value.angularDiameterArcsec) &&
     isPlanetObserverLocation(value.observer) &&
@@ -145,7 +154,7 @@ export const jupiterAttribution: AttributionLink[] = [
 ]
 
 export const saturnAttribution: AttributionLink[] = [
-  { label: 'NASA/JPL Horizons', url: 'https://ssd.jpl.nasa.gov/horizons/' },
+  { label: 'NASA/JPL', url: 'https://ssd.jpl.nasa.gov/horizons/' },
   { label: 'Astronomy', url: 'https://github.com/cosinekitty/astronomy' },
 ]
 
@@ -189,27 +198,83 @@ function skyBasis(direction: { x: number; y: number; z: number }): {
   }
 }
 
+const MOON_PHOTOMETRY: Record<string, { v10: number; phaseSlope: number }> = {
+  Io: { v10: -1.68, phaseSlope: 0.03 },
+  Europa: { v10: -1.41, phaseSlope: 0.02 },
+  Ganymede: { v10: -2.09, phaseSlope: 0.03 },
+  Callisto: { v10: -1.05, phaseSlope: 0.04 },
+  Titan: { v10: -1.28, phaseSlope: 0.015 },
+  Rhea: { v10: 0.16, phaseSlope: 0.025 },
+  Tethys: { v10: 0.67, phaseSlope: 0.02 },
+  Dione: { v10: 0.87, phaseSlope: 0.025 },
+}
+
+function calculateMoonMagnitude(name: string, illumination: Astronomy.IlluminationInfo): number | undefined {
+  const photometry = MOON_PHOTOMETRY[name]
+  if (!photometry) return undefined
+  const distanceTerm = 5 * Math.log10(illumination.helio_dist * illumination.geo_dist)
+  return roundTo(photometry.v10 + distanceTerm + photometry.phaseSlope * illumination.phase_angle, 2)
+}
+
 function projectedMoon(
   name: string,
   relativePosition: { x: number; y: number; z: number },
   basis: ReturnType<typeof skyBasis>,
   angularDiameterArcsec: number,
+  illumination?: Astronomy.IlluminationInfo,
 ): PlanetMoonPosition {
   const xArcsec = (dot(relativePosition, basis.east) / basis.distanceAu) * ARCSECONDS_PER_RADIAN
   const yArcsec = (dot(relativePosition, basis.north) / basis.distanceAu) * ARCSECONDS_PER_RADIAN
   const behindPlanet = dot(relativePosition, basis.direction) > 0
   const overlappingDisk = Math.hypot(xArcsec, yArcsec) <= angularDiameterArcsec / 2
+  const magnitude = illumination ? calculateMoonMagnitude(name, illumination) : undefined
   return {
     name,
     xArcsec,
     yArcsec,
     behindPlanet,
     overlappingDisk,
+    ...(magnitude !== undefined ? { magnitude } : {}),
   }
 }
 
 function normalizedLongitudeDifference(longitude: number, reference: number): number {
   return ((longitude - reference + 180) % 360 + 360) % 360 - 180
+}
+
+export function calculateLiveJupiterGreatRedSpot(
+  observation: JupiterObservation,
+  now = new Date(),
+): JupiterObservation['greatRedSpot'] {
+  const observedAtMs = Date.parse(observation.observedAt)
+  if (!Number.isFinite(observedAtMs)) {
+    throw new Error('Jupiter observation timestamp is invalid')
+  }
+
+  const elapsedMs = now.getTime() - observedAtMs
+  const rotationSinceObservationDeg = elapsedMs / JUPITER_SYSTEM_II_ROTATION_PERIOD_MS * 360
+  const longitudeFromMeridianDeg = normalizedLongitudeDifference(
+    observation.greatRedSpot.longitudeFromMeridianDeg,
+    rotationSinceObservationDeg,
+  )
+  const grsLatitude = observation.greatRedSpot.latitudeDeg * Math.PI / 180
+  const observerLatitude = observation.subObserverLatitudeDeg * Math.PI / 180
+  const longitudeOffset = longitudeFromMeridianDeg * Math.PI / 180
+  const x = Math.cos(grsLatitude) * Math.sin(longitudeOffset)
+  const y =
+    Math.sin(grsLatitude) * Math.cos(observerLatitude) -
+    Math.cos(grsLatitude) * Math.cos(longitudeOffset) * Math.sin(observerLatitude)
+  const visible =
+    Math.sin(grsLatitude) * Math.sin(observerLatitude) +
+    Math.cos(grsLatitude) * Math.cos(longitudeOffset) * Math.cos(observerLatitude) > 0
+
+  return {
+    ...observation.greatRedSpot,
+    visible,
+    x,
+    y,
+    longitudeFromMeridianDeg,
+  }
 }
 
 export function formatJupiterObservation(
@@ -219,12 +284,16 @@ export function formatJupiterObservation(
   const ephemeris = raw.data?.[0]
   if (!ephemeris) throw new Error('IMCCE Jupiter ephemeris did not include an observation')
 
-  const altAzMag = calculatePlanetAltAzMag(
-    observer.lat,
-    observer.lon,
-    Astronomy.Body.Jupiter,
-    now,
-  )
+  const illumination = Astronomy.Illumination(Astronomy.Body.Jupiter, now)
+  const altAzMag = {
+    ...calculatePlanetAltAzMag(
+      observer.lat,
+      observer.lon,
+      Astronomy.Body.Jupiter,
+      now,
+    ),
+    magnitude: illumination.mag,
+  }
   const distanceAu = requiredNumber(ephemeris.Dobs, 'Jupiter distance')
   const angularDiameterArcsec = requiredNumber(ephemeris['App. Radius'], 'Jupiter apparent radius') * 2
   const subObserverLatitudeDeg = requiredNumber(ephemeris['SEP lat'], 'Jupiter sub-observer latitude')
@@ -256,7 +325,7 @@ export function formatJupiterObservation(
     { name: 'Ganymede', position: moonVectors.ganymede },
     { name: 'Callisto', position: moonVectors.callisto },
   ].map(({ name, position }) =>
-    projectedMoon(name, position, basis, angularDiameterArcsec),
+    projectedMoon(name, position, basis, angularDiameterArcsec, illumination),
   )
 
   return {
@@ -312,24 +381,22 @@ function parseHorizonsVector(result: string | undefined): { x: number; y: number
 }
 
 export function formatSaturnObservation(
-  raw: HorizonsEphemerisResponse,
+  rawMoons: SaturnMoonEphemerisInput[],
   { observer, now = new Date() }: PlanetObservationOptions,
 ): SaturnObservation {
-  if (raw.error) throw new Error(`Horizons Titan ephemeris failed: ${raw.error}`)
+  if (rawMoons.length === 0) throw new Error('Horizons Saturn moons ephemeris did not include any moons')
 
-  const altAzMag = calculatePlanetAltAzMag(
-    observer.lat,
-    observer.lon,
-    Astronomy.Body.Saturn,
-    now,
-  )
-  const titanGeocentric = parseHorizonsVector(raw.result)
-  const saturnPosition = Astronomy.GeoVector(Astronomy.Body.Saturn, now, true)
-  const titanRelative = {
-    x: titanGeocentric.x - saturnPosition.x,
-    y: titanGeocentric.y - saturnPosition.y,
-    z: titanGeocentric.z - saturnPosition.z,
+  const illumination = Astronomy.Illumination(Astronomy.Body.Saturn, now)
+  const altAzMag = {
+    ...calculatePlanetAltAzMag(
+      observer.lat,
+      observer.lon,
+      Astronomy.Body.Saturn,
+      now,
+    ),
+    magnitude: illumination.mag,
   }
+  const saturnPosition = Astronomy.GeoVector(Astronomy.Body.Saturn, now, true)
   const basis = skyBasis(saturnPosition)
   const axis = Astronomy.RotationAxis(Astronomy.Body.Saturn, now).north
   const poleNorthComponent = dot(axis, basis.north)
@@ -345,6 +412,12 @@ export function formatSaturnObservation(
   const angularDiameterArcsec =
     2 * Math.atan((SATURN_EQUATORIAL_RADIUS_KM / AU_KM) / basis.distanceAu) * ARCSECONDS_PER_RADIAN
 
+  const moons = rawMoons.map(({ name, response }) => {
+    if (response.error) throw new Error(`Horizons ${name} ephemeris failed: ${response.error}`)
+    const moonRelative = parseHorizonsVector(response.result)
+    return projectedMoon(name, moonRelative, basis, angularDiameterArcsec, illumination)
+  })
+
   return {
     observedAt: now.toISOString(),
     distanceAu: basis.distanceAu,
@@ -353,7 +426,7 @@ export function formatSaturnObservation(
     altAzMag,
     ringOpeningAngleDeg,
     northPolePositionAngleDeg,
-    moons: [projectedMoon('Titan', titanRelative, basis, angularDiameterArcsec)],
+    moons,
   }
 }
 

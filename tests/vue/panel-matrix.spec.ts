@@ -286,6 +286,91 @@ describe('source panel matrix', () => {
     expect(Number(scale?.[1])).toBeCloseTo(39.78 / 50.1)
   })
 
+  test('Jupiter Great Red Spot moves every minute and hides on the far side', async () => {
+    vi.useFakeTimers()
+    const observedAt = new Date('2026-01-01T00:00:00Z')
+    vi.setSystemTime(observedAt)
+    const wrapper = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
+    await nextTick()
+    expect(wrapper.get('.jupiter-east-left-view').attributes('transform'))
+      .toBe('translate(180 0) scale(-1 1)')
+    const spot = wrapper.get('.jupiter-great-red-spot')
+    const initialX = Number(spot.attributes('cx'))
+
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000)
+    await nextTick()
+
+    const displayedXAfterHour =
+      180 - Number(wrapper.get('.jupiter-great-red-spot').attributes('cx'))
+    const displayedXAtStart = 180 - initialX
+    expect(displayedXAfterHour).toBeGreaterThan(displayedXAtStart)
+    expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text()))
+      .toContain('GRS (visible)')
+
+    await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000)
+    await nextTick()
+
+    expect(wrapper.find('.jupiter-great-red-spot').exists()).toBe(false)
+    expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text()))
+      .toContain('GRS (far side)')
+  })
+
+  test('Jupiter and Saturn moon charts uses east-left', () => {
+    const jupiter = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
+    const jupiterChart = jupiter.get('.satellite-chart')
+    const jupiterMarker = jupiterChart.get('circle.satellite-marker-interactive')
+    expect(jupiterChart.get('.satellite-chart-svg').attributes('aria-label'))
+      .toBe('Jupiter moon positions, north up and east to the left')
+    expect(Number(jupiterMarker.attributes('cx'))).toBeLessThan(160)
+    expect(jupiterChart.findAll('.satellite-axis-label').map((label) => label.text()))
+      .toEqual(['E', 'W', 'N', 'S'])
+
+    const saturn = mountPanel('saturn', requireDefined(goodFixtures.saturn).data)
+    const saturnChart = saturn.get('.satellite-chart')
+    expect(saturnChart.get('.satellite-chart-svg').attributes('aria-label'))
+      .toBe('Saturn moon positions, north up and east to the left')
+    expect(saturnChart.findAll('.satellite-axis-label').map((label) => label.text()))
+      .toEqual(['E', 'W', 'N', 'S'])
+    expect(Number(saturnChart.get('circle.satellite-marker-interactive').attributes('cx')))
+      .toBeGreaterThan(160)
+    expect(saturn.get('.saturn-east-left-view').attributes('transform'))
+      .toBe('translate(180 0) scale(-1 1)')
+  })
+
+  test.each([
+    ['jupiter', 'Jovian moons', 'Planet disk'],
+    ['saturn', 'Saturnian moons', 'Planet disk'],
+  ] as const)('%s header toggle switches between planet disk and moons view', async (panel, moonsLabel, diskLabel) => {
+    const wrapper = mountPanel(panel, requireDefined(goodFixtures[panel]).data)
+    const toggle = wrapper.get('.soft-view-link')
+    const disk = wrapper.get('.planet-disk-view')
+    const moons = wrapper.get('.planet-moons-view')
+
+    // Initial state: planet disk shown, moons chart hidden
+    expect(toggle.text()).toBe(moonsLabel)
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(disk.attributes('style') ?? '').not.toContain('display: none')
+    expect(moons.attributes('style') ?? '').toContain('display: none')
+
+    // Switch to moons view
+    await toggle.trigger('click')
+    expect(toggle.text()).toBe(diskLabel)
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(disk.attributes('style') ?? '').toContain('display: none')
+    expect(moons.attributes('style') ?? '').not.toContain('display: none')
+
+    // Switch back to planet disk view
+    await toggle.trigger('click')
+    expect(toggle.text()).toBe(moonsLabel)
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(disk.attributes('style') ?? '').not.toContain('display: none')
+    expect(moons.attributes('style') ?? '').toContain('display: none')
+
+    // Empty state hides the toggle button
+    await clearSourceData(wrapper, panel)
+    expect(wrapper.find('.soft-view-link').exists()).toBe(false)
+  })
+
   test.each([
     ['Jupiter', 'jupiter', Astronomy.Body.Jupiter, '-2.6'],
     ['Saturn', 'saturn', Astronomy.Body.Saturn, '0.8'],
@@ -311,7 +396,8 @@ describe('source panel matrix', () => {
     expectAltitudeAzimuth(wrapper, initial.altitude, initial.azimuth)
 
     const timerCountBeforeUnmount = vi.getTimerCount()
-    expect(timerCountBeforeUnmount).toBe(1)
+    const expectedTimerCount = panel === 'jupiter' ? 2 : 1
+    expect(timerCountBeforeUnmount).toBe(expectedTimerCount)
     await vi.advanceTimersByTimeAsync(60_000)
     await nextTick()
     const updated = calculatePlanetAltAz(lat, lon, body, new Date(start.getTime() + 60_000))
@@ -319,7 +405,7 @@ describe('source panel matrix', () => {
     expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())).toContain(magnitude)
 
     unmountPanel(wrapper)
-    expect(vi.getTimerCount()).toBe(timerCountBeforeUnmount - 1)
+    expect(vi.getTimerCount()).toBe(timerCountBeforeUnmount - expectedTimerCount)
   })
 
   test('Jupiter metrics are muted below the horizon', () => {
@@ -370,7 +456,6 @@ describe('source panel matrix', () => {
       ['Distance from planet', '55.6″'],
       ['East–West offset', '55.0″ W'],
       ['North–South offset', '8.0″ N'],
-      ['Position relative to disk', 'off disk'],
     ])
 
     const jupiter = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
