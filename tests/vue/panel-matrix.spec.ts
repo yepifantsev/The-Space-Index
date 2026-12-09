@@ -286,6 +286,30 @@ describe('source panel matrix', () => {
     expect(Number(scale?.[1])).toBeCloseTo(39.78 / 50.1)
   })
 
+  test('Jupiter Great Red Spot moves every minute and hides on the far side', async () => {
+    vi.useFakeTimers()
+    const observedAt = new Date('2026-01-01T00:00:00Z')
+    vi.setSystemTime(observedAt)
+    const wrapper = mountPanel('jupiter', requireDefined(goodFixtures.jupiter).data)
+    await nextTick()
+    const spot = wrapper.get('.jupiter-great-red-spot')
+    const initialX = Number(spot.attributes('cx'))
+
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000)
+    await nextTick()
+
+    expect(Number(wrapper.get('.jupiter-great-red-spot').attributes('cx'))).toBeLessThan(initialX)
+    expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text()))
+      .toContain('GRS (visible)')
+
+    await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000)
+    await nextTick()
+
+    expect(wrapper.find('.jupiter-great-red-spot').exists()).toBe(false)
+    expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text()))
+      .toContain('GRS (far side)')
+  })
+
   test.each([
     ['Jupiter', 'jupiter', Astronomy.Body.Jupiter, '-2.6'],
     ['Saturn', 'saturn', Astronomy.Body.Saturn, '0.8'],
@@ -311,7 +335,8 @@ describe('source panel matrix', () => {
     expectAltitudeAzimuth(wrapper, initial.altitude, initial.azimuth)
 
     const timerCountBeforeUnmount = vi.getTimerCount()
-    expect(timerCountBeforeUnmount).toBe(1)
+    const expectedTimerCount = panel === 'jupiter' ? 2 : 1
+    expect(timerCountBeforeUnmount).toBe(expectedTimerCount)
     await vi.advanceTimersByTimeAsync(60_000)
     await nextTick()
     const updated = calculatePlanetAltAz(lat, lon, body, new Date(start.getTime() + 60_000))
@@ -319,7 +344,7 @@ describe('source panel matrix', () => {
     expect(wrapper.findAll('.planet-observation-metrics > div').map((item) => item.text())).toContain(magnitude)
 
     unmountPanel(wrapper)
-    expect(vi.getTimerCount()).toBe(timerCountBeforeUnmount - 1)
+    expect(vi.getTimerCount()).toBe(timerCountBeforeUnmount - expectedTimerCount)
   })
 
   test('Jupiter metrics are muted below the horizon', () => {

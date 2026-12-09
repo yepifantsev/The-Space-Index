@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import PanelCard from './PanelCard.vue'
 import SatellitePositionChart from './SatellitePositionChart.vue'
 import type { PanelSource } from './MetricPanel.vue'
 import {
+  calculateLiveJupiterGreatRedSpot,
   isJupiterObservation,
   type JupiterObservation,
 } from '../../formatters/planet-observations.formatter'
@@ -20,9 +21,18 @@ const props = defineProps<{
   source: PanelSource<JupiterObservation>
 }>()
 
+const greatRedSpotTime = ref<Date | null>(null)
+let greatRedSpotTimer: number | null = null
+
 const observation = computed(() =>
   isJupiterObservation(props.source.data) ? props.source.data : null,
 )
+const liveGreatRedSpot = computed(() => {
+  if (!observation.value) return null
+  return greatRedSpotTime.value
+    ? calculateLiveJupiterGreatRedSpot(observation.value, greatRedSpotTime.value)
+    : observation.value.greatRedSpot
+})
 const liveAltAz = useLivePlanetAltAz(() => observation.value?.observer, 'Jupiter')
 const displayedAltAz = computed(() => {
   const savedAltAz = observation.value?.altAzMag
@@ -44,15 +54,28 @@ const sizeTransform = computed(() => {
   return `translate(90 64) scale(${ratio}) translate(-90 -64)`
 })
 
+function refreshGreatRedSpot(): void {
+  greatRedSpotTime.value = new Date()
+}
+
+onMounted(() => {
+  refreshGreatRedSpot()
+  greatRedSpotTimer = window.setInterval(refreshGreatRedSpot, 60_000)
+})
+
+onUnmounted(() => {
+  if (greatRedSpotTimer != null) window.clearInterval(greatRedSpotTimer)
+})
+
 function grsStyle(): Record<string, string> {
-  const grs = observation.value?.greatRedSpot
+  const grs = liveGreatRedSpot.value
   if (!grs) return {}
   const longitudeOffset = grs.longitudeFromMeridianDeg * Math.PI / 180
   const foreshortening = Math.abs(Math.cos(longitudeOffset))
   return {
     cx: String(90 + grs.x * 43),
     cy: String(64 - grs.y * 43 * OBLATENESS_RATIO),
-    rx: String(8 * foreshortening),
+    rx: String(5.5 * foreshortening),
   }
 }
 </script>
@@ -114,11 +137,12 @@ function grsStyle(): Record<string, string> {
 
               <!-- Great Red Spot -->
               <ellipse
-                v-if="observation.greatRedSpot.visible"
+                v-if="liveGreatRedSpot?.visible"
+                class="jupiter-great-red-spot"
                 v-bind="grsStyle()"
-                ry="3.5"
+                ry="2.5"
                 fill="#bd5c42"
-                stroke="#e29a70"
+                stroke="#b26a40"
                 stroke-width="1"
               />
             </g>
@@ -152,7 +176,7 @@ function grsStyle(): Record<string, string> {
         <div><strong>{{ observation.altAzMag.magnitude.toFixed(1) }}</strong></div>
         <div>Apparent diameter</div>
         <div><strong>{{ observation.angularDiameterArcsec.toFixed(2) }}″</strong></div>
-        <div>GRS ({{ observation.greatRedSpot.visible ? 'visible' : 'far side' }})</div>
+        <div>GRS ({{ liveGreatRedSpot?.visible ? 'visible' : 'far side' }})</div>
         <div>
           <strong>
             {{ observation.greatRedSpot.longitudeDeg.toFixed(1) }}° <span class="meta">(System II)</span>
@@ -160,7 +184,7 @@ function grsStyle(): Record<string, string> {
         </div>
         <div>GRS CM offset</div>
         <div>
-          <strong>{{ observation.greatRedSpot.longitudeFromMeridianDeg.toFixed(1) }}°</strong>
+          <strong>{{ liveGreatRedSpot?.longitudeFromMeridianDeg.toFixed(1) ?? '—' }}°</strong>
         </div>
         <div>Earth distance</div>
         <div><strong>{{ observation.distanceAu.toFixed(3) }} AU</strong></div>

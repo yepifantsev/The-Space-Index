@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as Astronomy from 'astronomy-engine'
 import {
+  calculateLiveJupiterGreatRedSpot,
   formatJupiterObservation,
   formatSaturnObservation,
 } from '../src/formatters/planet-observations.formatter.ts'
@@ -55,6 +56,28 @@ test('Jupiter hides the Great Red Spot on the far hemisphere', () => {
   }, { now, observer })
 
   assert.equal(observation.greatRedSpot.visible, false)
+})
+
+test('Jupiter Great Red Spot advances across the disk and returns after one System II rotation', () => {
+  const observation = formatJupiterObservation(jupiterEphemeris, { now, observer })
+  const oneHourLater = calculateLiveJupiterGreatRedSpot(
+    observation,
+    new Date(now.getTime() + 60 * 60 * 1000),
+  )
+  const fiveHoursLater = calculateLiveJupiterGreatRedSpot(
+    observation,
+    new Date(now.getTime() + 5 * 60 * 60 * 1000),
+  )
+  const tenHoursLater = calculateLiveJupiterGreatRedSpot(
+    observation,
+    new Date(now.getTime() + 10 * 60 * 60 * 1000),
+  )
+
+  assert.ok(oneHourLater.x < observation.greatRedSpot.x)
+  assert.equal(oneHourLater.visible, true)
+  assert.equal(fiveHoursLater.visible, false)
+  assert.equal(tenHoursLater.visible, true)
+  assert.ok(Math.abs(tenHoursLater.longitudeFromMeridianDeg) < 5)
 })
 
 test('Saturn observation derives ring tilt and projects Titan into the sky plane', () => {

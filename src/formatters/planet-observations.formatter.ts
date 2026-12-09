@@ -6,6 +6,7 @@ import { isArrayOf, isBoolean, isFiniteNumber, isRecord, isString } from '../uti
 const AU_KM = 149597870.7
 const ARCSECONDS_PER_RADIAN = 206264.80624709636
 const LIGHT_SPEED_AU_PER_DAY = 173.144632674
+const JUPITER_SYSTEM_II_ROTATION_PERIOD_MS = (9 * 60 * 60 + 55 * 60 + 40.6) * 1000
 const SATURN_EQUATORIAL_RADIUS_KM = 60268
 
 type EphemerisValue = number | string | null
@@ -107,6 +108,7 @@ export function isJupiterObservation(value: unknown): value is JupiterObservatio
   const greatRedSpot = value.greatRedSpot
   return (
     isString(value.observedAt) &&
+    Number.isFinite(Date.parse(value.observedAt)) &&
     isFiniteNumber(value.distanceAu) &&
     isFiniteNumber(value.angularDiameterArcsec) &&
     isPlanetObserverLocation(value.observer) &&
@@ -210,6 +212,41 @@ function projectedMoon(
 
 function normalizedLongitudeDifference(longitude: number, reference: number): number {
   return ((longitude - reference + 180) % 360 + 360) % 360 - 180
+}
+
+export function calculateLiveJupiterGreatRedSpot(
+  observation: JupiterObservation,
+  now = new Date(),
+): JupiterObservation['greatRedSpot'] {
+  const observedAtMs = Date.parse(observation.observedAt)
+  if (!Number.isFinite(observedAtMs)) {
+    throw new Error('Jupiter observation timestamp is invalid')
+  }
+
+  const elapsedMs = now.getTime() - observedAtMs
+  const rotationSinceObservationDeg = elapsedMs / JUPITER_SYSTEM_II_ROTATION_PERIOD_MS * 360
+  const longitudeFromMeridianDeg = normalizedLongitudeDifference(
+    observation.greatRedSpot.longitudeFromMeridianDeg,
+    rotationSinceObservationDeg,
+  )
+  const grsLatitude = observation.greatRedSpot.latitudeDeg * Math.PI / 180
+  const observerLatitude = observation.subObserverLatitudeDeg * Math.PI / 180
+  const longitudeOffset = longitudeFromMeridianDeg * Math.PI / 180
+  const x = Math.cos(grsLatitude) * Math.sin(longitudeOffset)
+  const y =
+    Math.sin(grsLatitude) * Math.cos(observerLatitude) -
+    Math.cos(grsLatitude) * Math.cos(longitudeOffset) * Math.sin(observerLatitude)
+  const visible =
+    Math.sin(grsLatitude) * Math.sin(observerLatitude) +
+    Math.cos(grsLatitude) * Math.cos(longitudeOffset) * Math.cos(observerLatitude) > 0
+
+  return {
+    ...observation.greatRedSpot,
+    visible,
+    x,
+    y,
+    longitudeFromMeridianDeg,
+  }
 }
 
 export function formatJupiterObservation(
