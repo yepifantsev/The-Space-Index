@@ -233,7 +233,7 @@ a {
 
 .neo-approach {
   margin: 0.15rem 0;
-  padding: 0.25rem 0.35rem 0.25rem 1.7rem;
+  padding: 0.25rem 0.35rem 0.25rem 2.7rem;
   position: relative;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -241,9 +241,9 @@ a {
 
 .neo-approach .asteroid-glyph {
   position: absolute;
-  left: 0.35rem;
-  top: 0.35rem;
-  transform: rotate(var(--rock-rotation, 0deg));
+  left: 0.80rem;
+  top: 1rem;
+  transform: rotate(var(--rock-rotation, 0deg)) scale(var(--rock-scale, 1));
 }
 
 .neo-approach-close {
