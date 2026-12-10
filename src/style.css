@@ -119,11 +119,6 @@ a {
   vertical-align: middle;
 }
 
-#jupiter .planet-observation,
-#saturn .planet-observation {
-  font-size: 0.8rem;
-}
-
 #jupiter .planet-illustration,
 #saturn .planet-illustration {
   display: block;
@@ -138,6 +133,13 @@ a {
   font-size: 8px;
 }
 
+#moon-live .planet-observation,
+#jupiter .planet-observation,
+#saturn .planet-observation {
+  font-size: 0.8rem;
+}
+
+#moon-live .planet-observation-metrics,
 #jupiter .planet-observation-metrics,
 #saturn .planet-observation-metrics {
   display: grid;
@@ -146,6 +148,7 @@ a {
   align-items: baseline;
 }
 
+#moon-live .planet-observation-metrics > div:first-child,
 #jupiter .planet-observation-metrics > div:first-child,
 #saturn .planet-observation-metrics > div:first-child {
   white-space: nowrap;
