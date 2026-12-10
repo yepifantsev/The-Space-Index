@@ -105,6 +105,8 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
       forecast: [{
         time: '2026-01-01T12:00:00Z',
         spreadC: 5,
+        temperatureC: 20,
+        dewPointC: 15,
       }],
     },
     expectedText: 'Dew Point Spread',
@@ -685,6 +687,20 @@ describe('source panel matrix', () => {
     document.body.click()
     await nextTick()
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test('Dew Point tooltip includes spread, temperature, and dew point', async () => {
+    const wrapper = mountPanel('dew-point', requireDefined(goodFixtures['dew-point']).data)
+    await wrapper.get('rect.night-cell').trigger('pointerenter', { clientX: 100, clientY: 100 })
+    const tooltip = document.querySelector('[role="tooltip"]')
+
+    expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    )).toEqual([
+      ['Dew Point Spread', '9 °F'],
+      ['Temperature', '68 °F'],
+      ['Dew Point', '59 °F'],
+    ])
   })
 
   test('cloud cover shares all three hourly layer readings on every cell, including missing and zero values', async () => {

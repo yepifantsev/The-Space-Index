@@ -7,6 +7,7 @@ import {
 } from '../../src/utils/night-forecast-chart'
 import { calcVectorWindShear, metersPerSecondToMph } from '../../src/formatters/upper-air-wind.formatter'
 import { formatRaw as formatTransparencyRaw } from '../../src/formatters/transparency.formatter'
+import { formatRaw as formatDewPointRaw } from '../../src/formatters/dew-point.formatter'
 import {
   renderStandaloneMetric,
   renderStandaloneMetricWindow,
@@ -122,7 +123,7 @@ describe('metric chart', () => {
   test.each([
     ['jet' as const, 'Upper wind', { speed: 30 }, 'Upper wind: 30 mph'],
     ['shear' as const, undefined, { speed: 25 }, 'Custom chart: 25 mph'],
-    ['dew' as const, 'Spread', { spreadC: 5 }, 'Spread: 9 °F'],
+    ['dew' as const, 'Spread', { spreadC: 5, temperatureC: 20, dewPointC: 15 }, 'Spread: 9 °F\nTemperature: 68 °F\nDew Point: 59 °F'],
     ['seeing' as const, 'Star blur', { seeing: 1.25 }, 'Star blur: 1.25″'],
     ['wind' as const, 'Ground wind', { speed: 10 }, 'Ground wind: 10 mph'],
   ])('%s uses configured tooltip wording rather than a hardcoded metric label', (type, tooltipLabel, reading, expected) => {
@@ -138,6 +139,23 @@ describe('metric chart', () => {
 
     expect(chart.getAttribute('aria-label')).toBe('Custom chart forecast.')
     expect(chart.querySelector('rect.night-cell')?.getAttribute('aria-label')).toBe(expected)
+  })
+
+  test('dew point formatting preserves temperature and dew point for tooltip rows', () => {
+    const formatted = formatDewPointRaw({
+      hourly: {
+        time: ['2026-01-01T12:00:00Z'],
+        temperature_2m: [20],
+        dew_point_2m: [15],
+      },
+    }, new Date('2026-01-01T12:00:00Z'))
+
+    expect(formatted.forecast[0]).toEqual({
+      time: '2026-01-01T12:00:00Z',
+      spreadC: 5,
+      temperatureC: 20,
+      dewPointC: 15,
+    })
   })
 
   test('navigation disables previous at the first window', () => {
