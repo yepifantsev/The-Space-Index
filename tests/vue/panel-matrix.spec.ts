@@ -6,6 +6,7 @@ import * as Astronomy from 'astronomy-engine'
 import { calculatePlanetAltAz } from '../../src/formatters/planet-observations.formatter'
 import { altitudeStatus, azimuthToCompass } from '../../src/utils/panel-helpers'
 import { requireDefined } from '../helpers/required'
+import { isFeatureEnabled } from '../../src/constants/feature-flags'
 
 type PanelName = keyof typeof vuePanels
 
@@ -656,13 +657,17 @@ describe('source panel matrix', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
-  test.each([
-    ['astronomical-seeing' as const, 'Seeing', '0.75″'],
-    ['dew-point' as const, 'Dew Point Spread', '9 °F'],
-    ['wind' as const, 'Wind Speed', '8 mph'],
-    ['upper-air-wind' as const, 'Jet Stream Speed', '30 mph'],
-    ['vector-wind-shear' as const, 'Vector Wind Shear', '25 mph'],
-  ])('%s shows the plotted value in a shared formatted tooltip', async (name, label, value) => {
+  const metricTooltipCases: Array<readonly [PanelName, string, string]> = [
+    ...(isFeatureEnabled('astronomicalSeeing')
+      ? [['astronomical-seeing', 'Seeing', '0.75″'] as const]
+      : []),
+    ['dew-point', 'Dew Point Spread', '9 °F'],
+    ['wind', 'Wind Speed', '8 mph'],
+    ['upper-air-wind', 'Jet Stream Speed', '30 mph'],
+    ['vector-wind-shear', 'Vector Wind Shear', '25 mph'],
+  ]
+
+  test.each(metricTooltipCases)('%s shows the plotted value in a shared formatted tooltip', async (name, label, value) => {
     const wrapper = mountPanel(name, requireDefined(goodFixtures[name]).data)
     const bar = wrapper.get('rect.night-cell')
     expect(wrapper.find('svg title').exists()).toBe(false)
@@ -758,9 +763,11 @@ describe('source panel matrix', () => {
   }
 
   for (const [name, fixture] of Object.entries(goodFixtures) as Array<[PanelName, { data: unknown; expectedText: string }]>) {
+    if (!(name in vuePanels)) continue
     test(`${name}: renders representative good data`, () => {
       const wrapper = mountPanel(name, fixture.data)
       expect(wrapper.text()).toContain(fixture.expectedText)
     })
   }
+
 })
