@@ -1,6 +1,7 @@
 import type { AttributionLink } from '../types/attribution'
 import type { WindHourPoint } from './wind.formatter'
-import { normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
+import { azimuthToCompass, type TooltipRow } from '../utils/panel-helpers.ts'
+import { formatChartValue, normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 import {
   hasOptionalProperty,
   isArrayOf,
@@ -27,6 +28,23 @@ export interface UpperAirWindRawPayload {
   hourly?: UpperAirWindHourlyRaw
 }
 
+export interface UpperAirWindHourPoint extends WindHourPoint {
+  speed250?: number | null
+  speed300?: number | null
+  speed500?: number | null
+  dir250?: number | null
+  dir500?: number | null
+}
+
+export interface UpperAirWindTooltipInput {
+  speed?: number | null
+  speed250?: number | null
+  speed300?: number | null
+  speed500?: number | null
+  dir250?: number | null
+  dir500?: number | null
+}
+
 function isFiniteNumberOrNull(value: unknown): value is number | null {
   return value === null || (typeof value === 'number' && Number.isFinite(value))
 }
@@ -48,19 +66,24 @@ export function isUpperAirWindRawPayload(value: unknown): value is UpperAirWindR
 
 export interface FormattedUpperAirWindData {
   location: unknown
-  forecast: WindHourPoint[]       // Jet Stream Speed
-  shearForecast: WindHourPoint[]  // Vector Wind Shear
+  forecast: UpperAirWindHourPoint[]       // Jet Stream Speed
+  shearForecast: UpperAirWindHourPoint[]  // Vector Wind Shear
 }
 
 export interface FormattedVectorShearData {
   location: unknown
-  forecast: WindHourPoint[]
+  forecast: UpperAirWindHourPoint[]
 }
 
-function isWindHourPoint(value: unknown): value is WindHourPoint {
+function isWindHourPoint(value: unknown): value is UpperAirWindHourPoint {
   return isRecord(value) &&
     isString(value.time) &&
-    (value.speed === null || (typeof value.speed === 'number' && Number.isFinite(value.speed)))
+    isFiniteNumberOrNull(value.speed) &&
+    hasOptionalProperty(value, 'speed250', isFiniteNumberOrNull) &&
+    hasOptionalProperty(value, 'speed300', isFiniteNumberOrNull) &&
+    hasOptionalProperty(value, 'speed500', isFiniteNumberOrNull) &&
+    hasOptionalProperty(value, 'dir250', isFiniteNumberOrNull) &&
+    hasOptionalProperty(value, 'dir500', isFiniteNumberOrNull)
 }
 
 export function isFormattedUpperAirWindData(
@@ -87,6 +110,30 @@ function isFiniteNumber(value: unknown): value is number {
 
 export function metersPerSecondToMph(value: number | null | undefined): number | null {
   return isFiniteNumber(value) ? value * METERS_PER_SECOND_TO_MPH : null
+}
+
+export function jetTooltipRows(hour: UpperAirWindTooltipInput): TooltipRow[] {
+  return [
+    { label: 'Wind Speed (250 hPa)', value: formatChartValue(hour.speed250, ' mph', 0) },
+    { label: 'Wind Speed (300 hPa)', value: formatChartValue(hour.speed300, ' mph', 0) },
+  ]
+}
+
+function compassDirection(value: number | null | undefined): string {
+  return isFiniteNumber(value) ? azimuthToCompass(value) : 'No data'
+}
+
+export function vectorShearTooltipRows(
+  hour: UpperAirWindTooltipInput,
+  label = vectorShearTitle,
+): TooltipRow[] {
+  return [
+    { label, value: formatChartValue(hour.speed, ' mph', 0) },
+    { label: 'Wind Speed (250 hPa)', value: formatChartValue(hour.speed250, ' mph', 0) },
+    { label: 'Wind Direction (250 hPa)', value: compassDirection(hour.dir250) },
+    { label: 'Wind Speed (500 hPa)', value: formatChartValue(hour.speed500, ' mph', 0) },
+    { label: 'Wind Direction (500 hPa)', value: compassDirection(hour.dir500) },
+  ]
 }
 
 // Calculate vector wind shear from upper and lower wind speeds and directions
@@ -129,22 +176,42 @@ export function formatRaw(
           ? Math.max(speed250, speed300)
           : null,
         shear: calcVectorWindShear(speed250, dir250, speed500, dir500),
+        speed250: metersPerSecondToMph(speed250),
+        speed300: metersPerSecondToMph(speed300),
+        speed500: metersPerSecondToMph(speed500),
+        dir250: isFiniteNumber(dir250) ? dir250 : null,
+        dir500: isFiniteNumber(dir500) ? dir500 : null,
       }
     })
-    .filter((row): row is { time: string; jetSpeed: number | null; shear: number | null } =>
+    .filter((row): row is {
+      time: string
+      jetSpeed: number | null
+      shear: number | null
+      speed250: number | null
+      speed300: number | null
+      speed500: number | null
+      dir250: number | null
+      dir500: number | null
+    } =>
       typeof row.time === 'string' &&
       Date.parse(row.time) >= at.getTime() - 24 * 3600000,
     )
 
   return {
     location: raw?.location ?? null,
-    forecast: rows.map(({ time, jetSpeed }) => ({
+    forecast: rows.map(({ time, jetSpeed, speed250, speed300 }) => ({
       time,
       speed: metersPerSecondToMph(jetSpeed),
+      speed250,
+      speed300,
     })),
-    shearForecast: rows.map(({ time, shear }) => ({
+    shearForecast: rows.map(({ time, shear, speed250, speed500, dir250, dir500 }) => ({
       time,
       speed: metersPerSecondToMph(shear),
+      speed250,
+      speed500,
+      dir250,
+      dir500,
     })),
   }
 }

@@ -125,6 +125,8 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
       forecast: [{
         time: '2026-01-01T12:00:00Z',
         speed: 30,
+        speed250: 30,
+        speed300: 25,
       }],
     },
     expectedText: 'Wind Speed (mph)',
@@ -134,6 +136,10 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
       forecast: [{
         time: '2026-01-01T12:00:00Z',
         speed: 25,
+        speed250: 20,
+        dir250: 240,
+        speed500: 10,
+        dir500: 220,
       }],
     },
     expectedText: 'Wind Shear (mph)',
@@ -665,7 +671,7 @@ describe('source panel matrix', () => {
       : []),
     ['dew-point', 'Dew Point Spread', '9 °F'],
     ['wind', 'Wind Speed', '8 mph'],
-    ['upper-air-wind', 'Jet Stream Speed', '30 mph'],
+    ['upper-air-wind', 'Wind Speed (250 hPa)', '30 mph'],
     ['vector-wind-shear', 'Vector Wind Shear', '25 mph'],
   ]
 
@@ -687,6 +693,34 @@ describe('source panel matrix', () => {
     document.body.click()
     await nextTick()
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test.each([
+    [
+      'upper-air-wind',
+      [
+        ['Wind Speed (250 hPa)', '30 mph'],
+        ['Wind Speed (300 hPa)', '25 mph'],
+      ],
+    ],
+    [
+      'vector-wind-shear',
+      [
+        ['Vector Wind Shear', '25 mph'],
+        ['Wind Speed (250 hPa)', '20 mph'],
+        ['Wind Direction (250 hPa)', 'WSW'],
+        ['Wind Speed (500 hPa)', '10 mph'],
+        ['Wind Direction (500 hPa)', 'SW'],
+      ],
+    ],
+  ] as const)('%s shows the requested upper-air tooltip rows', async (name, expectedRows) => {
+    const wrapper = mountPanel(name, requireDefined(goodFixtures[name]).data)
+    await wrapper.get('rect.night-cell').trigger('pointerenter', { clientX: 100, clientY: 100 })
+    const tooltip = document.querySelector('[role="tooltip"]')
+
+    expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    )).toEqual(expectedRows)
   })
 
   test('Dew Point tooltip includes spread, temperature, and dew point', async () => {

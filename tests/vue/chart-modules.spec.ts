@@ -5,7 +5,11 @@ import {
   renderNightSkyWindow,
   cloudColor,
 } from '../../src/utils/night-forecast-chart'
-import { calcVectorWindShear, metersPerSecondToMph } from '../../src/formatters/upper-air-wind.formatter'
+import {
+  calcVectorWindShear,
+  formatRaw as formatUpperAirWindRaw,
+  metersPerSecondToMph,
+} from '../../src/formatters/upper-air-wind.formatter'
 import { formatRaw as formatTransparencyRaw } from '../../src/formatters/transparency.formatter'
 import { formatRaw as formatDewPointRaw } from '../../src/formatters/dew-point.formatter'
 import {
@@ -121,8 +125,8 @@ describe('metric chart', () => {
   })
 
   test.each([
-    ['jet' as const, 'Upper wind', { speed: 30 }, 'Upper wind: 30 mph'],
-    ['shear' as const, undefined, { speed: 25 }, 'Custom chart: 25 mph'],
+    ['jet' as const, 'Upper wind', { speed: 30, speed250: 30, speed300: 25 }, 'Wind Speed (250 hPa): 30 mph\nWind Speed (300 hPa): 25 mph'],
+    ['shear' as const, undefined, { speed: 25, speed250: 20, dir250: 240, speed500: 10, dir500: 220 }, 'Custom chart: 25 mph\nWind Speed (250 hPa): 20 mph\nWind Direction (250 hPa): WSW\nWind Speed (500 hPa): 10 mph\nWind Direction (500 hPa): SW'],
     ['dew' as const, 'Spread', { spreadC: 5, temperatureC: 20, dewPointC: 15 }, 'Spread: 9 °F\nTemperature: 68 °F\nDew Point: 59 °F'],
     ['seeing' as const, 'Star blur', { seeing: 1.25 }, 'Star blur: 1.25″'],
     ['wind' as const, 'Ground wind', { speed: 10 }, 'Ground wind: 10 mph'],
@@ -155,6 +159,34 @@ describe('metric chart', () => {
       spreadC: 5,
       temperatureC: 20,
       dewPointC: 15,
+    })
+  })
+
+  test('upper-air formatting preserves wind speeds and directions for tooltips', () => {
+    const formatted = formatUpperAirWindRaw({
+      hourly: {
+        time: ['2026-01-01T12:00:00Z'],
+        wind_speed_250hPa: [20],
+        wind_speed_300hPa: [18],
+        wind_speed_500hPa: [10],
+        wind_direction_250hPa: [240],
+        wind_direction_500hPa: [220],
+      },
+    }, new Date('2026-01-01T12:00:00Z'))
+
+    expect(formatted.forecast[0]).toEqual({
+      time: '2026-01-01T12:00:00Z',
+      speed: metersPerSecondToMph(20),
+      speed250: metersPerSecondToMph(20),
+      speed300: metersPerSecondToMph(18),
+    })
+    expect(formatted.shearForecast[0]).toEqual({
+      time: '2026-01-01T12:00:00Z',
+      speed: metersPerSecondToMph(calcVectorWindShear(20, 240, 10, 220)),
+      speed250: metersPerSecondToMph(20),
+      speed500: metersPerSecondToMph(10),
+      dir250: 240,
+      dir500: 220,
     })
   })
 
