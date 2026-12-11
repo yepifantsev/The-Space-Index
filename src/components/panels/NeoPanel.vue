@@ -21,6 +21,17 @@ function asteroidRotation(name: string): string {
   return `${rotation % 360}deg`
 }
 
+function asteroidScale(object: NeoApproachItem): number {
+  if (object.estimatedDiameterKm == null) return 1
+  const diameterMeters = Number.isFinite(object.estimatedDiameterKm)
+    ? Math.round(object.estimatedDiameterKm * 1000)
+    : 0
+  if (!diameterMeters || diameterMeters <= 0) return 1
+  // Use log scale to size them all, from the smallest to large ones
+  const rawScale = 1 + 0.83 * Math.log10(diameterMeters / 20)
+  return Number(Math.min(2, Math.max(0.5, rawScale)).toFixed(2))
+}
+
 function approachClass(object: NeoApproachItem): string {
   if (object.classification === 'critical') return 'neo-approach neo-approach-critical'
   if (object.classification === 'closer') return 'neo-approach neo-approach-closer'
@@ -55,12 +66,15 @@ function impactWatchLabel(object: NeoApproachItem): string {
           v-for="object in approaches"
           :key="object.name"
           :class="approachClass(object)"
-          :style="{ '--rock-rotation': asteroidRotation(object.name) }"
+          :style="{ 
+            '--rock-rotation': asteroidRotation(object.name), 
+            '--rock-scale': asteroidScale(object)
+          }"
         >
           <span class="bullet-glyph asteroid-glyph" aria-hidden="true">🪨</span>
           <strong>
             <SafeExternalLink :href="object.sbdbUrl">{{ object.name }}</SafeExternalLink>
-            <span class="muted"> · {{ formatCneosDate(object.date) }}</span>
+            <span> · {{ formatCneosDate(object.date) }}</span>
             <span
               v-if="object.impactWatch"
               class="neo-impact-watch"
@@ -68,7 +82,7 @@ function impactWatchLabel(object: NeoApproachItem): string {
               :aria-label="impactWatchLabel(object)"
             >★</span>
           </strong>
-          <div class="neo-details muted">
+          <div class="neo-details">
             <span>{{ diameter(object) }}</span>
             <span>
               {{

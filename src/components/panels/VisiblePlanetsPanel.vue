@@ -27,8 +27,10 @@ const planets = computed(() => props.source.data?.planets ?? [])
         <thead>
           <tr>
             <th scope="col"> </th>
-            <th scope="col">Rise / Set</th>
-            <th scope="col"><em>m</em> / Max</th>
+            <th scope="col">Rise</th>
+            <th scope="col">Transit</th>
+            <th scope="col">Set</th>
+            <th scope="col"><em>m</em></th>
             <th scope="col">Where</th>
           </tr>
         </thead>
@@ -47,7 +49,9 @@ const planets = computed(() => props.source.data?.planets ?? [])
                 {{ planet.icon }}
               </span>
             </td>
-            <td>{{ formatTime(planet.rise) }} / {{ formatTime(planet.set) }}</td>
+            <td>{{ formatTime(planet.rise) }}</td>
+            <td>{{ planet.maximumElevationTime ? formatTime(planet.maximumElevationTime) : '—' }}</td>
+            <td>{{ formatTime(planet.set) }}</td>
             <td>
               <strong>
                 {{
@@ -58,8 +62,6 @@ const planets = computed(() => props.source.data?.planets ?? [])
                       : '—'
                 }}
               </strong>
-              /
-              {{ planet.maximumElevationTime ? formatTime(planet.maximumElevationTime) : '—' }}
             </td>
             <td>{{ planet.constellation ?? '—' }}</td>
           </tr>

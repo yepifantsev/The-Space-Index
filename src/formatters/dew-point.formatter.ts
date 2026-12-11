@@ -1,7 +1,14 @@
+import type { TooltipRow } from '../utils/panel-helpers'
 import type { AttributionLink } from '../types/attribution'
-import { normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
+import { formatChartValue, normalizeUtcIso, resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 
 /* Dew Point interfaces and formatter */
+
+export interface DewTooltipInput {
+  spreadC?: number | null
+  temperatureC?: number | null
+  dewPointC?: number | null
+}
 
 export interface DewPointHourlyRaw {
   time?: Array<string | null>
@@ -17,6 +24,8 @@ export interface DewPointRawPayload {
 export interface DewPointHourPoint {
   time: string
   spreadC: number | null
+  temperatureC: number | null
+  dewPointC: number | null
 }
 
 export interface FormattedDewPointData {
@@ -31,6 +40,19 @@ export const attribution: AttributionLink = {
   url: 'https://open-meteo.com',
 }
 
+export function dewTooltipRows(hour: DewTooltipInput, label = title): TooltipRow[] {
+  const fahrenheit = (value: number | null | undefined): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? value * 9 / 5 + 32 : null
+  const spreadF = typeof hour.spreadC === 'number' && Number.isFinite(hour.spreadC)
+    ? hour.spreadC * 9 / 5
+    : null
+  return [
+    { label, value: formatChartValue(spreadF, ' °F', 0) },
+    { label: 'Temperature', value: formatChartValue(fahrenheit(hour.temperatureC), ' °F', 0) },
+    { label: 'Dew Point', value: formatChartValue(fahrenheit(hour.dewPointC), ' °F', 0) },
+  ]
+}
+
 export function formatRaw(
   raw: DewPointRawPayload | null | undefined,
   now: ClockInput = new Date(),
@@ -41,15 +63,13 @@ export function formatRaw(
     .map((time, index) => {
       const temperature = hourly.temperature_2m?.[index]
       const dewPoint = hourly.dew_point_2m?.[index]
+      const temperatureC = typeof temperature === 'number' && Number.isFinite(temperature) ? temperature : null
+      const dewPointC = typeof dewPoint === 'number' && Number.isFinite(dewPoint) ? dewPoint : null
       return {
         time: normalizeUtcIso(time),
-        spreadC:
-          typeof temperature === 'number' &&
-          Number.isFinite(temperature) &&
-          typeof dewPoint === 'number' &&
-          Number.isFinite(dewPoint)
-            ? temperature - dewPoint
-            : null,
+        spreadC: temperatureC !== null && dewPointC !== null ? temperatureC - dewPointC : null,
+        temperatureC,
+        dewPointC,
       }
     })
     .filter((row): row is DewPointHourPoint =>

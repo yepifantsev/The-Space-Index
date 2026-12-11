@@ -3,6 +3,8 @@ import 'github-markdown-css'
 import { createApp } from 'vue'
 import { h } from './h'
 import { getVuePanel } from './components/panels/index'
+import { isFeatureEnabled } from './constants/feature-flags'
+
 import type { PanelSource } from './components/panels/MetricPanel.vue'
 import {
   title as moonTitle,
@@ -62,17 +64,17 @@ const rawBySource: Record<string, unknown> = {
 const order = [
   'night-forecast',
   'transparency',
-  'astronomical-seeing',
+  ...(isFeatureEnabled('astronomicalSeeing') ? ['astronomical-seeing'] : []),
+  'dew-point',
   'wind',
   'upper-air-wind',
   'vector-wind-shear',
-  'dew-point',
   'space-weather',
   'visible-planets',
+  'celestial-events',
   'moon-live',
   'jupiter',
   'saturn',
-  'celestial-events',
   'neo',
   'launches',
   'satellites',
@@ -131,35 +133,37 @@ for (const [name, shared] of Object.entries(sharedSources)) {
   }
 }
 
-const transparencySourceData = sources.find((candidate) => candidate.name === 'transparency')
-if (transparencySourceData) {
-  const transparencyIndex = sources.indexOf(transparencySourceData)
-  const formattedData = transparencySourceData.data == null
-    ? undefined
-    : requireValid(
-        transparencySourceData.data,
-        isFormattedTransparencyData,
-        'Unexpected formatted transparency data',
-      )
-  const transparencyRaw = rawBySource.transparency
-  const derivedSeeingData: FormattedSeeingData | null = formattedData?.seeingForecast
-    ? {
-        location: formattedData.location ?? null,
-        forecast: formattedData.seeingForecast,
-      }
-    : transparencyRaw === undefined
-      ? null
-      : transparencySource.formatSeeingRaw(
-          requireValid(transparencyRaw, isSevenTimerRawPayload, 'Unexpected raw transparency data'),
+if (isFeatureEnabled('astronomicalSeeing')) {
+  const transparencySourceData = sources.find((candidate) => candidate.name === 'transparency')
+  if (transparencySourceData) {
+    const transparencyIndex = sources.indexOf(transparencySourceData)
+    const formattedData = transparencySourceData.data == null
+      ? undefined
+      : requireValid(
+          transparencySourceData.data,
+          isFormattedTransparencyData,
+          'Unexpected formatted transparency data',
         )
-  const astronomicalSeeingSource: PanelSource = {
-    ...transparencySourceData,
-    name: 'astronomical-seeing',
-    title: transparencySource.seeingTitle,
-    attribution: transparencySource.seeingAttribution,
-    data: derivedSeeingData,
+    const transparencyRaw = rawBySource.transparency
+    const derivedSeeingData: FormattedSeeingData | null = formattedData?.seeingForecast
+      ? {
+          location: formattedData.location ?? null,
+          forecast: formattedData.seeingForecast,
+        }
+      : transparencyRaw === undefined
+        ? null
+        : transparencySource.formatSeeingRaw(
+            requireValid(transparencyRaw, isSevenTimerRawPayload, 'Unexpected raw transparency data'),
+          )
+    const astronomicalSeeingSource: PanelSource = {
+      ...transparencySourceData,
+      name: 'astronomical-seeing',
+      title: transparencySource.seeingTitle,
+      attribution: transparencySource.seeingAttribution,
+      data: derivedSeeingData,
+    }
+    sources.splice(transparencyIndex + 1, 0, astronomicalSeeingSource)
   }
-  sources.splice(transparencyIndex + 1, 0, astronomicalSeeingSource)
 }
 
 const upperAirSourceData = sources.find((candidate) => candidate.name === 'upper-air-wind')

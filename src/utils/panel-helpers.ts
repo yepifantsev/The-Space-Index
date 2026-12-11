@@ -1,3 +1,5 @@
+import { METRIC_COLORS } from '../constants/metric-chart.ts'
+
 const EASTERN_TIME_ZONE = 'America/New_York'
 
 export { formatChartValue } from './format-helpers.ts'
@@ -133,11 +135,11 @@ export function formatLaunchStatus(status: string): string {
 // Launch status code to CSS color style
 export function launchStatusStyle(status: string): string | undefined {
   const colors: Record<string, string> = {
-    Go: '#67c9a2',
-    Success: '#67c9a2',
-    Hold: '#e5c95f',
-    Failure: '#d66b63',
-    'In Flight': '#e5c95f',
+    Go: METRIC_COLORS.green,
+    Success: METRIC_COLORS.green,
+    Hold: METRIC_COLORS.amber,
+    Failure: METRIC_COLORS.coral,
+    'In Flight': METRIC_COLORS.amber,
   }
   return colors[status] ? `color: ${colors[status]}` : undefined
 }
@@ -170,11 +172,13 @@ export function formatCneosDate(value: string): string {
 
 // Kp index to CSS color style
 export function kpColor(kp: number | null | undefined): string {
-  if (typeof kp !== 'number' || !Number.isFinite(kp)) return '#67c9a2'
-  if (kp >= 7) return '#f06b64'
-  if (kp >= 5) return '#f2a65a'
-  if (kp >= 3) return '#e5c95f'
-  return '#67c9a2'
+  if (typeof kp !== 'number' || !Number.isFinite(kp)) return METRIC_COLORS.empty
+  if (kp >= 9) return METRIC_COLORS.KP9
+  if (kp >= 7.67) return METRIC_COLORS.KP8
+  if (kp >= 6.67) return METRIC_COLORS.KP7
+  if (kp >= 5.67) return METRIC_COLORS.KP6
+  if (kp >= 4.67) return METRIC_COLORS.KP5
+  return METRIC_COLORS.KP0
 }
 
 export function azimuthToCompass(azimuth: number): string {

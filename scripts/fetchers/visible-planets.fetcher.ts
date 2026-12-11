@@ -37,12 +37,15 @@ async function fetchRaw({ now = new Date() }: FetchContext = {}): Promise<Visibl
   const horizons: Array<{ name: string; text: string }> = []
   for (const planet of PLANETS) {
     const url =
-        'https://ssd.jpl.nasa.gov/api/horizons.api' +
-        '?format=text&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER' +
-        `&COMMAND='${planet.id}'&CENTER='coord@399'` +
-        `&SITE_COORD='${eastLon},${lat},0'` +
-        `&START_TIME='${start}'&STOP_TIME='${stop}'&STEP_SIZE='10 min'` +
-        '&QUANTITIES=3,4,9,20'
+      'https://ssd.jpl.nasa.gov/api/horizons.api' +
+      '?format=text&OBJ_DATA=NO&MAKE_EPHEM=YES&EPHEM_TYPE=OBSERVER' +
+      `&COMMAND='${planet.id}'&CENTER='coord@399'` +
+      `&SITE_COORD='${eastLon},${lat},0'` +
+      `&START_TIME='${start}'&STOP_TIME='${stop}'&STEP_SIZE='10 min'` +
+      "&QUANTITIES=1,4,9,20&ANG_FORMAT='DEG'"
+    // Once QUANTITIES=1,4,9,20&ANG_FORMAT='DEG' is set, Horizons outputs columns in this exact order: 
+    // R.A._(ICRF), DEC__(ICRF), Azi_(a-app), Elev_(a-app), APmag, S-brt, delta, deldot,
+    // which maps 1-to-1 to values[0] through values[4] in parseHorizons function.
     const text = await fetchText(url)
     horizons.push({ name: planet.name, text })
   }

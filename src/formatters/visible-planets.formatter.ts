@@ -89,26 +89,33 @@ function parseHorizons(text: string): HorizonsPosition[] {
     const [year, , day] = datePart.split('-')
     const [hour, minute] = timePart.split(':').map(Number)
     if (year === undefined || day === undefined || hour === undefined || minute === undefined) continue
-    const values = dataPart.trim().split(/\s+/).map(Number).filter(Number.isFinite)
-    if (values.length < 4) continue
-    const rightAscension = values[0]
-    const declination = values[1]
-    const azimuth = values[2]
-    const altitude = values[3]
+    
+    // Strip optional solar/lunar presence flags (e.g., "*", "*m", "C", "N", "A") at the start of dataPart
+    const tokens = dataPart.trim().replace(/^[*CNAm]+\s+/, '').split(/\s+/)
+    if (tokens.length < 5) continue
+
+    const rightAscension = Number(tokens[0])
+    const declination = Number(tokens[1])
+    const azimuth = Number(tokens[2])
+    const altitude = Number(tokens[3])
+    const apMagRaw = Number(tokens[4])
+
     if (
-      rightAscension === undefined ||
-      declination === undefined ||
-      azimuth === undefined ||
-      altitude === undefined
+      !Number.isFinite(rightAscension) ||
+      !Number.isFinite(declination) ||
+      !Number.isFinite(azimuth) ||
+      !Number.isFinite(altitude)
     ) continue
+
     positions.push({
       time: new Date(Date.UTC(Number(year), monthIndex, Number(day), hour, minute)).toISOString(),
       ra: rightAscension,
       dec: declination,
       azimuth,
       altitude,
-      apparentMagnitude: values[4] ?? null,
+      apparentMagnitude: Number.isFinite(apMagRaw) ? apMagRaw : null,
     })
+
   }
   return positions
 }

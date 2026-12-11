@@ -1,4 +1,6 @@
 import type { Component } from 'vue'
+import { isFeatureEnabled } from '../../constants/feature-flags'
+
 import VisiblePlanetsPanel from './VisiblePlanetsPanel.vue'
 import SpaceWeatherPanel from './SpaceWeatherPanel.vue'
 import TransparencyPanel from './TransparencyPanel.vue'
@@ -22,7 +24,10 @@ export const vuePanels: Record<string, Component> = {
   'visible-planets': VisiblePlanetsPanel,
   'space-weather': SpaceWeatherPanel,
   transparency: TransparencyPanel,
-  'astronomical-seeing': AstronomicalSeeingPanel,
+  //'astronomical-seeing': AstronomicalSeeingPanel,
+  ...(isFeatureEnabled('astronomicalSeeing')
+    ? { 'astronomical-seeing': AstronomicalSeeingPanel }
+    : {}),
   'dew-point': DewPointPanel,
   neo: NeoPanel,
   wind: WindPanel,

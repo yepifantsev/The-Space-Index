@@ -70,7 +70,7 @@ const moonGlyphStyle = computed(() => {
     :attribution="source.attribution"
   >
     <div v-if="source.data == null" class="muted">Data not available yet.</div>
-    <div v-else>
+    <div v-else class="planet-observation">
       <div class="moon-summary mt-1">
         <span class="moon-glyph" role="img" :aria-label="moon.name" :style="moonGlyphStyle">
           {{ moon.glyph ?? '◐' }}
@@ -84,9 +84,9 @@ const moonGlyphStyle = computed(() => {
         </div>
       </div>
 
-      <div :class="`moon-info mt-1${moon.aboveHorizon === false ? ' muted' : ''}`">
+      <div :class="`planet-observation-metrics ${moon.aboveHorizon === false ? ' muted' : ''}`">
+        <div>Altitude (<i>h</i>)</div>
         <div>
-          Altitude (<i>h</i>):
           <strong class="moon-altitude">
             {{
               typeof moon.altitude === 'number' && Number.isFinite(moon.altitude)
@@ -95,8 +95,8 @@ const moonGlyphStyle = computed(() => {
             }}
           </strong>
         </div>
+        <div>Azimuth (<i>A</i>)</div>
         <div>
-          Azimuth (<i>A</i>):
           <strong class="moon-azimuth">
             {{
               typeof moon.azimuth === 'number' && Number.isFinite(moon.azimuth)
@@ -105,20 +105,20 @@ const moonGlyphStyle = computed(() => {
             }}
           </strong>
         </div>
+        <div>Magnitude (<i>m</i>)</div>
         <div>
-          Magnitude (<i>m</i>):
           <strong class="moon-apparent-magnitude">
             {{ typeof moon.apparentMag === 'number' && Number.isFinite(moon.apparentMag) ? moon.apparentMag.toFixed(1) : '—' }}
           </strong>
         </div>
+        <div>Sky glow</div>
         <div>
-          Sky glow:
           <strong class="moon-sky-glow">
             {{ typeof moon.zenithSkySqm === 'number' && Number.isFinite(moon.zenithSkySqm) ? `${moon.zenithSkySqm.toFixed(1)} mag/arcsec²` : '—' }}
           </strong>
         </div>
+        <div>Bright limb position (𝜒)</div>
         <div>
-          Bright limb position (𝜒):
           <strong>
             {{
               typeof moon.brightLimbPositionAngle === 'number' && Number.isFinite(moon.brightLimbPositionAngle)
@@ -127,8 +127,8 @@ const moonGlyphStyle = computed(() => {
             }}
           </strong>
         </div>
+        <div>Parallactic angle (𝑞)</div>
         <div>
-          Parallactic angle (𝑞):
           <strong>
             {{
               typeof moon.parallacticAngle === 'number' && Number.isFinite(moon.parallacticAngle)
@@ -137,8 +137,8 @@ const moonGlyphStyle = computed(() => {
             }}
           </strong>
         </div>
+        <div><a href="./moon-tilt.html">Limb tilt (𝑉)</a></div>
         <div>
-          <a href="./moon-tilt.html">Limb tilt (𝑉)</a>:
           <strong>
             {{
               typeof moon.tiltRelativeToHorizon === 'number' && Number.isFinite(moon.tiltRelativeToHorizon)
@@ -149,14 +149,19 @@ const moonGlyphStyle = computed(() => {
         </div>
       </div>
 
-      <div class="moon-info mt-1">Moonrise: <strong>{{ formatEasternNavigation(source.data.moonrise) }}</strong></div>
-      <div class="moon-info">Moonset: <strong>{{ formatEasternNavigation(source.data.moonset) }}</strong></div>
-      <div class="moon-info">
-        Next phase:
-        <strong>
-          {{ moon.nextPhase?.name ?? '—' }} ·
-          {{ moon.nextPhase?.time ? formatEasternNavigation(moon.nextPhase.time) : '—' }}
-        </strong>
+      <div class="planet-observation-metrics">
+        <div class="mt-1">Moonrise</div>
+        <div><strong>{{ formatEasternNavigation(source.data.moonrise) }}</strong></div>
+        <div class="moon-info">Moonset</div>
+        <div><strong>{{ formatEasternNavigation(source.data.moonset) }}</strong></div>
+        <div class="moon-info">
+          Next phase ({{ moon.nextPhase?.name ?? '—' }})
+        </div>
+        <div>
+          <strong>
+            {{ moon.nextPhase?.time ? formatEasternNavigation(moon.nextPhase.time) : '—' }}
+          </strong>
+        </div>
       </div>
     </div>
   </PanelCard>

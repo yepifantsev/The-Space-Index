@@ -6,6 +6,7 @@ import * as Astronomy from 'astronomy-engine'
 import { calculatePlanetAltAz } from '../../src/formatters/planet-observations.formatter'
 import { altitudeStatus, azimuthToCompass } from '../../src/utils/panel-helpers'
 import { requireDefined } from '../helpers/required'
+import { isFeatureEnabled } from '../../src/constants/feature-flags'
 
 type PanelName = keyof typeof vuePanels
 
@@ -104,6 +105,8 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
       forecast: [{
         time: '2026-01-01T12:00:00Z',
         spreadC: 5,
+        temperatureC: 20,
+        dewPointC: 15,
       }],
     },
     expectedText: 'Dew Point Spread',
@@ -122,6 +125,8 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
       forecast: [{
         time: '2026-01-01T12:00:00Z',
         speed: 30,
+        speed250: 30,
+        speed300: 25,
       }],
     },
     expectedText: 'Wind Speed (mph)',
@@ -131,6 +136,10 @@ const goodFixtures: Record<PanelName, { data: unknown; expectedText: string }> =
       forecast: [{
         time: '2026-01-01T12:00:00Z',
         speed: 25,
+        speed250: 20,
+        dir250: 240,
+        speed500: 10,
+        dir500: 220,
       }],
     },
     expectedText: 'Wind Shear (mph)',
@@ -656,13 +665,17 @@ describe('source panel matrix', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
   })
 
-  test.each([
-    ['astronomical-seeing' as const, 'Seeing', '0.75″'],
-    ['dew-point' as const, 'Dew Point Spread', '9 °F'],
-    ['wind' as const, 'Wind Speed', '8 mph'],
-    ['upper-air-wind' as const, 'Jet Stream Speed', '30 mph'],
-    ['vector-wind-shear' as const, 'Vector Wind Shear', '25 mph'],
-  ])('%s shows the plotted value in a shared formatted tooltip', async (name, label, value) => {
+  const metricTooltipCases: Array<readonly [PanelName, string, string]> = [
+    ...(isFeatureEnabled('astronomicalSeeing')
+      ? [['astronomical-seeing', 'Seeing', '0.75″'] as const]
+      : []),
+    ['dew-point', 'Dew Point Spread', '9 °F'],
+    ['wind', 'Wind Speed', '8 mph'],
+    ['upper-air-wind', 'Wind Speed (250 hPa)', '30 mph'],
+    ['vector-wind-shear', 'Vector Wind Shear', '25 mph'],
+  ]
+
+  test.each(metricTooltipCases)('%s shows the plotted value in a shared formatted tooltip', async (name, label, value) => {
     const wrapper = mountPanel(name, requireDefined(goodFixtures[name]).data)
     const bar = wrapper.get('rect.night-cell')
     expect(wrapper.find('svg title').exists()).toBe(false)
@@ -680,6 +693,48 @@ describe('source panel matrix', () => {
     document.body.click()
     await nextTick()
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
+  })
+
+  test.each([
+    [
+      'upper-air-wind',
+      [
+        ['Wind Speed (250 hPa)', '30 mph'],
+        ['Wind Speed (300 hPa)', '25 mph'],
+      ],
+    ],
+    [
+      'vector-wind-shear',
+      [
+        ['Vector Wind Shear', '25 mph'],
+        ['Wind Speed (250 hPa)', '20 mph'],
+        ['Wind Direction (250 hPa)', 'WSW'],
+        ['Wind Speed (500 hPa)', '10 mph'],
+        ['Wind Direction (500 hPa)', 'SW'],
+      ],
+    ],
+  ] as const)('%s shows the requested upper-air tooltip rows', async (name, expectedRows) => {
+    const wrapper = mountPanel(name, requireDefined(goodFixtures[name]).data)
+    await wrapper.get('rect.night-cell').trigger('pointerenter', { clientX: 100, clientY: 100 })
+    const tooltip = document.querySelector('[role="tooltip"]')
+
+    expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    )).toEqual(expectedRows)
+  })
+
+  test('Dew Point tooltip includes spread, temperature, and dew point', async () => {
+    const wrapper = mountPanel('dew-point', requireDefined(goodFixtures['dew-point']).data)
+    await wrapper.get('rect.night-cell').trigger('pointerenter', { clientX: 100, clientY: 100 })
+    const tooltip = document.querySelector('[role="tooltip"]')
+
+    expect([...tooltip!.querySelectorAll('.chart-tooltip-row')].map((row) =>
+      [...row.children].map((cell) => cell.textContent),
+    )).toEqual([
+      ['Dew Point Spread', '9 °F'],
+      ['Temperature', '68 °F'],
+      ['Dew Point', '59 °F'],
+    ])
   })
 
   test('cloud cover shares all three hourly layer readings on every cell, including missing and zero values', async () => {
@@ -719,7 +774,9 @@ describe('source panel matrix', () => {
     const wrapper = mountPanel('space-weather', {
       kp: [
         { time: '2026-01-01T09:00:00Z', kp: 0 },
-        { time: '2026-01-01T12:00:00Z', kp: 3.333 },
+        { time: '2026-01-01T12:00:00Z', kp: 3.33 }, // to be 3+
+        { time: '2026-01-01T12:00:00Z', kp: 5.0 },  // to be 5o
+        { time: '2026-01-01T12:00:00Z', kp: 6.67 }, // to be 7-
       ],
     })
     expect(wrapper.find('svg title').exists()).toBe(false)
@@ -729,16 +786,28 @@ describe('source panel matrix', () => {
     await secondBar.trigger('pointerenter')
     const tooltip = document.querySelector('[role="tooltip"]')
     expect(tooltip).not.toBeNull()
+    
     expect(tooltip!.querySelector('.chart-tooltip-time')?.textContent).toBe('Jan 1, 7 AM')
     const row = tooltip!.querySelector('.chart-tooltip-row')
     expect(row).not.toBeNull()
-    expect([...row!.children].map((cell) => cell.textContent)).toEqual(['Kp', '3.333'])
+    expect([...row!.children].map((cell) => cell.textContent)).toEqual(['Kp', '3+'])
+    
     await secondBar.trigger('pointerleave')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
     await firstBar.trigger('click')
-    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp0')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp0o')
     await clearSourceData(wrapper, 'space-weather')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    const thirdBar = requireDefined(bars[2])
+    await thirdBar.trigger('click')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp5o')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row + .chart-tooltip-row')?.textContent).toBe('NOAA ScaleG1 (Minor)')
+
+    const fourthBar = requireDefined(bars[3])
+    await fourthBar.trigger('click')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp7-')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row + .chart-tooltip-row')?.textContent).toBe('NOAA ScaleG3 (Strong)')
   })
 
   for (const name of Object.keys(vuePanels) as PanelName[]) {
@@ -758,9 +827,11 @@ describe('source panel matrix', () => {
   }
 
   for (const [name, fixture] of Object.entries(goodFixtures) as Array<[PanelName, { data: unknown; expectedText: string }]>) {
+    if (!(name in vuePanels)) continue
     test(`${name}: renders representative good data`, () => {
       const wrapper = mountPanel(name, fixture.data)
       expect(wrapper.text()).toContain(fixture.expectedText)
     })
   }
+
 })

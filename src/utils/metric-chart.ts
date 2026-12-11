@@ -10,6 +10,8 @@ import {
   type TooltipRow,
 } from './panel-helpers'
 import { transparencyTooltipRows } from '../formatters/transparency.formatter.ts'
+import { dewTooltipRows } from '../formatters/dew-point.formatter.ts'
+import { jetTooltipRows, vectorShearTooltipRows } from '../formatters/upper-air-wind.formatter.ts'
 
 export type { MetricGradientStop } from '../constants/metric-chart'
 
@@ -43,6 +45,13 @@ export interface MetricHourPoint {
   seeing?: number | null
   rating?: number | null
   spreadC?: number | null
+  temperatureC?: number | null
+  dewPointC?: number | null
+  speed250?: number | null
+  speed300?: number | null
+  speed500?: number | null
+  dir250?: number | null
+  dir500?: number | null
   speed?: number | null
   aerosolOpticalDepth?: number | null
   dust?: number | null
@@ -248,10 +257,10 @@ export function renderStandaloneMetricWindow(
     let rows: TooltipRow[]
     if (metric.type === 'transparency') rows = transparencyTooltipRows(hour)
     else if (metric.type === 'seeing') rows = [{ label, value: formatChartValue(hour.seeing, '″') }]
-    else if (metric.type === 'dew') {
-      const spreadF = typeof hour.spreadC === 'number' && Number.isFinite(hour.spreadC) ? hour.spreadC * 9 / 5 : null
-      rows = [{ label, value: formatChartValue(spreadF, ' °F', 0) }]
-    } else {
+    else if (metric.type === 'dew') rows = dewTooltipRows(hour, label)
+    else if (metric.type === 'jet') rows = jetTooltipRows(hour)
+    else if (metric.type === 'shear') rows = vectorShearTooltipRows(hour, label)
+    else {
       rows = [{ label, value: formatChartValue(hour.speed, ' mph', 0) }]
     }
     bindChartTooltip(bar, tooltip, rows, hour.time)

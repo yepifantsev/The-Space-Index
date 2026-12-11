@@ -107,6 +107,7 @@ a {
 
 .planet-table {
   width: 100%;
+  margin-top: 0.5rem;
   border-collapse: collapse;
   font-size: 0.72rem;
 }
@@ -117,11 +118,6 @@ a {
   border-bottom: 1px solid #252b45;
   text-align: left;
   vertical-align: middle;
-}
-
-#jupiter .planet-observation,
-#saturn .planet-observation {
-  font-size: 0.8rem;
 }
 
 #jupiter .planet-illustration,
@@ -138,6 +134,13 @@ a {
   font-size: 8px;
 }
 
+#moon-live .planet-observation,
+#jupiter .planet-observation,
+#saturn .planet-observation {
+  font-size: 0.8rem;
+}
+
+#moon-live .planet-observation-metrics,
 #jupiter .planet-observation-metrics,
 #saturn .planet-observation-metrics {
   display: grid;
@@ -146,6 +149,7 @@ a {
   align-items: baseline;
 }
 
+#moon-live .planet-observation-metrics > div:first-child,
 #jupiter .planet-observation-metrics > div:first-child,
 #saturn .planet-observation-metrics > div:first-child {
   white-space: nowrap;
@@ -160,7 +164,8 @@ a {
 .planet-icon {
   display: inline-block;
   width: 1.25rem;
-  font-size: 1rem;
+  font-size: 1.2rem;
+  line-height: 1.2rem;
   text-align: center;
 }
 
@@ -230,7 +235,7 @@ a {
 
 .neo-approach {
   margin: 0.15rem 0;
-  padding: 0.25rem 0.35rem 0.25rem 1.7rem;
+  padding: 0.25rem 0.35rem 0.25rem 2.7rem;
   position: relative;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -238,9 +243,9 @@ a {
 
 .neo-approach .asteroid-glyph {
   position: absolute;
-  left: 0.35rem;
-  top: 0.35rem;
-  transform: rotate(var(--rock-rotation, 0deg));
+  left: 0.80rem;
+  top: 1rem;
+  transform: rotate(var(--rock-rotation, 0deg)) scale(var(--rock-scale, 1));
 }
 
 .neo-approach-close {
@@ -567,4 +572,8 @@ pre {
   .personal-project {
     width: 100%;
   }
+}
+
+body {
+  visibility: visible;
 }
