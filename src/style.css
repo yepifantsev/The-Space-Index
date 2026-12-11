@@ -573,3 +573,7 @@ pre {
     width: 100%;
   }
 }
+
+body {
+  visibility: visible;
+}
