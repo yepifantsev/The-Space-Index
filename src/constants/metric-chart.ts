@@ -11,6 +11,13 @@ export const METRIC_COLORS = {
   amber: '#e6a04a',
   coral: '#d66b63',
   gray: '#aaaaaa',
+  green: '#67c9a2',
+  KP0: '#92D050',
+  KP5: '#F6EB14',
+  KP6: '#FFC800',
+  KP7: '#FF9600',
+  KP8: '#FF0000',
+  KP9: '#C80000',
 } as const
 
 export const STANDARD_METRIC_GRADIENT = [

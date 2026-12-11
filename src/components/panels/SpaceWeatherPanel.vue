@@ -10,6 +10,7 @@ import {
   type ChartTooltipController,
   type TooltipRow,
 } from '../../utils/panel-helpers'
+import { formatKpValue, formatNOAAScale } from '../../formatters/space-weather.formatter'
 import type { PanelSource } from './MetricPanel.vue'
 import type { FormattedSpaceWeatherData } from '../../formatters/space-weather.formatter'
 
@@ -86,7 +87,10 @@ const bars = computed<KpBarItem[]>(() =>
 
       return {
         time: reading.time,
-        rows: [{ label: 'Kp', value: String(reading.kp) }],
+        rows: [
+          { label: 'Kp', value: formatKpValue(reading.kp) },
+          { label: 'NOAA Scale', value: formatNOAAScale(reading.kp) },
+        ],
         x: x(slotStart),
         y: y(reading.kp),
         width: Math.max(0, (x(slotEnd) - x(slotStart)) * 0.84),
@@ -113,7 +117,7 @@ const bars = computed<KpBarItem[]>(() =>
         class="big big-after"
         :style="latest ? `color: ${kpColor(latest.kp)}` : undefined"
       >
-        {{ latest ? `Kp ${latest.kp}` : 'No Kp reading' }}
+        {{ latest ? `Kp ${formatKpValue(latest.kp)}` : 'No Kp reading' }}
       </span>
       <span v-if="latest" class="night-chart-range kp-as-of">
         as of {{ formatEasternNavigation(latest.time) }}
@@ -213,8 +217,7 @@ const bars = computed<KpBarItem[]>(() =>
     </template>
 
     <template v-if="source.data != null">
-      <div class="meta">Planetary K-index readings over the last 72 hours.</div>
-      <div class="meta">The vertical line marks now; times are UTC.</div>
+      <div class="meta mt-1">Planetary K-index readings over the last 72 hours.</div>
     </template>
     <ChartTooltip ref="tooltip" />
   </PanelCard>

@@ -774,7 +774,9 @@ describe('source panel matrix', () => {
     const wrapper = mountPanel('space-weather', {
       kp: [
         { time: '2026-01-01T09:00:00Z', kp: 0 },
-        { time: '2026-01-01T12:00:00Z', kp: 3.333 },
+        { time: '2026-01-01T12:00:00Z', kp: 3.33 }, // to be 3+
+        { time: '2026-01-01T12:00:00Z', kp: 5.0 },  // to be 5o
+        { time: '2026-01-01T12:00:00Z', kp: 6.67 }, // to be 7-
       ],
     })
     expect(wrapper.find('svg title').exists()).toBe(false)
@@ -784,16 +786,28 @@ describe('source panel matrix', () => {
     await secondBar.trigger('pointerenter')
     const tooltip = document.querySelector('[role="tooltip"]')
     expect(tooltip).not.toBeNull()
+    
     expect(tooltip!.querySelector('.chart-tooltip-time')?.textContent).toBe('Jan 1, 7 AM')
     const row = tooltip!.querySelector('.chart-tooltip-row')
     expect(row).not.toBeNull()
-    expect([...row!.children].map((cell) => cell.textContent)).toEqual(['Kp', '3.333'])
+    expect([...row!.children].map((cell) => cell.textContent)).toEqual(['Kp', '3+'])
+    
     await secondBar.trigger('pointerleave')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
     await firstBar.trigger('click')
-    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp0')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp0o')
     await clearSourceData(wrapper, 'space-weather')
     expect(document.querySelector('[role="tooltip"]')).toBeNull()
+
+    const thirdBar = requireDefined(bars[2])
+    await thirdBar.trigger('click')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp5o')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row + .chart-tooltip-row')?.textContent).toBe('NOAA ScaleG1 (Minor)')
+
+    const fourthBar = requireDefined(bars[3])
+    await fourthBar.trigger('click')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row')?.textContent).toBe('Kp7-')
+    expect(document.querySelector('[role="tooltip"] .chart-tooltip-row + .chart-tooltip-row')?.textContent).toBe('NOAA ScaleG3 (Strong)')
   })
 
   for (const name of Object.keys(vuePanels) as PanelName[]) {

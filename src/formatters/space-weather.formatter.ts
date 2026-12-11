@@ -43,6 +43,25 @@ export const attribution: AttributionLink = {
   url: 'https://noaa.gov',
 }
 
+export function formatKpValue(kp: number): string {
+  if (!Number.isFinite(kp) || kp < 0 || kp > 9) return '-';
+  const hundredths = Math.round((kp % 1) * 100);
+  if (hundredths === 0) return `${kp}o` // exact value
+  if (hundredths === 33) return `${Math.round(kp)}+` // above
+  if (hundredths === 67) return `${Math.round(kp)}-` // below
+  return '-';
+}
+
+export function formatNOAAScale(kp: number): string {
+  if (!Number.isFinite(kp) || kp < 0 || kp > 9) return '-';
+  if (kp >= 9.0) return 'G5 (Extreme)'
+  if (kp >= 7.67) return 'G4 (Severe)'
+  if (kp >= 6.67) return 'G3 (Strong)'
+  if (kp >= 5.67) return 'G2 (Moderate)'
+  if (kp >= 4.67) return 'G1 (Minor)'
+  else return 'G0 (No storm)'
+}
+
 export function formatRaw(raw: unknown): FormattedSpaceWeatherData {
   if (!isSpaceWeatherRawPayload(raw)) throw new TypeError('Unexpected NOAA planetary K-index payload')
 
