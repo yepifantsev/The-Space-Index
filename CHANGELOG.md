@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.9.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.8.0...v1.9.0) (2026-12-11)
+
+### Features
+
+* **flags:** add simple feature flag support and gate astronomical seeing panel ([13eaa55](https://github.com/yepifantsev/The-Space-Index/commit/13eaa55913eac8965ac6d174c8d656d54a81a459))
+* **neo:** will now scale asteroid image relative to its true size ([fddf441](https://github.com/yepifantsev/The-Space-Index/commit/fddf441c53c42c2ba0b06c92c535757ae6cd3931))
+* **kp:** updated Kp chart UI to match official scale, added NOAA Scale to tooltips ([8fdc2e1](https://github.com/yepifantsev/The-Space-Index/commit/8fdc2e1f9da8d91fe94a7e517e3ce9d7d3f83ccb))
+* **panel:** Adding raw data values to Dew Point tooltip ([3591367](https://github.com/yepifantsev/The-Space-Index/commit/35913674ec70c47dcb26b0d34f8fb041f0e56cbd))
+* **panels:** Made similar changes to add raw data to tooltips for Jet Stream and Shear charts ([8856611](https://github.com/yepifantsev/The-Space-Index/commit/88566113d0dd5c38db9d68a4b30a21d6f2a458a3))
+
+### Bug Fixes
+
+* **planets:** updated API endpoint to pull proper Ra and Dec for planets and fixed processing, updated panel layout ([9be7d97](https://github.com/yepifantsev/The-Space-Index/commit/9be7d9784107f8870108491117998d2588e861b1))
+
+### Styles
+
+* **index:** applied styling to avoid white screen flash and raw text display on page load ([931df1b](https://github.com/yepifantsev/The-Space-Index/commit/931df1b2e5184c0771969e33bd10953fcd035a11))
+
 ## [1.8.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.7.1...v1.8.0) (2026-12-09)
 
 ### Features
