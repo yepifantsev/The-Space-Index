@@ -39,7 +39,7 @@ const dispatchFiles: Array<[string, string, string]> = [
   ['three-hour.yml', 'space-weather transparency', '3-hour weather'],
   ['six-hour.yml', 'jupiter saturn launches satellites news', '6-hour jupiter saturn launches and satellites'],
   ['twelve-hour.yml', 'moon-live celestial-events', '12-hour moon and meteors'],
-  ['daily.yml', 'visible-planets neo', 'Daily planets and NEOs'],
+  ['daily.yml', 'eclipses visible-planets neo', 'Daily eclipses, planets and NEOs'],
 ]
 
 test('each externally scheduled workflow uses manual dispatch and one source group', async () => {
