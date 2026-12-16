@@ -7,6 +7,7 @@ import satellites from './satellites.fetcher.ts'
 import news from './news.fetcher.ts'
 import launches from './launches.fetcher.ts'
 import moonLive from './moon-live.fetcher.ts'
+import eclipses from './eclipses.fetcher.ts'
 import jupiter from './jupiter.fetcher.ts'
 import saturn from './saturn.fetcher.ts'
 import transparency from './transparency.fetcher.ts'
@@ -26,6 +27,7 @@ const sources: FetcherSource[] = [
   wind,
   upperAirWind,
   moonLive,
+  eclipses,
   jupiter,
   saturn,
   visiblePlanets,

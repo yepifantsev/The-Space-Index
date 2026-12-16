@@ -10,6 +10,7 @@ import {
   title as moonTitle,
   attribution as moonAttribution,
 } from './formatters/moon-live.formatter'
+import * as eclipsesSource from './formatters/eclipses.formatter'
 import * as spaceWeatherSource from './formatters/space-weather.formatter'
 import * as nightForecastSource from './formatters/night-forecast.formatter'
 import * as transparencySource from './formatters/transparency.formatter'
@@ -73,6 +74,8 @@ const order = [
   'visible-planets',
   'celestial-events',
   'moon-live',
+  'solar-eclipses',
+  'moon-eclipses',
   'jupiter',
   'saturn',
   'neo',
@@ -92,6 +95,7 @@ const sharedSources: Record<string, SharedSourceFormatter> = {
     title: moonTitle,
     attribution: moonAttribution,
   },
+  eclipses: eclipsesSource,
   'space-weather': spaceWeatherSource,
   'night-forecast': nightForecastSource,
   transparency: transparencySource,
@@ -121,6 +125,23 @@ const rawFormatters: Record<string, (raw: unknown) => unknown> = {
 }
 
 for (const [name, shared] of Object.entries(sharedSources)) {
+  // Process eclipses sharing same source
+  const eclipsesSourceData = sources.find((candidate) => candidate.name === 'eclipses')
+  if (eclipsesSourceData) {
+    const eclipsesIndex = sources.indexOf(eclipsesSourceData)
+    const solarEclipsesSource: PanelSource = {
+      ...eclipsesSourceData,
+      name: 'solar-eclipses',
+      title: eclipsesSource.solarTitle,
+    }
+    const moonEclipsesSource: PanelSource = {
+      ...eclipsesSourceData,
+      name: 'moon-eclipses',
+      title: eclipsesSource.lunarTitle,
+    }
+    sources.splice(eclipsesIndex, 1, solarEclipsesSource, moonEclipsesSource)
+  }
+
   const raw = rawBySource[name]
   const source = sources.find((candidate) => candidate.name === name)
   if (!source) continue
@@ -195,6 +216,9 @@ if (upperAirSourceData) {
   }
   sources.splice(upperAirIndex + 1, 0, vectorWindShearSource)
 }
+
+// re-sort, so split sources stay in order
+sources.sort((a, b) => rank(a.name) - rank(b.name) || String(a.name).localeCompare(String(b.name)))
 
 const app = document.querySelector('#app')
 if (app) {

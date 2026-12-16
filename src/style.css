@@ -135,12 +135,16 @@ a {
 }
 
 #moon-live .planet-observation,
+#solar-eclipses .planet-observation,
+#moon-eclipses .planet-observation,
 #jupiter .planet-observation,
 #saturn .planet-observation {
   font-size: 0.8rem;
 }
 
 #moon-live .planet-observation-metrics,
+#solar-eclipses .planet-observation-metrics,
+#moon-eclipses .planet-observation-metrics,
 #jupiter .planet-observation-metrics,
 #saturn .planet-observation-metrics {
   display: grid;
@@ -150,6 +154,8 @@ a {
 }
 
 #moon-live .planet-observation-metrics > div:first-child,
+#solar-eclipses .planet-observation-metrics > div:first-child,
+#moon-eclipses .planet-observation-metrics > div:first-child,
 #jupiter .planet-observation-metrics > div:first-child,
 #saturn .planet-observation-metrics > div:first-child {
   white-space: nowrap;
@@ -329,6 +335,14 @@ a {
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
+}
+
+.eclipse-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.3rem;
+  margin-bottom: 0.3rem;
 }
 
 .moon-glyph {

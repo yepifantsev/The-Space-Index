@@ -4,6 +4,8 @@ export interface MetricGradientStop {
 }
 
 export const METRIC_COLORS = {
+  panel: '#151a2d',
+  dark: '#050a1d',
   empty: '#343b50',
   navy: '#061160',
   blue: '#4369a5',
@@ -18,6 +20,10 @@ export const METRIC_COLORS = {
   KP7: '#FF9600',
   KP8: '#FF0000',
   KP9: '#C80000',
+  sunEclipse: '#f59e0b',
+  moonEclipse: '#fca5a5',
+  earthPenumbra: '#1f2937',
+  earthUmbra: '#0b0d17',
 } as const
 
 export const STANDARD_METRIC_GRADIENT = [
