@@ -217,6 +217,9 @@ if (upperAirSourceData) {
   sources.splice(upperAirIndex + 1, 0, vectorWindShearSource)
 }
 
+// re-sort, so split sources stay in order
+sources.sort((a, b) => rank(a.name) - rank(b.name) || String(a.name).localeCompare(String(b.name)))
+
 const app = document.querySelector('#app')
 if (app) {
   if (sources.length === 0) {

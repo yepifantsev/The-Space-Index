@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import {
   formatEasternNavigation,
@@ -19,27 +19,34 @@ const eclipses = computed(() =>
   Array.isArray(props.source.data?.solar) ? props.source.data.solar : [],
 )
 
-const SVG_SIZE = 120
+const selectedIndex = ref(0)
+
+watch(eclipses, (list) => {
+  if (selectedIndex.value >= list.length) selectedIndex.value = 0
+})
+
+const currentEclipse = computed<LocalSolarEclipseItem | null>(
+  () => eclipses.value[selectedIndex.value] ?? null,
+)
+
+const SVG_SIZE = 136
 const CENTER = SVG_SIZE / 2
-const SUN_RADIUS = 22
+const SUN_RADIUS = 24
 
 function toSvgX(xSolarRadii: number): number {
   return CENTER + xSolarRadii * SUN_RADIUS
 }
 
 function toSvgY(ySolarRadii: number): number {
-  // Invert Y because SVG Y increases downward while +ySolarRadii points toward zenith
   return CENTER - ySolarRadii * SUN_RADIUS
 }
 
-function buildChartGeometry(eclipse: LocalSolarEclipseItem) {
-  const maxPoint = eclipse.path.find((pt) => pt.label === 'max') ?? eclipse.path[0]
-  const startPoint = eclipse.path[0]
-  const endPoint = eclipse.path[eclipse.path.length - 1]
-
-  const polylinePoints = eclipse.path
-    .map((pt) => `${toSvgX(pt.xSolarRadii).toFixed(1)},${toSvgY(pt.ySolarRadii).toFixed(1)}`)
-    .join(' ')
+const geometry = computed(() => {
+  const eclipse = currentEclipse.value
+  if (!eclipse) return null
+  const path = Array.isArray(eclipse.path) ? eclipse.path : []
+  const maxPoint = path.find((pt) => pt.label === 'max') ?? path[0]
+  const startPoint = path[0]
 
   return {
     moonMaxCx: maxPoint ? toSvgX(maxPoint.xSolarRadii) : CENTER,
@@ -47,14 +54,25 @@ function buildChartGeometry(eclipse: LocalSolarEclipseItem) {
     moonRadius: SUN_RADIUS * eclipse.moonToSunRadiusRatio,
     startX: startPoint ? toSvgX(startPoint.xSolarRadii) : CENTER,
     startY: startPoint ? toSvgY(startPoint.ySolarRadii) : CENTER,
-    endX: endPoint ? toSvgX(endPoint.xSolarRadii) : CENTER,
-    endY: endPoint ? toSvgY(endPoint.ySolarRadii) : CENTER,
-    polylinePoints,
+    polylinePoints: path
+      .map((pt) => `${toSvgX(pt.xSolarRadii).toFixed(1)},${toSvgY(pt.ySolarRadii).toFixed(1)}`)
+      .join(' '),
   }
-}
+})
 
 function formatKind(kind: LocalSolarEclipseItem['kind']): string {
   return `${kind.charAt(0).toUpperCase()}${kind.slice(1)} Solar Eclipse`
+}
+
+function formatEclipseDate(iso: string): string {
+  const parsed = Date.parse(iso)
+  if (!Number.isFinite(parsed)) return ''
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: __SITE_TIME_ZONE__,
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(parsed))
 }
 </script>
 
@@ -66,125 +84,143 @@ function formatKind(kind: LocalSolarEclipseItem['kind']): string {
     :attribution="source.attribution"
   >
     <div v-if="source.data == null" class="muted">Data not available yet.</div>
-    <div v-else-if="eclipses.length === 0" class="muted">
+    <div v-else-if="!currentEclipse || !geometry" class="muted">
       No upcoming local solar eclipses found.
     </div>
     <div v-else class="planet-observation">
-      <div
-        v-for="(eclipse, idx) in eclipses"
-        :key="eclipse.max"
-        :class="idx > 0 ? 'mt-1' : ''"
-      >
-        <div class="moon-summary">
-          <svg
-            :width="SVG_SIZE"
-            :height="SVG_SIZE"
-            :viewBox="`0 0 ${SVG_SIZE} ${SVG_SIZE}`"
-            role="img"
-            :aria-label="`${formatKind(eclipse.kind)} path diagram`"
-          >
-            <defs>
-              <marker
-                :id="`solar-arrow-${idx}`"
-                markerWidth="6"
-                markerHeight="6"
-                refX="5"
-                refY="3"
-                orient="auto"
-              >
-                <path d="M0,0 L6,3 L0,6 Z" fill="currentColor" />
-              </marker>
-            </defs>
+      <div class="night-chart-controls mt-05">
+        <button
+          type="button"
+          class="night-chart-nav"
+          aria-label="Previous solar eclipse"
+          :disabled="selectedIndex === 0"
+          @click="selectedIndex -= 1"
+        >
+          ‹
+        </button>
+        <div class="night-chart-range">
+          {{ formatEclipseDate(currentEclipse.max) }} ({{ selectedIndex + 1 }} of {{ eclipses.length }})
+        </div>
+        <button
+          type="button"
+          class="night-chart-nav"
+          aria-label="Next solar eclipse"
+          :disabled="selectedIndex >= eclipses.length - 1"
+          @click="selectedIndex += 1"
+        >
+          ›
+        </button>
+      </div>
 
-            <!-- Horizon orientation reference lines -->
-            <line
-              :x1="CENTER"
-              y1="6"
-              :x2="CENTER"
-              :y2="SVG_SIZE - 6"
-              stroke="currentColor"
-              stroke-opacity="0.15"
-              stroke-dasharray="2 2"
-            />
-            <line
-              x1="6"
-              :y1="CENTER"
-              :x2="SVG_SIZE - 6"
-              :y2="CENTER"
-              stroke="currentColor"
-              stroke-opacity="0.15"
-              stroke-dasharray="2 2"
-            />
+      <div class="eclipse-summary">
+        <svg
+          :width="SVG_SIZE"
+          :height="SVG_SIZE"
+          :viewBox="`0 0 ${SVG_SIZE} ${SVG_SIZE}`"
+          role="img"
+          :aria-label="`${formatKind(currentEclipse.kind)} path diagram`"
+        >
+          <defs>
+            <marker
+              id="solar-eclipse-arrow"
+              markerWidth="6"
+              markerHeight="6"
+              refX="5"
+              refY="3"
+              orient="auto"
+            >
+              <path d="M0,0 L6,3 L0,6 Z" fill="currentColor" />
+            </marker>
+          </defs>
 
-            <!-- Sun disk -->
-            <circle
-              :cx="CENTER"
-              :cy="CENTER"
-              :r="SUN_RADIUS"
-              fill="#f59e0b"
-              fill-opacity="0.85"
-            />
+          <line
+            :x1="CENTER"
+            y1="6"
+            :x2="CENTER"
+            :y2="SVG_SIZE - 6"
+            stroke="currentColor"
+            stroke-opacity="0.15"
+            stroke-dasharray="2 2"
+          />
+          <line
+            x1="6"
+            :y1="CENTER"
+            :x2="SVG_SIZE - 6"
+            :y2="CENTER"
+            stroke="currentColor"
+            stroke-opacity="0.15"
+            stroke-dasharray="2 2"
+          />
 
-            <!-- Moon silhouette at maximum eclipse -->
-            <circle
-              :cx="buildChartGeometry(eclipse).moonMaxCx"
-              :cy="buildChartGeometry(eclipse).moonMaxCy"
-              :r="buildChartGeometry(eclipse).moonRadius"
-              fill="#111827"
-              stroke="#e5e7eb"
-              stroke-width="0.75"
-            />
+          <circle
+            :cx="CENTER"
+            :cy="CENTER"
+            :r="SUN_RADIUS"
+            fill="#f59e0b"
+            fill-opacity="0.88"
+          />
 
-            <!-- Moon path across Sun from start to end -->
-            <polyline
-              :points="buildChartGeometry(eclipse).polylinePoints"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.25"
-              stroke-dasharray="3 2"
-              :marker-end="`url(#solar-arrow-${idx})`"
-            />
+          <circle
+            :cx="geometry.moonMaxCx"
+            :cy="geometry.moonMaxCy"
+            :r="geometry.moonRadius"
+            fill="#151a2d"
+            stroke="#e6e8f0"
+            stroke-width="0.75"
+          />
 
-            <!-- Start contact marker -->
-            <circle
-              :cx="buildChartGeometry(eclipse).startX"
-              :cy="buildChartGeometry(eclipse).startY"
-              r="2.2"
-              fill="currentColor"
-            />
-          </svg>
+          <polyline
+            v-if="geometry.polylinePoints"
+            :points="geometry.polylinePoints"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.25"
+            stroke-dasharray="3 2"
+            marker-end="url(#solar-eclipse-arrow)"
+          />
 
-          <div>
-            <strong>{{ formatKind(eclipse.kind) }}</strong>
-            <div class="muted">
-              Obscuration: {{ eclipse.obscurationPct.toFixed(1) }}% · Alt {{ eclipse.peakSunAltitudeDeg.toFixed(1) }}° ({{ azimuthToCompass(eclipse.peakSunAzimuthDeg) }})
-            </div>
-            <div class="muted">
-              Direction: {{ eclipse.pathAngleDeg.toFixed(0) }}° from horizon
-            </div>
+          <circle
+            v-if="geometry.polylinePoints"
+            :cx="geometry.startX"
+            :cy="geometry.startY"
+            r="2.2"
+            fill="currentColor"
+          />
+        </svg>
+
+        <div>
+          <strong>{{ formatKind(currentEclipse.kind) }}</strong>
+          <div class="muted">
+            Obscuration: {{ currentEclipse.obscurationPct.toFixed(1) }}%
+          </div>
+          <div class="muted">
+            Peak Alt: {{ currentEclipse.peakSunAltitudeDeg.toFixed(1) }}° ({{ azimuthToCompass(currentEclipse.peakSunAzimuthDeg) }})
+          </div>
+          <div class="muted">
+            Direction: {{ currentEclipse.pathAngleDeg.toFixed(0) }}° from horizon
           </div>
         </div>
+      </div>
 
-        <div class="planet-observation-metrics">
-          <div>Start</div>
-          <div><strong>{{ formatEasternNavigation(eclipse.start) }}</strong></div>
+      <div class="planet-observation-metrics">
+        <div>Start</div>
+        <div><strong>{{ formatEasternNavigation(currentEclipse.start) }}</strong></div>
 
-          <template v-if="eclipse.totalBegin">
-            <div>{{ eclipse.kind === 'annular' ? 'Annularity begins' : 'Totality begins' }}</div>
-            <div><strong>{{ formatEasternNavigation(eclipse.totalBegin) }}</strong></div>
-          </template>
+        <template v-if="currentEclipse.totalBegin">
+          <div>{{ currentEclipse.kind === 'annular' ? 'Annularity begins' : 'Totality begins' }}</div>
+          <div><strong>{{ formatEasternNavigation(currentEclipse.totalBegin) }}</strong></div>
+        </template>
 
-          <div>Maximum</div>
-          <div><strong>{{ formatEasternNavigation(eclipse.max) }}</strong></div>
+        <div>Maximum</div>
+        <div><strong>{{ formatEasternNavigation(currentEclipse.max) }}</strong></div>
 
-          <template v-if="eclipse.totalEnd">
-            <div>{{ eclipse.kind === 'annular' ? 'Annularity ends' : 'Totality ends' }}</div>
-            <div><strong>{{ formatEasternNavigation(eclipse.totalEnd) }}</strong></div>
-          </template>
+        <template v-if="currentEclipse.totalEnd">
+          <div>{{ currentEclipse.kind === 'annular' ? 'Annularity ends' : 'Totality ends' }}</div>
+          <div><strong>{{ formatEasternNavigation(currentEclipse.totalEnd) }}</strong></div>
+        </template>
 
-          <div>End</div>
-          <div><strong>{{ formatEasternNavigation(eclipse.end) }}</strong></div>
-        </div>
+        <div>End</div>
+        <div><strong>{{ formatEasternNavigation(currentEclipse.end) }}</strong></div>
       </div>
     </div>
   </PanelCard>

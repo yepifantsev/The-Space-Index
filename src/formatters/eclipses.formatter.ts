@@ -23,6 +23,16 @@ export interface EclipseChartPoint {
   sunAltitudeDeg: number
 }
 
+export interface LunarEclipseChartPoint {
+  label: 'start' | 'mid-1' | 'max' | 'mid-2' | 'end'
+  time: string
+  /** Shadow center X offset from Moon center, in Moon radii (+ = right along horizon) */
+  xMoonRadii: number
+  /** Shadow center Y offset from Moon center, in Moon radii (+ = up toward zenith) */
+  yMoonRadii: number
+  moonAltitudeDeg: number
+}
+
 export interface LocalSolarEclipseItem {
   kind: 'partial' | 'annular' | 'total'
   obscurationPct: number
@@ -57,6 +67,14 @@ export interface LocalLunarEclipseItem {
   visibleAtStart: boolean
   visibleAtMax: boolean
   visibleAtEnd: boolean
+  /** Earth umbral radius divided by Moon apparent radius at peak (~2.6x) */
+  umbraToMoonRadiusRatio: number
+  /** Earth penumbral radius divided by Moon apparent radius at peak (~4.6x) */
+  penumbraToMoonRadiusRatio: number
+  /** Direction angle of Moon motion relative to Earth's shadow (degrees, 0 = right, 90 = up) */
+  pathAngleDeg: number
+  /** Path of Moon center relative to Earth's shadow (inverted so Moon stays centered in SVG) */
+  path: LunarEclipseChartPoint[]
 }
 
 export interface FormattedEclipsesData {
@@ -75,6 +93,60 @@ export const attribution: AttributionLink[] = [
 const AU_KM = 149597870.7
 const SUN_RADIUS_KM = 695700
 const MOON_RADIUS_KM = 1737.4
+const EARTH_RADIUS_KM = 6378.137
+
+function computeLunarShadowOffset(
+  time: Date,
+  observer: Astronomy.Observer,
+  label: LunarEclipseChartPoint['label'],
+): {
+  point: LunarEclipseChartPoint
+  umbraToMoonRatio: number
+  penumbraToMoonRatio: number
+} {
+  // Geocentric Sun gives the true axis of Earth's shadow cone
+  const sunGeo = Astronomy.Equator(Astronomy.Body.Sun, time, observer, true, false)
+  const moonTopo = Astronomy.Equator(Astronomy.Body.Moon, time, observer, true, true)
+
+  const shadowRa = (sunGeo.ra + 12) % 24
+  const shadowDec = -sunGeo.dec
+
+  const moonHor = Astronomy.Horizon(time, observer, moonTopo.ra, moonTopo.dec, 'normal')
+  const shadowHor = Astronomy.Horizon(time, observer, shadowRa, shadowDec, 'normal')
+
+  const moonDistanceKm = moonTopo.dist * AU_KM
+  const sunDistanceKm = sunGeo.dist * AU_KM
+  const moonRadiusDeg = angularRadiusDeg(MOON_RADIUS_KM, moonTopo.dist)
+
+  // Angular radii of Earth's shadow cones at the Moon's distance (with 1.02 atmospheric factor)
+  const solarParallaxRad = Math.asin(EARTH_RADIUS_KM / sunDistanceKm)
+  const lunarParallaxRad = Math.asin(EARTH_RADIUS_KM / moonDistanceKm)
+  const sunRadiusRad = Math.asin(SUN_RADIUS_KM / sunDistanceKm)
+
+  const umbraRadiusDeg =
+    1.02 * (lunarParallaxRad + solarParallaxRad - sunRadiusRad) * Astronomy.RAD2DEG
+  const penumbraRadiusDeg =
+    1.02 * (lunarParallaxRad + solarParallaxRad + sunRadiusRad) * Astronomy.RAD2DEG
+
+  let dAz = shadowHor.azimuth - moonHor.azimuth
+  while (dAz > 180) dAz -= 360
+  while (dAz < -180) dAz += 360
+
+  const dXDeg = dAz * Math.cos(moonHor.altitude * Astronomy.DEG2RAD)
+  const dYDeg = shadowHor.altitude - moonHor.altitude
+
+  return {
+    point: {
+      label,
+      time: time.toISOString(),
+      xMoonRadii: roundTo(dXDeg / moonRadiusDeg, 4),
+      yMoonRadii: roundTo(dYDeg / moonRadiusDeg, 4),
+      moonAltitudeDeg: roundTo(moonHor.altitude, 1),
+    },
+    umbraToMoonRatio: umbraRadiusDeg / moonRadiusDeg,
+    penumbraToMoonRatio: penumbraRadiusDeg / moonRadiusDeg,
+  }
+}
 
 function angularRadiusDeg(bodyRadiusKm: number, distanceAu: number): number {
   const distanceKm = distanceAu * AU_KM
@@ -224,6 +296,20 @@ export function calculateNextLunarEclipses(
       (startHor.altitude > 0 || maxHor.altitude > 0 || endHor.altitude > 0)
 
     if (isVisible) {
+      const mid1Time = new Date((penumStart.getTime() + peakMs) / 2)
+      const mid2Time = new Date((peakMs + penumEnd.getTime()) / 2)
+
+      const startSample = computeLunarShadowOffset(penumStart, observer, 'start')
+      const mid1Sample = computeLunarShadowOffset(mid1Time, observer, 'mid-1')
+      const maxSample = computeLunarShadowOffset(eclipse.peak.date, observer, 'max')
+      const mid2Sample = computeLunarShadowOffset(mid2Time, observer, 'mid-2')
+      const endSample = computeLunarShadowOffset(penumEnd, observer, 'end')
+
+      // Invert shadow shift so pathAngleDeg reflects the Moon's direction across the shadow
+      const dx = -(endSample.point.xMoonRadii - startSample.point.xMoonRadii)
+      const dy = -(endSample.point.yMoonRadii - startSample.point.yMoonRadii)
+      const pathAngleDeg = Math.atan2(dy, dx) * Astronomy.RAD2DEG
+
       results.push({
         kind: mapMoonEclipseKind(eclipse.kind),
         obscuration: roundTo(eclipse.obscuration * 100, 1),
@@ -239,6 +325,16 @@ export function calculateNextLunarEclipses(
         visibleAtStart: startHor.altitude > 0,
         visibleAtMax: maxHor.altitude > 0,
         visibleAtEnd: endHor.altitude > 0,
+        umbraToMoonRadiusRatio: roundTo(maxSample.umbraToMoonRatio, 4),
+        penumbraToMoonRadiusRatio: roundTo(maxSample.penumbraToMoonRatio, 4),
+        pathAngleDeg: roundTo(pathAngleDeg, 1),
+        path: [
+          startSample.point,
+          mid1Sample.point,
+          maxSample.point,
+          mid2Sample.point,
+          endSample.point,
+        ],
       })
     }
 
