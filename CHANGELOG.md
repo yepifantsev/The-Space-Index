@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.10.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.9.0...v1.10.0) (2026-12-16)
+
+### Features
+
+* **eclipses:** added Solar and Lunar eclipses fetchers (using astronomy engine), formatters, panels, updates to test panel matrix and registry to handle shared source, added tests; currently MVP, to be refined. ([34f0ee7](https://github.com/yepifantsev/The-Space-Index/commit/34f0ee780cc7026da4b2341a4b698eefadde8fd1))
+* **eclipses:** standardized two new panels layouts and styling, increased chart sizes, matched Sun and Moon on the charts, corrected trajectory arrow paths, added tests for eclipse calculations and visualization charts. ([f9cc8c4](https://github.com/yepifantsev/The-Space-Index/commit/f9cc8c478fc52d0edfd76646320f971318d98ffd))
+
+### Styles
+
+* **eclipses:** updated exclipse graphis to be more realistic, consolidated shared colors ([ba49af0](https://github.com/yepifantsev/The-Space-Index/commit/ba49af033bd53c7d7906eccf0d22b5273e135260))
+
 ## [1.9.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.8.0...v1.9.0) (2026-12-11)
 
 ### Features
