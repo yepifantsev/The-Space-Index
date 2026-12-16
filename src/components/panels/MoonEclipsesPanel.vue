@@ -10,6 +10,8 @@ import type {
   LocalLunarEclipseItem,
 } from '../../formatters/eclipses.formatter'
 import type { PanelSource } from './MetricPanel.vue'
+import { METRIC_COLORS } from '../../constants/metric-chart'
+
 
 const props = defineProps<{
   source: PanelSource<FormattedEclipsesData>
@@ -184,8 +186,18 @@ function visibilityNote(eclipse: LocalLunarEclipseItem): string {
               refY="3"
               orient="auto"
             >
-              <path d="M0,0 L6,3 L0,6 Z" fill="currentColor" />
+              <path d="M0,0 L6,3 L0,6 Z" :fill="METRIC_COLORS.gray" />
             </marker>
+            <radialGradient id="umbra-gradient" cx="50%" cy="50%" r="50%">
+              <stop offset="86%" :stop-color="`${METRIC_COLORS.earthUmbra}`" stop-opacity="1" />
+              <stop offset="94%" :stop-color="`${METRIC_COLORS.earthUmbra}`" stop-opacity="0.55" />
+              <stop offset="100%" :stop-color="`${METRIC_COLORS.earthUmbra}`" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="penumbra-gradient" cx="50%" cy="50%" r="50%">
+              <stop offset="86%" :stop-color="`${METRIC_COLORS.earthPenumbra}`" stop-opacity="1" />
+              <stop offset="94%" :stop-color="`${METRIC_COLORS.earthPenumbra}`" stop-opacity="0.55" />
+              <stop offset="100%" :stop-color="`${METRIC_COLORS.earthPenumbra}`" stop-opacity="0" />
+            </radialGradient>
           </defs>
 
           <line
@@ -212,10 +224,8 @@ function visibilityNote(eclipse: LocalLunarEclipseItem): string {
             :cx="CENTER"
             :cy="CENTER"
             :r="MOON_RADIUS"
-            fill="#fca5a5"
+            :fill="METRIC_COLORS.moonEclipse"
             fill-opacity="0.85"
-            stroke="#f87171"
-            stroke-width="0.75"
           />
 
           <!-- Earth's outer penumbra cone (larger than SVG canvas, auto-clipped by viewBox) -->
@@ -223,11 +233,8 @@ function visibilityNote(eclipse: LocalLunarEclipseItem): string {
             :cx="geometry.shadowMaxCx"
             :cy="geometry.shadowMaxCy"
             :r="geometry.penumbraRadius"
-            fill="#1f2937"
-            fill-opacity="0.25"
-            stroke="#9aa0b4"
-            stroke-width="0.75"
-            stroke-dasharray="3 2"
+            fill="url(#penumbra-gradient)"
+            fill-opacity="0.35"
           />
 
           <!-- Earth's inner umbra cone (larger than SVG canvas, auto-clipped by viewBox) -->
@@ -235,17 +242,15 @@ function visibilityNote(eclipse: LocalLunarEclipseItem): string {
             :cx="geometry.shadowMaxCx"
             :cy="geometry.shadowMaxCy"
             :r="geometry.umbraRadius"
-            fill="#0b0d17"
+            fill="url(#umbra-gradient)"
             fill-opacity="0.72"
-            stroke="#e6e8f0"
-            stroke-width="0.75"
           />
 
           <!-- Moon subtly curved trajectory tangent to the Moon disk -->
           <path
             :d="geometry.curvePath"
             fill="none"
-            stroke="currentColor"
+            :stroke="METRIC_COLORS.gray"
             stroke-width="1.4"
             stroke-dasharray="3 2"
             marker-end="url(#lunar-eclipse-arrow)"
@@ -254,7 +259,7 @@ function visibilityNote(eclipse: LocalLunarEclipseItem): string {
             :cx="geometry.startX"
             :cy="geometry.startY"
             r="2.2"
-            fill="currentColor"
+            :fill="METRIC_COLORS.gray"
           />
         </svg>
 

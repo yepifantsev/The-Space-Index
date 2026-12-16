@@ -10,6 +10,8 @@ import type {
   LocalSolarEclipseItem,
 } from '../../formatters/eclipses.formatter'
 import type { PanelSource } from './MetricPanel.vue'
+import { METRIC_COLORS } from '../../constants/metric-chart'
+
 
 const props = defineProps<{
   source: PanelSource<FormattedEclipsesData>
@@ -129,7 +131,7 @@ function formatEclipseDate(iso: string): string {
               refY="3"
               orient="auto"
             >
-              <path d="M0,0 L6,3 L0,6 Z" fill="currentColor" />
+              <path d="M0,0 L6,3 L0,6 Z" :fill="METRIC_COLORS.gray" />
             </marker>
           </defs>
 
@@ -156,7 +158,7 @@ function formatEclipseDate(iso: string): string {
             :cx="CENTER"
             :cy="CENTER"
             :r="SUN_RADIUS"
-            fill="#f59e0b"
+            :fill="METRIC_COLORS.sunEclipse"
             fill-opacity="0.88"
           />
 
@@ -164,8 +166,8 @@ function formatEclipseDate(iso: string): string {
             :cx="geometry.moonMaxCx"
             :cy="geometry.moonMaxCy"
             :r="geometry.moonRadius"
-            fill="#151a2d"
-            stroke="#e6e8f0"
+            :fill="METRIC_COLORS.dark"
+            :stroke="METRIC_COLORS.panel" 
             stroke-width="0.75"
           />
 
@@ -173,7 +175,7 @@ function formatEclipseDate(iso: string): string {
             v-if="geometry.polylinePoints"
             :points="geometry.polylinePoints"
             fill="none"
-            stroke="currentColor"
+            :stroke="METRIC_COLORS.gray"
             stroke-width="1.25"
             stroke-dasharray="3 2"
             marker-end="url(#solar-eclipse-arrow)"
@@ -184,7 +186,7 @@ function formatEclipseDate(iso: string): string {
             :cx="geometry.startX"
             :cy="geometry.startY"
             r="2.2"
-            fill="currentColor"
+            :fill="METRIC_COLORS.gray"
           />
         </svg>
 
