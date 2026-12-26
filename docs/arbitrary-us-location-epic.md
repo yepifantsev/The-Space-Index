@@ -118,7 +118,7 @@ export default {
       let maxAge = 3600;
 
       if (url.pathname === '/api/hourly') {
-        // Import and reuse pure fetchers/builders from scripts/lib/open-meteo.ts
+        // Reuse browser/edge-safe upstream URL builders from src/utils/telemetry-urls.ts
         payload = await fetchHourlyBundle(Number(lat), Number(lon));
         maxAge = 3600; // 1 hour
       } else if (url.pathname === '/api/three-hour') {
@@ -158,7 +158,7 @@ export default {
 ### Phase 0: Architecture & Discovery
 - [x] Audit repository structure (`AGENTS.md`, `README.md`, `scripts/`, `src/`) for Node vs. Browser boundaries.
 - [x] Validate Cloudflare Workers free-tier limits, `0.1°` spatial grid resolution, and native `*.workers.dev` cache support.
-- [ ] Inspect `scripts/lib/open-meteo.ts`, `scripts/lib/location.ts`, `src/composables/use-live-planet-alt-az.ts`, and `src/main.ts` to finalize shared interfaces.
+- [x] Inspect location and observer interfaces to finalize shared contracts.
 
 ### Phase 1: Reactive Location Store & US Geocoding Lookup
 - [x] Create `src/composables/use-observer-location.ts` with reactive location state, URL (`?lat=&lon=`) → `localStorage` → bundled-default initialization, and browser geolocation controls.
@@ -172,9 +172,9 @@ export default {
 - [x] Verify `src/composables/use-live-planet-alt-az.ts` reactively recalculates Jupiter and Saturn live gauges whenever observer coordinates change.
 
 ### Phase 3: Cloudflare Edge Worker (`worker/`)
-- [ ] Scaffold `worker/wrangler.jsonc` and `worker/src/index.ts` (excluded from root `vue-tsc` or configured with a dedicated `worker/tsconfig.json`).
-- [ ] Extract pure Open-Meteo and 7Timer! request builders into browser/edge-safe modules so `worker/src/index.ts` and `scripts/fetchers/*.fetcher.ts` share the exact same upstream URL builders and type guards.
-- [ ] Add unit tests in `tests/worker.test.ts` verifying coordinate snapping, CORS headers, and `Cache-Control` directives.
+- [x] Scaffold `worker/wrangler.jsonc` and `worker/src/index.ts` with a dedicated `worker/tsconfig.json`.
+- [x] Extract pure Open-Meteo and 7Timer! request builders into browser/edge-safe modules so `worker/src/index.ts` and `scripts/fetchers/*.fetcher.ts` share the exact same upstream URL builders.
+- [x] Add unit tests in `tests/worker.test.ts` verifying coordinate snapping, CORS headers, and `Cache-Control` directives.
 - [ ] Deploy to `*.workers.dev` and verify `CF-Cache-Status: HIT` on repeat requests within the same `0.1°` grid cell.
 
 ### Phase 4: Frontend Hybrid Hydration & Fallbacks

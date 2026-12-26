@@ -428,15 +428,32 @@ test('configured location helpers preserve defaults, overrides, and observer val
   }
 })
 
-test('Open-Meteo location parameters and UTC date formatting keep API values stable', async () => {
-  const { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } =
-    await import('../scripts/lib/open-meteo.ts')
+test('shared telemetry URL builders preserve API endpoints and location parameters', async () => {
+  const {
+    OPEN_METEO_FORECAST_ENDPOINT,
+    buildOpenMeteoForecastUrl,
+    buildOpenMeteoAirQualityUrl,
+    buildSevenTimerAstroUrl,
+    openMeteoLocationParams,
+  } = await import('../src/utils/telemetry-urls.ts')
   const { toUtcDateString } = await import('../scripts/lib/time.ts')
 
   assert.equal(OPEN_METEO_FORECAST_ENDPOINT, 'https://api.open-meteo.com/v1/forecast')
   assert.equal(
     openMeteoLocationParams({ lat: 51.4769, lon: -0.0005 }),
     'latitude=51.4769&longitude=-0.0005',
+  )
+  assert.equal(
+    buildOpenMeteoForecastUrl({ lat: 1, lon: 2 }, 'hourly=cloud_cover&timezone=UTC'),
+    'https://api.open-meteo.com/v1/forecast?latitude=1&longitude=2&hourly=cloud_cover&timezone=UTC',
+  )
+  assert.equal(
+    buildOpenMeteoAirQualityUrl({ lat: 1, lon: 2 }, 'hourly=dust&timezone=UTC'),
+    'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=1&longitude=2&hourly=dust&timezone=UTC',
+  )
+  assert.equal(
+    buildSevenTimerAstroUrl({ lat: 1, lon: 2 }),
+    'https://www.7timer.info/bin/api.pl?lon=2&lat=1&product=astro&output=json',
   )
   assert.equal(toUtcDateString(new Date('2026-01-01T23:30:00-05:00')), '2026-01-02')
 })

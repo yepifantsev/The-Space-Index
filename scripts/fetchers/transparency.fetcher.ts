@@ -9,7 +9,10 @@ import {
   isStringOrNumber,
 } from '../lib/json-guards.ts'
 import { configuredLocation } from '../lib/location.ts'
-import { openMeteoLocationParams } from '../lib/open-meteo.ts'
+import {
+  buildOpenMeteoAirQualityUrl,
+  buildSevenTimerAstroUrl,
+} from '../../src/utils/telemetry-urls.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import {
   title,
@@ -50,16 +53,13 @@ async function fetchRaw(): Promise<SevenTimerRawPayload> {
   const location = configuredLocation()
   const { lat, lon } = location
   const [data, airQuality] = await Promise.all([
+    fetchJson(buildSevenTimerAstroUrl(location), isSevenTimerApiResponse),
     fetchJson(
-        'https://www.7timer.info/bin/api.pl' +
-        `?lon=${lon}&lat=${lat}&product=astro&output=json`,
-        isSevenTimerApiResponse,
+    buildOpenMeteoAirQualityUrl(
+      location,
+      'hourly=aerosol_optical_depth,dust,pm2_5&timezone=UTC&past_days=1&forecast_days=5',
     ),
-    fetchJson(
-        'https://air-quality-api.open-meteo.com/v1/air-quality' +
-        `?${openMeteoLocationParams(location)}` +
-        '&hourly=aerosol_optical_depth,dust,pm2_5&timezone=UTC&past_days=1&forecast_days=5',
-        isOpenMeteoAirQualityResponse,
+    isOpenMeteoAirQualityResponse,
     ),
   ])
   return { ...data, airQuality, location: { lat, lon } }

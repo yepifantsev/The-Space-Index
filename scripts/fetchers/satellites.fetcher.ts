@@ -1,7 +1,7 @@
 import { fetchJson, fetchText } from '../lib/http.ts'
 import { hasOptionalProperty, isArrayOf, isRecord, isString } from '../lib/json-guards.ts'
 import { configuredLocation } from '../lib/location.ts'
-import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
+import { buildOpenMeteoForecastUrl } from '../../src/utils/telemetry-urls.ts'
 import type { FetchContext, FetcherSource } from '../lib/fetcher.types.ts'
 import {
   formatRaw as formatSatelliteRaw,
@@ -28,17 +28,13 @@ function isOpenMeteoSunResponse(value: unknown): value is OpenMeteoSunResponse {
 
 // CelesTrak general perturbations (GP) elements for the visual-satellite group.
 const ENDPOINT = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=TLE'
-const SUN_ENDPOINT =
-  OPEN_METEO_FORECAST_ENDPOINT +
-  '?daily=sunrise,sunset&timezone=UTC&forecast_days=7'
-
 async function fetchRaw(): Promise<SatellitesRawPayload> {
   const location = configuredLocation()
   const { lat, lon } = location
   const [raw, sunRaw] = await Promise.all([
     fetchText(ENDPOINT),
     fetchJson(
-      `${SUN_ENDPOINT}&${openMeteoLocationParams(location)}`,
+      buildOpenMeteoForecastUrl(location, 'daily=sunrise,sunset&timezone=UTC&forecast_days=7'),
       isOpenMeteoSunResponse,
     ),
   ])
