@@ -161,8 +161,8 @@ export default {
 - [ ] Inspect `scripts/lib/open-meteo.ts`, `scripts/lib/location.ts`, `src/composables/use-live-planet-alt-az.ts`, and `src/main.ts` to finalize shared interfaces.
 
 ### Phase 1: Reactive Location Store & US Geocoding Lookup
-- [ ] Create `src/composables/use-observer-location.ts` managing reactive `{ lat, lon, label, timeZone, isDefault }` persisted in `localStorage` and URL query params (`?zip=` or `?lat=&lon=`).
-- [ ] Add a compact static US ZIP/City coordinate lookup dataset (or centroid index) in `src/constants/` so users can search by US ZIP code or city without an external geocoding API.
+- [x] Create `src/composables/use-observer-location.ts` with reactive location state, URL (`?lat=&lon=`) → `localStorage` → bundled-default initialization, and browser geolocation controls.
+- [ ] Add URL ZIP-code handling and a compact static US ZIP/City coordinate lookup dataset (or centroid index) so users can search without an external geocoding API.
 - [ ] Ensure the frontend always snaps `lat` and `lon` with `(Math.round(n * 10) / 10).toFixed(1)` before making edge requests so all requests hit canonical URLs.
 
 ### Phase 2: Client-Side Ephemeris Migration (Remove JPL Horizons Dependency)

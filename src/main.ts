@@ -1,9 +1,15 @@
 import './style.css'
 import 'github-markdown-css'
-import { createApp } from 'vue'
+import { createApp, watchEffect } from 'vue'
 import { h } from './h'
 import { getVuePanel } from './components/panels/index'
 import { isFeatureEnabled } from './constants/feature-flags'
+import {
+  reactiveObserverLocation,
+  requestBrowserLocation,
+  resetObserverLocation,
+  setObserverLocation,
+} from './composables/use-observer-location'
 
 import type { PanelSource } from './components/panels/MetricPanel.vue'
 import {
@@ -252,26 +258,63 @@ if (buildVersion) {
 }
 
 const locationTime = document.querySelector('#site-location-time')
+const locationBadge = document.querySelector('#site-location-badge')
+const locationStatus = document.querySelector('#site-location-status')
+const resetLocationButton = document.querySelector<HTMLButtonElement>('#reset-location')
 
 function formatLocationDateTime(date: Date): string {
-  const month = new Intl.DateTimeFormat('en-US', {
-    timeZone: __SITE_TIME_ZONE__,
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: reactiveObserverLocation.timeZone,
     month: 'short',
-  }).format(date)
-  const day = new Intl.DateTimeFormat('en-US', {
-    timeZone: __SITE_TIME_ZONE__,
     day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
   }).format(date)
-  return `${month} ${day}`
 }
 
 function updateLocationTime(): void {
   if (!locationTime) return
-  locationTime.textContent = `${__SITE_LOCATION_NAME__} · ${formatLocationDateTime(new Date())}`
+  locationTime.textContent = `${reactiveObserverLocation.label} · ${formatLocationDateTime(new Date())}`
+  if (locationBadge) {
+    locationBadge.textContent = sourceLabels[reactiveObserverLocation.source]
+  }
+  if (resetLocationButton) {
+    resetLocationButton.hidden = reactiveObserverLocation.source === 'default'
+  }
 }
 
-updateLocationTime()
+const sourceLabels = {
+  default: 'Default location',
+  url: 'URL location',
+  gps: 'GPS location',
+  search: 'Search location',
+}
+
+watchEffect(updateLocationTime, { flush: 'sync' })
 window.setInterval(updateLocationTime, 30 * 1000)
+
+document.querySelector<HTMLButtonElement>('#use-browser-location')?.addEventListener('click', async (event) => {
+  const button = event.currentTarget
+  if (!(button instanceof HTMLButtonElement)) return
+  button.disabled = true
+  if (locationStatus) locationStatus.textContent = 'Requesting location…'
+  try {
+    setObserverLocation(await requestBrowserLocation())
+    if (locationStatus) locationStatus.textContent = ''
+  } catch (error) {
+    if (locationStatus) {
+      const message = error instanceof Error ? error.message : 'Unable to determine your location.'
+      locationStatus.textContent = `Location unavailable: ${message}`
+    }
+  } finally {
+    button.disabled = false
+  }
+})
+
+document.querySelector<HTMLButtonElement>('#reset-location')?.addEventListener('click', () => {
+  resetObserverLocation()
+  if (locationStatus) locationStatus.textContent = ''
+})
 
 document.addEventListener('click', (e: MouseEvent) => {
   const target = e.target instanceof Element ? e.target : null
