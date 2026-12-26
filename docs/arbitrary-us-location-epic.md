@@ -166,10 +166,10 @@ export default {
 - [ ] Ensure the frontend always snaps `lat` and `lon` with `(Math.round(n * 10) / 10).toFixed(1)` before making edge requests so all requests hit canonical URLs.
 
 ### Phase 2: Client-Side Ephemeris Migration (Remove JPL Horizons Dependency)
-- [ ] Refactor `src/formatters/visible-planets.formatter.ts` to compute rise/set, transit, magnitude, and constellation locally via `astronomy-engine` instead of parsing JPL Horizons text tables.
+- [x] Add `computeVisiblePlanets` to compute rise/set, transit, magnitude, and constellation locally via `astronomy-engine`; retain `formatRaw` for existing Horizons data compatibility.
 - [ ] Update `src/formatters/moon-live.formatter.ts` and `src/formatters/eclipses.formatter.ts` to accept dynamic `{ lat, lon, timeZone }` inputs when the user changes location.
-- [ ] Update `src/formatters/satellites.formatter.ts` to calculate passes in the browser from the static `data/raw/satellites.json` TLE payload using `satellite.js`.
-- [ ] Verify `src/composables/use-live-planet-alt-az.ts` reactively recalculates Jupiter, Saturn, and Moon live gauges whenever observer coordinates change.
+- [x] Update `src/formatters/satellites.formatter.ts` to calculate passes in the browser from the static `data/raw/satellites.json` TLE payload using `satellite.js`.
+- [x] Verify `src/composables/use-live-planet-alt-az.ts` reactively recalculates Jupiter and Saturn live gauges whenever observer coordinates change.
 
 ### Phase 3: Cloudflare Edge Worker (`worker/`)
 - [ ] Scaffold `worker/wrangler.jsonc` and `worker/src/index.ts` (excluded from root `vue-tsc` or configured with a dedicated `worker/tsconfig.json`).

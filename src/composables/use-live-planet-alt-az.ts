@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, ref, type Ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import * as Astronomy from 'astronomy-engine'
 import {
   calculatePlanetAltAz,
@@ -33,6 +33,8 @@ export function useLivePlanetAltAz(
     refresh()
     timer = window.setInterval(refresh, REFRESH_INTERVAL_MS)
   })
+
+  watch(getObserver, refresh, { deep: true })
 
   onUnmounted(() => {
     if (timer != null) window.clearInterval(timer)

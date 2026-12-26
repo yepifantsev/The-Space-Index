@@ -96,14 +96,17 @@ export function formatEasternNavigation(value: DateInput | null | undefined): st
 }
 
 // Format date/time to Month Date, H[:MM] AM/PM in site time zone
-export function formatLocationNavigation(value: DateInput | null | undefined): string {
+export function formatLocationNavigation(
+  value: DateInput | null | undefined,
+  timeZone = __SITE_TIME_ZONE__,
+): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  const month = new Intl.DateTimeFormat('en-US', { timeZone: __SITE_TIME_ZONE__, month: 'short' }).format(date)
-  const day = new Intl.DateTimeFormat('en-US', { timeZone: __SITE_TIME_ZONE__, day: 'numeric' }).format(date)
+  const month = new Intl.DateTimeFormat('en-US', { timeZone, month: 'short' }).format(date)
+  const day = new Intl.DateTimeFormat('en-US', { timeZone, day: 'numeric' }).format(date)
   const time = new Intl.DateTimeFormat('en-US', {
-    timeZone: __SITE_TIME_ZONE__,
+    timeZone,
     hour: 'numeric',
     minute: '2-digit',
   }).format(date).replace(':00', '')

@@ -28,7 +28,7 @@ import * as visiblePlanetsSource from './formatters/visible-planets.formatter'
 import * as celestialEventsSource from './formatters/celestial-events.formatter'
 import * as neoSource from './formatters/neo.formatter'
 import * as newsSource from './formatters/news.formatter'
-import * as satellitesSource from './formatters/satellites.formatter'
+import * as satellitesFormatter from './formatters/satellites.formatter'
 import {
   isFormattedTransparencyData,
   isSevenTimerRawPayload,
@@ -60,9 +60,14 @@ const modules = import.meta.glob<PanelSource>('../data/*.json', { eager: true, i
 
 // Switching to tiny 2-entry map to avoid bundling all 13 raw files!
 const rawModules = import.meta.glob<unknown>(
-  ['../data/raw/transparency.json', '../data/raw/upper-air-wind.json'],
+  [
+    '../data/raw/transparency.json',
+    '../data/raw/upper-air-wind.json',
+    '../data/raw/satellites.json',
+  ],
   { eager: true, import: 'default' },
 )
+const rawSatellites = rawModules['../data/raw/satellites.json']
 const rawBySource: Record<string, unknown> = {
   transparency: rawModules['../data/raw/transparency.json'],
   'upper-air-wind': rawModules['../data/raw/upper-air-wind.json'],
@@ -114,8 +119,8 @@ const sharedSources: Record<string, SharedSourceFormatter> = {
   neo: neoSource,
   news: newsSource,
   satellites: {
-    title: satellitesSource.title,
-    attribution: satellitesSource.attribution,
+    title: satellitesFormatter.title,
+    attribution: satellitesFormatter.attribution,
   },
 }
 
@@ -225,6 +230,15 @@ if (upperAirSourceData) {
 
 // re-sort, so split sources stay in order
 sources.sort((a, b) => rank(a.name) - rank(b.name) || String(a.name).localeCompare(String(b.name)))
+
+const satellitesSource = sources.find((candidate) => candidate.name === 'satellites')
+if (satellitesSource && rawSatellites !== undefined) {
+  satellitesSource.rawData = requireValid(
+    rawSatellites,
+    satellitesFormatter.isSatellitesRawPayload,
+    'Unexpected raw satellite data',
+  )
+}
 
 const app = document.querySelector('#app')
 if (app) {

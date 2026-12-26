@@ -92,6 +92,10 @@ export interface LiveMoonData extends MoonPhaseInfo, MoonLimbTilt {
   azimuth: number
   apparentMag: number
   zenithSkySqm: number
+  sunrise: string | null
+  sunset: string | null
+  moonrise: string | null
+  moonset: string | null
 }
 
 export const title = 'Moon'
@@ -337,6 +341,8 @@ export function calculateLiveMoon(lat: number, lon: number, now = new Date()): L
   const phase = moonPhase(now)
   const zenithSkySqm = calculateLiveZenithSkyGlow(illumination.mag, horizontal.altitude)
   const limbTilt = calculateMoonLimbTilt(lat, lon, now)
+  const nextRiseSet = (body: Astronomy.Body, direction: 1 | -1): string | null =>
+    Astronomy.SearchRiseSet(body, observer, direction, now, 2)?.date.toISOString() ?? null
 
   return {
     ...phase,
@@ -350,6 +356,10 @@ export function calculateLiveMoon(lat: number, lon: number, now = new Date()): L
     brightLimbPositionAngle: limbTilt.brightLimbPositionAngle,
     parallacticAngle: limbTilt.parallacticAngle,
     tiltRelativeToHorizon: limbTilt.tiltRelativeToHorizon,
+    sunrise: nextRiseSet(Astronomy.Body.Sun, 1),
+    sunset: nextRiseSet(Astronomy.Body.Sun, -1),
+    moonrise: nextRiseSet(Astronomy.Body.Moon, 1),
+    moonset: nextRiseSet(Astronomy.Body.Moon, -1),
   }
 }
 

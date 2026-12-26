@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [vue()],
+    worker: {
+      format: 'es',
+    },
     build: {
       rolldownOptions: {
         input: {
