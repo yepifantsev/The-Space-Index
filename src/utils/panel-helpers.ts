@@ -96,7 +96,7 @@ export function formatEasternNavigation(value: DateInput | null | undefined): st
   return `${month} ${day}, ${formatEasternClock(date)}`
 }
 
-// Format date/time with short timezone badge (e.g., "Dec 26, 11:24 PM EST" / "MST")
+// Format date/time with no timezone (e.g., "Dec 26, 11:24 PM)
 export function formatObserverDateTime(
   value: DateInput | null | undefined,
   timeZone = reactiveObserverLocation.timeZone,
@@ -110,7 +110,6 @@ export function formatObserverDateTime(
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    timeZoneName: 'short',
   }).format(date)
 }
 
