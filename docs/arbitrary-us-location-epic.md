@@ -163,7 +163,7 @@ export default {
 ### Phase 1: Reactive Location Store & US Geocoding Lookup
 - [x] Create `src/composables/use-observer-location.ts` with reactive location state, URL (`?lat=&lon=`) → `localStorage` → bundled-default initialization, and browser geolocation controls.
 - [ ] Add URL ZIP-code handling and a compact static US ZIP/City coordinate lookup dataset (or centroid index) so users can search without an external geocoding API.
-- [ ] Ensure the frontend always snaps `lat` and `lon` with `(Math.round(n * 10) / 10).toFixed(1)` before making edge requests so all requests hit canonical URLs.
+- [x] Ensure the frontend always snaps `lat` and `lon` with `(Math.round(n * 10) / 10).toFixed(1)` before making edge requests so all requests hit canonical URLs.
 
 ### Phase 2: Client-Side Ephemeris Migration (Remove JPL Horizons Dependency)
 - [x] Add `computeVisiblePlanets` to compute rise/set, transit, magnitude, and constellation locally via `astronomy-engine`; retain `formatRaw` for existing Horizons data compatibility.
@@ -178,6 +178,6 @@ export default {
 - [ ] Deploy to `*.workers.dev` and verify `CF-Cache-Status: HIT` on repeat requests within the same `0.1°` grid cell.
 
 ### Phase 4: Frontend Hybrid Hydration & Fallbacks
-- [] Update `src/main.ts` to render bundled `data/*.json` immediately on boot, then hydrate weather panels from the Worker if a non-default location is active.
-- [] Implement graceful fallback: if the Worker fails or times out, retain current panel data and display a non-blocking status badge rather than crashing the dashboard.
-- [] Run and pass `npm run typecheck`, `npm test`, and `npm run build`.
+- [x] Update `src/main.ts` to render bundled `data/*.json` immediately on boot, then hydrate weather panels from the Worker if a non-default location is active.
+- [x] Implement graceful fallback: if the Worker fails or times out, retain current panel data and display a non-blocking status message.
+- [x] Run and pass `npm run typecheck`, `npm test`, and `npm run build`.
