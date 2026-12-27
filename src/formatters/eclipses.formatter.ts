@@ -83,6 +83,12 @@ export interface FormattedEclipsesData {
   lunar: LocalLunarEclipseItem[]
 }
 
+export interface EclipseObserverOverride {
+  lat: number
+  lon: number
+  label?: string
+}
+
 export const title = 'Eclipses'
 export const solarTitle = 'Solar Eclipses'
 export const lunarTitle = 'Lunar Eclipses'
@@ -344,13 +350,23 @@ export function calculateNextLunarEclipses(
   return results
 }
 
+export interface EclipseObserverOverride {
+  lat: number
+  lon: number
+  label?: string
+}
+
 export function formatEclipses(
   raw: EclipsesRawPayload | null | undefined,
   now = new Date(),
+  observer?: EclipseObserverOverride,
 ): FormattedEclipsesData {
-  const location = raw?.location ?? null
-  const lat = Number(location?.lat)
-  const lon = Number(location?.lon)
+  const baseLocation = raw?.location ?? null
+  const lat = observer ? observer.lat : Number(baseLocation?.lat)
+  const lon = observer ? observer.lon : Number(baseLocation?.lon)
+  const location: EclipseLocation | null = observer
+    ? { ...(baseLocation ?? {}), lat: observer.lat, lon: observer.lon, ...(observer.label ? { name: observer.label } : {}) }
+    : baseLocation
 
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
     return { location, solar: [], lunar: [] }

@@ -175,7 +175,7 @@ export default {
 - [x] Scaffold `worker/wrangler.jsonc` and `worker/src/index.ts` with a dedicated `worker/tsconfig.json`.
 - [x] Extract pure Open-Meteo and 7Timer! request builders into browser/edge-safe modules so `worker/src/index.ts` and `scripts/fetchers/*.fetcher.ts` share the exact same upstream URL builders.
 - [x] Add unit tests in `tests/worker.test.ts` verifying coordinate snapping, CORS headers, and `Cache-Control` directives.
-- [ ] Deploy to `*.workers.dev` and verify `CF-Cache-Status: HIT` on repeat requests within the same `0.1°` grid cell.
+- [x] Deploy to `*.workers.dev` and verify `CF-Cache-Status: HIT` on repeat requests within the same `0.1°` grid cell.
 
 ### Phase 4: Frontend Hybrid Hydration & Fallbacks
 - [x] Update `src/main.ts` to render bundled `data/*.json` immediately on boot, then hydrate weather panels from the Worker if a non-default location is active.

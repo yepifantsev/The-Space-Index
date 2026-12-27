@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import {
-  formatEasternNavigation,
+  formatObserverDateTime,
   azimuthToCompass,
 } from '../../utils/panel-helpers'
 import type {
@@ -11,7 +11,7 @@ import type {
 } from '../../formatters/eclipses.formatter'
 import type { PanelSource } from './MetricPanel.vue'
 import { METRIC_COLORS } from '../../constants/metric-chart'
-
+import { reactiveObserverLocation } from '../../composables/use-observer-location'
 
 const props = defineProps<{
   source: PanelSource<FormattedEclipsesData>
@@ -114,7 +114,7 @@ function formatEclipseDate(iso: string): string {
   const parsed = Date.parse(iso)
   if (!Number.isFinite(parsed)) return ''
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: __SITE_TIME_ZONE__,
+    timeZone: reactiveObserverLocation.timeZone,
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -277,33 +277,33 @@ function visibilityNote(eclipse: LocalLunarEclipseItem): string {
 
       <div class="planet-observation-metrics">
         <div>Penumbral begins</div>
-        <div><strong>{{ formatEasternNavigation(currentEclipse.penumbralBegin) }}</strong></div>
+        <div><strong>{{ formatObserverDateTime(currentEclipse.penumbralBegin) }}</strong></div>
 
         <template v-if="currentEclipse.partialBegin">
           <div>Partial begins</div>
-          <div><strong>{{ formatEasternNavigation(currentEclipse.partialBegin) }}</strong></div>
+          <div><strong>{{ formatObserverDateTime(currentEclipse.partialBegin) }}</strong></div>
         </template>
 
         <template v-if="currentEclipse.totalBegin">
           <div>Totality begins</div>
-          <div><strong>{{ formatEasternNavigation(currentEclipse.totalBegin) }}</strong></div>
+          <div><strong>{{ formatObserverDateTime(currentEclipse.totalBegin) }}</strong></div>
         </template>
 
         <div>Maximum</div>
-        <div><strong>{{ formatEasternNavigation(currentEclipse.max) }}</strong></div>
+        <div><strong>{{ formatObserverDateTime(currentEclipse.max) }}</strong></div>
 
         <template v-if="currentEclipse.totalEnd">
           <div>Totality ends</div>
-          <div><strong>{{ formatEasternNavigation(currentEclipse.totalEnd) }}</strong></div>
+          <div><strong>{{ formatObserverDateTime(currentEclipse.totalEnd) }}</strong></div>
         </template>
 
         <template v-if="currentEclipse.partialEnd">
           <div>Partial ends</div>
-          <div><strong>{{ formatEasternNavigation(currentEclipse.partialEnd) }}</strong></div>
+          <div><strong>{{ formatObserverDateTime(currentEclipse.partialEnd) }}</strong></div>
         </template>
 
         <div>Penumbral ends</div>
-        <div><strong>{{ formatEasternNavigation(currentEclipse.penumbralEnd) }}</strong></div>
+        <div><strong>{{ formatObserverDateTime(currentEclipse.penumbralEnd) }}</strong></div>
       </div>
     </div>
   </PanelCard>

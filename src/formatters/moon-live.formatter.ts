@@ -98,6 +98,12 @@ export interface LiveMoonData extends MoonPhaseInfo, MoonLimbTilt {
   moonset: string | null
 }
 
+export interface MoonObserverOverride {
+  lat: number
+  lon: number
+  timeZone?: string
+}
+
 export const title = 'Moon'
 export const attribution: AttributionLink[] = [
   { label: 'Astronomy', url: 'https://github.com/cosinekitty/astronomy' },
@@ -295,14 +301,27 @@ export function calculateGeneralLunarSkyGlow(
 export function formatMoonLive(
   raw: MoonLiveRawPayload | null | undefined,
   now = new Date(),
+  observer?: MoonObserverOverride,
 ): FormattedMoonLiveData {
-  const location = raw?.location ?? null
-  const lat = Number(location?.lat)
-  const lon = Number(location?.lon)
+  const baseLocation = raw?.location ?? null
+  const lat = observer ? observer.lat : Number(baseLocation?.lat)
+  const lon = observer ? observer.lon : Number(baseLocation?.lon)
+  const location: MoonLocation | null = observer
+    ? { ...(baseLocation ?? {}), lat: observer.lat, lon: observer.lon }
+    : baseLocation
+
   const daily = raw?.daily ?? {}
   const findNext = (values?: Array<string | null>): string | null =>
     (values ?? []).map(normalizeUtcIso).find((time) => time && Date.parse(time) >= now.getTime()) ?? null
-  const localAltAz = Number.isFinite(lat) && Number.isFinite(lon)
+
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lon)
+  const astroObserver = hasCoords ? new Astronomy.Observer(lat, lon, 0) : null
+  const nextRiseSet = (body: Astronomy.Body, direction: 1 | -1): string | null =>
+    astroObserver
+      ? (Astronomy.SearchRiseSet(body, astroObserver, direction, now, 2)?.date.toISOString() ?? null)
+      : null
+
+  const localAltAz = hasCoords
     ? calculateMoonAltAz(lat, lon, now)
     : { altitude: null, azimuth: null }
   const phase = moonPhase(now)
@@ -314,10 +333,10 @@ export function formatMoonLive(
 
   return {
     location,
-    sunrise: findNext(daily.sunrise),
-    sunset: findNext(daily.sunset),
-    moonrise: findNext(daily.moonrise),
-    moonset: findNext(daily.moonset),
+    sunrise: observer ? nextRiseSet(Astronomy.Body.Sun, 1) : findNext(daily.sunrise),
+    sunset: observer ? nextRiseSet(Astronomy.Body.Sun, -1) : findNext(daily.sunset),
+    moonrise: observer ? nextRiseSet(Astronomy.Body.Moon, 1) : findNext(daily.moonrise),
+    moonset: observer ? nextRiseSet(Astronomy.Body.Moon, -1) : findNext(daily.moonset),
     moon: {
       ...phase,
       ageDays: calculateMoonAge(now),

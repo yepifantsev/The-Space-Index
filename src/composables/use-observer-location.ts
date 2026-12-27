@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
-import { reverseGeocodeLabel } from '../utils/reverse-geocode'
-import nightForecast from '../../data/night-forecast.json'
+import { reverseGeocodeLabel } from '../utils/reverse-geocode.ts'
+import nightForecast from '../../data/night-forecast.json' with { type: 'json' }
 
 export type ObserverLocationSource = 'default' | 'url' | 'gps' | 'search'
 
@@ -13,11 +13,22 @@ export interface ObserverLocation {
 }
 
 const STORAGE_KEY = 'the-space-index.observer-location'
+
+const siteLocationName =
+  typeof __SITE_LOCATION_NAME__ === 'string' && __SITE_LOCATION_NAME__.trim()
+    ? __SITE_LOCATION_NAME__
+    : (nightForecast.data.location.name ?? 'Greenwich, UK')
+
+const siteTimeZone =
+  typeof __SITE_TIME_ZONE__ === 'string' && __SITE_TIME_ZONE__.trim()
+    ? __SITE_TIME_ZONE__
+    : 'America/New_York'
+
 const defaultLocation: ObserverLocation = {
   lat: nightForecast.data.location.lat,
   lon: nightForecast.data.location.lon,
-  label: __SITE_LOCATION_NAME__,
-  timeZone: __SITE_TIME_ZONE__,
+  label: siteLocationName,
+  timeZone: siteTimeZone,
   source: 'default',
 }
 
