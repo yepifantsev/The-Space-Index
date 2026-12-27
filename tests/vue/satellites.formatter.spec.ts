@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeSatellitePasses, formatRaw } from './satellites.formatter'
+import { computeSatellitePasses, formatRaw } from '../../src/formatters/satellites.formatter'
 
 const tle = [
   'ISS (ZARYA)',

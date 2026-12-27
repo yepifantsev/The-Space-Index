@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { reverseGeocodeLabel } from '../utils/reverse-geocode'
 import nightForecast from '../../data/night-forecast.json'
 
 export type ObserverLocationSource = 'default' | 'url' | 'gps' | 'search'
@@ -18,6 +19,26 @@ const defaultLocation: ObserverLocation = {
   label: __SITE_LOCATION_NAME__,
   timeZone: __SITE_TIME_ZONE__,
   source: 'default',
+}
+
+let activeGeocodeController: AbortController | null = null
+
+function resolveLocationLabel(lat: number, lon: number): void {
+  activeGeocodeController?.abort()
+  const controller = new AbortController()
+  activeGeocodeController = controller
+
+  void reverseGeocodeLabel(lat, lon, controller.signal).then((resolved) => {
+    if (controller.signal.aborted || !resolved) return
+    if (
+      Math.abs(reactiveObserverLocation.lat - lat) < 0.0001 &&
+      Math.abs(reactiveObserverLocation.lon - lon) < 0.0001 &&
+      reactiveObserverLocation.source !== 'default'
+    ) {
+      reactiveObserverLocation.label = resolved
+      saveLocation(reactiveObserverLocation)
+    }
+  })
 }
 
 function isValidCoordinates(lat: number, lon: number): boolean {
@@ -137,6 +158,13 @@ function initialLocation(): ObserverLocation {
 
 export const reactiveObserverLocation = reactive<ObserverLocation>(initialLocation())
 
+if (
+  reactiveObserverLocation.source === 'url' &&
+  reactiveObserverLocation.label === coordinateLabel(reactiveObserverLocation.lat, reactiveObserverLocation.lon)
+) {
+  resolveLocationLabel(reactiveObserverLocation.lat, reactiveObserverLocation.lon)
+}
+
 function updateLocationUrl(location: ObserverLocation): void {
   const url = new URL(window.location.href)
   url.searchParams.set('lat', String(location.lat))
@@ -163,9 +191,16 @@ export function setObserverLocation(location: ObserverLocation): void {
   updateLocationUrl(location)
   Object.assign(reactiveObserverLocation, location)
   saveLocation(reactiveObserverLocation)
+
+  if (location.label === coordinateLabel(location.lat, location.lon)) {
+    resolveLocationLabel(location.lat, location.lon)
+  }
 }
 
 export function resetObserverLocation(): void {
+  // Prevents an in-flight BigDataCloud response from overwriting default 
+  // location if the user clicks "Reset" before the network request finishes
+  activeGeocodeController?.abort()
   Object.assign(reactiveObserverLocation, defaultLocation)
   try {
     window.localStorage.removeItem(STORAGE_KEY)

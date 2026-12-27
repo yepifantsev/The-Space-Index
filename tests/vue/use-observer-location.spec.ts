@@ -5,6 +5,10 @@ describe('observer location', () => {
     vi.resetModules()
     localStorage.clear()
     history.replaceState(null, '', '/')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({}), { status: 200 }))),
+    )
   })
 
   it('prefers URL coordinates over saved coordinates and resolves Denver time', async () => {
@@ -17,7 +21,7 @@ describe('observer location', () => {
     }))
     history.replaceState(null, '', '/?lat=39.7392&lon=-104.9903')
 
-    const { reactiveObserverLocation } = await import('./use-observer-location')
+    const { reactiveObserverLocation } = await import('../../src/composables/use-observer-location')
 
     expect(reactiveObserverLocation).toMatchObject({
       lat: 39.7392,
@@ -37,7 +41,7 @@ describe('observer location', () => {
       source: 'gps',
     }))
 
-    const { reactiveObserverLocation } = await import('./use-observer-location')
+    const { reactiveObserverLocation } = await import('../../src/composables/use-observer-location')
 
     expect(reactiveObserverLocation).toMatchObject({
       lat: 39.7392,
@@ -68,7 +72,7 @@ describe('observer location', () => {
         }),
       },
     })
-    const location = await import('./use-observer-location')
+    const location = await import('../../src/composables/use-observer-location')
 
     const gpsLocation = await location.requestBrowserLocation()
     location.setObserverLocation(gpsLocation)

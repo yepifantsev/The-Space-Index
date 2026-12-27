@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeVisiblePlanets, formatRaw } from './visible-planets.formatter'
+import { computeVisiblePlanets, formatRaw } from '../../src/formatters/visible-planets.formatter'
 
 describe('visible planets formatter', () => {
   it('computes observer-specific positions, rises, sets, transits, and magnitudes', () => {
