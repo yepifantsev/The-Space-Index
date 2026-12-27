@@ -15,6 +15,8 @@ import type { PanelSource } from './components/panels/MetricPanel.vue'
 import {
   title as moonTitle,
   attribution as moonAttribution,
+  formatMoonLive,
+  type MoonLiveRawPayload,
 } from './formatters/moon-live.formatter'
 import * as eclipsesSource from './formatters/eclipses.formatter'
 import * as spaceWeatherSource from './formatters/space-weather.formatter'
@@ -326,6 +328,28 @@ const sourceLabels = {
   search: 'Search location',
 }
 
+function updateClientEphemerisSources(lat: number, lon: number, label: string, timeZone: string): void {
+  const now = new Date()
+  const observer = { lat, lon, label, timeZone }
+
+  const moonSource = sourcesByName.get('moon-live')
+  if (moonSource) {
+    moonSource.data = formatMoonLive(
+      moonSource.data as MoonLiveRawPayload | null | undefined,
+      now,
+      observer,
+    )
+  }
+
+  const updatedEclipses = eclipsesSource.formatEclipses(null, now, observer)
+  for (const panelName of ['solar-eclipses', 'moon-eclipses'] as const) {
+    const eclipsePanel = sourcesByName.get(panelName)
+    if (eclipsePanel) {
+      eclipsePanel.data = updatedEclipses
+    }
+  }
+}
+
 watchEffect(updateLocationTime, { flush: 'sync' })
 window.setInterval(updateLocationTime, 30 * 1000)
 
@@ -334,9 +358,12 @@ watch(
     reactiveObserverLocation.lat,
     reactiveObserverLocation.lon,
     reactiveObserverLocation.label,
+    reactiveObserverLocation.timeZone,
     reactiveObserverLocation.source,
   ] as const,
-  async ([lat, lon, label, source], _, onCleanup) => {
+  async ([lat, lon, label, timeZone, source], _, onCleanup) => {
+    updateClientEphemerisSources(lat, lon, label, timeZone)
+
     if (source === 'default') {
       if (hasHydratedTelemetry) {
         for (const [name, data] of defaultTelemetryData) {

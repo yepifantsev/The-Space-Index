@@ -167,7 +167,7 @@ export default {
 
 ### Phase 2: Client-Side Ephemeris Migration (Remove JPL Horizons Dependency)
 - [x] Add `computeVisiblePlanets` to compute rise/set, transit, magnitude, and constellation locally via `astronomy-engine`; retain `formatRaw` for existing Horizons data compatibility.
-- [ ] Update `src/formatters/moon-live.formatter.ts` and `src/formatters/eclipses.formatter.ts` to accept dynamic `{ lat, lon, timeZone }` inputs when the user changes location.
+- [x] Recompute Moon and eclipse data when observer coordinates change, and display event times in the active observer time zone.
 - [x] Update `src/formatters/satellites.formatter.ts` to calculate passes in the browser from the static `data/raw/satellites.json` TLE payload using `satellite.js`.
 - [x] Verify `src/composables/use-live-planet-alt-az.ts` reactively recalculates Jupiter and Saturn live gauges whenever observer coordinates change.
 
