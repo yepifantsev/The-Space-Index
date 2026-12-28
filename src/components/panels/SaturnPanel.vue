@@ -8,7 +8,6 @@ import {
   type SaturnObservation,
 } from '../../formatters/planet-observations.formatter'
 import { useLivePlanetAltAz } from '../../composables/use-live-planet-alt-az'
-import { reactiveObserverLocation } from '../../composables/use-observer-location'
 import {
   azimuthToCompass,
   altitudeStatus,
