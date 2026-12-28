@@ -30,7 +30,10 @@ const activeView = ref<'disk' | 'moons'>('disk')
 const observation = computed(() =>
   isSaturnObservation(props.source.data) ? props.source.data : null,
 )
-const liveAltAz = useLivePlanetAltAz(() => reactiveObserverLocation, 'Saturn')
+const liveAltAz = useLivePlanetAltAz(
+  () => props.source.data?.observer,
+  'Saturn',
+)
 const displayedAltAz = computed(() => {
   const savedAltAz = observation.value?.altAzMag
   if (!savedAltAz) return null

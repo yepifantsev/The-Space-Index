@@ -36,7 +36,10 @@ const liveGreatRedSpot = computed(() => {
     ? calculateLiveJupiterGreatRedSpot(observation.value, greatRedSpotTime.value)
     : observation.value.greatRedSpot
 })
-const liveAltAz = useLivePlanetAltAz(() => reactiveObserverLocation, 'Jupiter')
+const liveAltAz = useLivePlanetAltAz(
+  () => props.source.data?.observer,
+  'Jupiter',
+)
 const displayedAltAz = computed(() => {
   const savedAltAz = observation.value?.altAzMag
   if (!savedAltAz) return null
