@@ -1,6 +1,5 @@
 import { reactive } from 'vue'
 import { reverseGeocodeLabel } from '../utils/reverse-geocode.ts'
-import nightForecast from '../../data/night-forecast.json' with { type: 'json' }
 
 export type ObserverLocationSource = 'default' | 'url' | 'gps' | 'search'
 
@@ -14,10 +13,30 @@ export interface ObserverLocation {
 
 const STORAGE_KEY = 'the-space-index.observer-location'
 
+interface NightForecastDefaultModule {
+  data?: {
+    location?: {
+      lat?: number
+      lon?: number
+      name?: string
+    }
+  }
+}
+
+const nightForecastModules =
+  typeof import.meta.glob === 'function'
+    ? import.meta.glob<NightForecastDefaultModule>('../../data/night-forecast.json', {
+        eager: true,
+        import: 'default',
+      })
+    : {}
+
+const bundledLocation = nightForecastModules['../../data/night-forecast.json']?.data?.location
+
 const siteLocationName =
   typeof __SITE_LOCATION_NAME__ === 'string' && __SITE_LOCATION_NAME__.trim()
     ? __SITE_LOCATION_NAME__
-    : (nightForecast.data.location.name ?? 'Greenwich, UK')
+    : (bundledLocation?.name ?? 'Greenwich, UK')
 
 const siteTimeZone =
   typeof __SITE_TIME_ZONE__ === 'string' && __SITE_TIME_ZONE__.trim()
@@ -25,8 +44,8 @@ const siteTimeZone =
     : 'America/New_York'
 
 const defaultLocation: ObserverLocation = {
-  lat: nightForecast.data.location.lat,
-  lon: nightForecast.data.location.lon,
+  lat: typeof bundledLocation?.lat === 'number' && Number.isFinite(bundledLocation.lat) ? bundledLocation.lat : 51.48,
+  lon: typeof bundledLocation?.lon === 'number' && Number.isFinite(bundledLocation.lon) ? bundledLocation.lon : 0,
   label: siteLocationName,
   timeZone: siteTimeZone,
   source: 'default',
