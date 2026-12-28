@@ -1,4 +1,5 @@
 import { METRIC_COLORS } from '../constants/metric-chart.ts'
+import { reactiveObserverLocation } from '../composables/use-observer-location.ts'
 
 const EASTERN_TIME_ZONE = 'America/New_York'
 
@@ -95,15 +96,35 @@ export function formatEasternNavigation(value: DateInput | null | undefined): st
   return `${month} ${day}, ${formatEasternClock(date)}`
 }
 
-// Format date/time to Month Date, H[:MM] AM/PM in site time zone
-export function formatLocationNavigation(value: DateInput | null | undefined): string {
-  if (!value) return '—'
-  const date = new Date(value)
+// Format date/time with no timezone (e.g., "Dec 26, 11:24 PM)
+export function formatObserverDateTime(
+  value: DateInput | null | undefined,
+  timeZone = reactiveObserverLocation.timeZone,
+): string {
+  if (value == null || value === '') return '—'
+  const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) return '—'
-  const month = new Intl.DateTimeFormat('en-US', { timeZone: __SITE_TIME_ZONE__, month: 'short' }).format(date)
-  const day = new Intl.DateTimeFormat('en-US', { timeZone: __SITE_TIME_ZONE__, day: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+}
+
+// Format date/time to Month Date, H[:MM] AM/PM in active observer time zone
+export function formatLocationNavigation(
+  value: DateInput | null | undefined,
+  timeZone = reactiveObserverLocation.timeZone,
+): string {
+  if (!value) return '—'
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  const month = new Intl.DateTimeFormat('en-US', { timeZone, month: 'short' }).format(date)
+  const day = new Intl.DateTimeFormat('en-US', { timeZone, day: 'numeric' }).format(date)
   const time = new Intl.DateTimeFormat('en-US', {
-    timeZone: __SITE_TIME_ZONE__,
+    timeZone,
     hour: 'numeric',
     minute: '2-digit',
   }).format(date).replace(':00', '')

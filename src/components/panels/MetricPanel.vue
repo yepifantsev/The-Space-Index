@@ -16,6 +16,7 @@ export interface PanelSource<T = unknown> {
   updatedAt?: DateInput | null
   attribution?: AttributionLink | AttributionLink[] | null
   data?: T | null
+  rawData?: unknown
 }
 
 export interface MetricPanelData {

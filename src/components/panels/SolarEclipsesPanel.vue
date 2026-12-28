@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import {
-  formatEasternNavigation,
+  formatObserverDateTime,
   azimuthToCompass,
 } from '../../utils/panel-helpers'
 import type {
@@ -11,7 +11,7 @@ import type {
 } from '../../formatters/eclipses.formatter'
 import type { PanelSource } from './MetricPanel.vue'
 import { METRIC_COLORS } from '../../constants/metric-chart'
-
+import { reactiveObserverLocation } from '../../composables/use-observer-location'
 
 const props = defineProps<{
   source: PanelSource<FormattedEclipsesData>
@@ -70,7 +70,7 @@ function formatEclipseDate(iso: string): string {
   const parsed = Date.parse(iso)
   if (!Number.isFinite(parsed)) return ''
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: __SITE_TIME_ZONE__,
+    timeZone: reactiveObserverLocation.timeZone,
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -206,23 +206,23 @@ function formatEclipseDate(iso: string): string {
 
       <div class="planet-observation-metrics">
         <div>Start</div>
-        <div><strong>{{ formatEasternNavigation(currentEclipse.start) }}</strong></div>
+        <div><strong>{{ formatObserverDateTime(currentEclipse.start) }}</strong></div>
 
         <template v-if="currentEclipse.totalBegin">
           <div>{{ currentEclipse.kind === 'annular' ? 'Annularity begins' : 'Totality begins' }}</div>
-          <div><strong>{{ formatEasternNavigation(currentEclipse.totalBegin) }}</strong></div>
+          <div><strong>{{ formatObserverDateTime(currentEclipse.totalBegin) }}</strong></div>
         </template>
 
         <div>Maximum</div>
-        <div><strong>{{ formatEasternNavigation(currentEclipse.max) }}</strong></div>
+        <div><strong>{{ formatObserverDateTime(currentEclipse.max) }}</strong></div>
 
         <template v-if="currentEclipse.totalEnd">
           <div>{{ currentEclipse.kind === 'annular' ? 'Annularity ends' : 'Totality ends' }}</div>
-          <div><strong>{{ formatEasternNavigation(currentEclipse.totalEnd) }}</strong></div>
+          <div><strong>{{ formatObserverDateTime(currentEclipse.totalEnd) }}</strong></div>
         </template>
 
         <div>End</div>
-        <div><strong>{{ formatEasternNavigation(currentEclipse.end) }}</strong></div>
+        <div><strong>{{ formatObserverDateTime(currentEclipse.end) }}</strong></div>
       </div>
     </div>
   </PanelCard>

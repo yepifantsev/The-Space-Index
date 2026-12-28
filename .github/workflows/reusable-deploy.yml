@@ -87,6 +87,7 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           SITE_LOCATION_NAME: ${{ vars.SITE_LOCATION_NAME }}
           SITE_TIME_ZONE: ${{ vars.SITE_TIME_ZONE }}
+          VITE_EDGE_API_URL: ${{ vars.VITE_EDGE_API_URL }}
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -27,3 +27,6 @@ dist-ssr
 data/*.json
 data/raw/*.json
 .env
+
+# Local Cloudflare Wrangler state
+worker/.wrangler/

@@ -11,11 +11,8 @@ import {
 import { azimuthToCompass, altitudeStatus } from '../src/utils/panel-helpers.ts'
 
 test('calculateLiveMoon returns current phase and horizontal coordinates', () => {
-  const moon = calculateLiveMoon(
-    30.3322,
-    -81.6556,
-    new Date('2026-11-27T05:13:37Z'),
-  )
+  const now = new Date('2026-11-27T05:13:37Z')
+  const moon = calculateLiveMoon(30.3322, -81.6556, now)
 
   assert.equal(moon.name, 'Waning Gibbous')
   assert.equal(moon.glyph, '🌖')
@@ -26,6 +23,10 @@ test('calculateLiveMoon returns current phase and horizontal coordinates', () =>
   assert.ok(moon.azimuth >= 0 && moon.azimuth < 360)
   assert.equal(typeof moon.apparentMag, 'number')
   assert.equal(typeof moon.zenithSkySqm, 'number')
+  assert.ok(moon.moonrise == null || Date.parse(moon.moonrise) >= now.getTime())
+  assert.ok(moon.moonset == null || Date.parse(moon.moonset) >= now.getTime())
+  assert.ok(moon.sunrise == null || Date.parse(moon.sunrise) >= now.getTime())
+  assert.ok(moon.sunset == null || Date.parse(moon.sunset) >= now.getTime())
 })
 
 test('lunar age measures elapsed days since the previous new Moon', () => {

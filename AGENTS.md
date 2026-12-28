@@ -44,3 +44,8 @@ Before finishing any task or committing changes, run and pass:
 - Changing labels, copy, thresholds, or data formatting? -> Edit `src/formatters/<name>.formatter.ts`.
 - Changing chart rendering or shared formatting helpers? -> Edit `src/utils/<module>.ts`.
 - Changing layout, styling, or component markup? -> Edit `src/components/panels/<Name>Panel.vue` (and register new panels in `src/components/panels/index.ts`).
+
+## Active Epic: Arbitrary US Location (`docs/arbitrary-us-location-epic.md`)
+- When implementing location-switching features, read `docs/arbitrary-us-location-epic.md` first.
+- Keep global datasets static in GitHub Actions, run astronomical/satellite math client-side via `astronomy-engine` and `satellite.js`, and route only snapped (`0.1°`) weather/transparency requests through the Cloudflare Worker.
+- Mark completed checklist items (`- [x]`) in `docs/arbitrary-us-location-epic.md` after passing `npm run typecheck`, `npm test`, and `npm run build`.

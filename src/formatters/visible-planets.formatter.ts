@@ -1,3 +1,4 @@
+import * as Astronomy from 'astronomy-engine'
 import type { AttributionLink } from '../types/attribution'
 import { resolveClockInput, type ClockInput } from '../utils/format-helpers.ts'
 
@@ -44,18 +45,18 @@ export interface FormattedVisiblePlanetsData {
 
 export const title = 'Visible Planets Tonight'
 export const attribution: AttributionLink = {
-  label: 'NASA/JPL Horizons',
-  url: 'https://ssd.jpl.nasa.gov/horizons/',
+  label: 'Astronomy',
+  url: 'https://github.com/cosinekitty/astronomy',
 }
 
 const PLANETS = [
-  { name: 'Mercury', id: '199', icon: '☿' },
-  { name: 'Venus', id: '299', icon: '♀' },
-  { name: 'Mars', id: '499', icon: '♂' },
-  { name: 'Jupiter', id: '599', icon: '♃' },
-  { name: 'Saturn', id: '699', icon: '♄' },
-  { name: 'Uranus', id: '799', icon: '⛢' },
-  { name: 'Neptune', id: '899', icon: '♆' },
+  { name: 'Mercury', id: '199', icon: '☿', body: Astronomy.Body.Mercury },
+  { name: 'Venus', id: '299', icon: '♀', body: Astronomy.Body.Venus },
+  { name: 'Mars', id: '499', icon: '♂', body: Astronomy.Body.Mars },
+  { name: 'Jupiter', id: '599', icon: '♃', body: Astronomy.Body.Jupiter },
+  { name: 'Saturn', id: '699', icon: '♄', body: Astronomy.Body.Saturn },
+  { name: 'Uranus', id: '799', icon: '⛢', body: Astronomy.Body.Uranus },
+  { name: 'Neptune', id: '899', icon: '♆', body: Astronomy.Body.Neptune },
 ] as const
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -179,4 +180,42 @@ export function formatRaw(
     }
   })
   return { location: raw.location, planets }
+}
+
+export function computeVisiblePlanets(
+  observer: { lat: number; lon: number },
+  now = new Date(),
+): FormattedVisiblePlanetsData {
+  if (
+    !Number.isFinite(observer.lat) || observer.lat < -90 || observer.lat > 90 ||
+    !Number.isFinite(observer.lon) || observer.lon < -180 || observer.lon > 180
+  ) {
+    throw new RangeError('Observer latitude and longitude must be valid coordinates.')
+  }
+  if (!Number.isFinite(now.getTime())) throw new RangeError('Observation time must be valid.')
+
+  const site = new Astronomy.Observer(observer.lat, observer.lon, 0)
+  const planets = PLANETS.map(({ name, icon, body }) => {
+    const equatorial = Astronomy.Equator(body, now, site, true, true)
+    const horizontal = Astronomy.Horizon(now, site, equatorial.ra, equatorial.dec, 'normal')
+    const rise = Astronomy.SearchRiseSet(body, site, 1, now, 2)
+    const set = Astronomy.SearchRiseSet(body, site, -1, now, 2)
+    const transit = Astronomy.SearchHourAngle(body, site, 0, now, 1)
+
+    return {
+      name,
+      icon,
+      aboveHorizon: horizontal.altitude > 0,
+      altitude: horizontal.altitude,
+      azimuth: horizontal.azimuth,
+      constellation: constellationFromRa(equatorial.ra / 15),
+      rise: rise?.date.toISOString() ?? null,
+      set: set?.date.toISOString() ?? null,
+      maximumElevation: transit.hor.altitude,
+      maximumElevationTime: transit.time.date.toISOString(),
+      apparentMagnitude: Astronomy.Illumination(body, now).mag,
+    }
+  })
+
+  return { location: { lat: observer.lat, lon: observer.lon }, planets }
 }

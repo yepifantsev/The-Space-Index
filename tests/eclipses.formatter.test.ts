@@ -71,4 +71,44 @@ describe('eclipses.formatter', () => {
     assert.ok(Date.parse(totalLunar.partialBegin) < Date.parse(totalLunar.totalBegin))
     assert.ok(Date.parse(totalLunar.totalBegin) < Date.parse(totalLunar.max))
   })
+
+  // Test for fixes addressing issue with projections for high latitude (Anchorage, AK)
+  test('keeps penumbral lunar eclipses outside the umbra and total lunar eclipses inside at high latitudes', () => {
+    const ANCHORAGE = { lat: 61.2, lon: -149.9 }
+
+    // Aug 16, 2027 Penumbral Lunar Eclipse in Anchorage
+    const [penumbral] = calculateNextLunarEclipses(
+      ANCHORAGE.lat,
+      ANCHORAGE.lon,
+      new Date('2027-08-01T00:00:00Z'),
+      1,
+    )
+    assert.ok(penumbral)
+    assert.equal(penumbral.kind, 'penumbral')
+    const penumMax = penumbral.path.find((pt) => pt.label === 'max')
+    assert.ok(penumMax)
+    const penumDist = Math.hypot(penumMax.xMoonRadii, penumMax.yMoonRadii)
+    assert.ok(
+      penumDist > penumbral.umbraToMoonRadiusRatio - 1,
+      `Expected penumbral shadow distance (${penumDist}) outside umbra (${penumbral.umbraToMoonRadiusRatio - 1})`,
+    )
+
+    // Dec 31, 2028 Total Lunar Eclipse in Anchorage
+    const [total] = calculateNextLunarEclipses(
+      ANCHORAGE.lat,
+      ANCHORAGE.lon,
+      new Date('2028-12-01T00:00:00Z'),
+      1,
+    )
+    assert.ok(total)
+    assert.equal(total.kind, 'total')
+    const totalMax = total.path.find((pt) => pt.label === 'max')
+    assert.ok(totalMax)
+    const totalDist = Math.hypot(totalMax.xMoonRadii, totalMax.yMoonRadii)
+    assert.ok(
+      totalDist <= total.umbraToMoonRadiusRatio - 1,
+      `Expected total shadow distance (${totalDist}) inside umbra (${total.umbraToMoonRadiusRatio - 1})`,
+    )
+  })
+
 })

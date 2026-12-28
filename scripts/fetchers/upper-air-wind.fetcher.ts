@@ -1,7 +1,7 @@
 import { fetchJson } from '../lib/http.ts'
 import { hasOptionalProperty, isNullableArrayOf, isNumber, isRecord, isString } from '../lib/json-guards.ts'
 import { configuredLocation } from '../lib/location.ts'
-import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
+import { buildOpenMeteoForecastUrl } from '../../src/utils/telemetry-urls.ts'
 import type { FetcherSource } from '../lib/fetcher.types.ts'
 import { 
   title, 
@@ -34,9 +34,11 @@ async function fetchRaw(): Promise<UpperAirWindRawPayload> {
   const location = configuredLocation()
   const { lat, lon } = location
   const raw = await fetchJson(
-    `${OPEN_METEO_FORECAST_ENDPOINT}?${openMeteoLocationParams(location)}` +
-    '&hourly=wind_speed_250hPa,wind_speed_300hPa,wind_speed_500hPa,wind_direction_250hPa,wind_direction_500hPa' +
-    '&wind_speed_unit=ms&timezone=UTC&past_hours=24&forecast_hours=72',
+    buildOpenMeteoForecastUrl(
+      location,
+      'hourly=wind_speed_250hPa,wind_speed_300hPa,wind_speed_500hPa,wind_direction_250hPa,wind_direction_500hPa' +
+        '&wind_speed_unit=ms&timezone=UTC&past_hours=24&forecast_hours=72',
+    ),
     isOpenMeteoWindResponse,
   )
   return { location: { lat, lon }, hourly: raw.hourly ?? {} }

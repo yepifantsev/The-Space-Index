@@ -9,6 +9,7 @@ import {
   type JupiterObservation,
 } from '../../formatters/planet-observations.formatter'
 import { useLivePlanetAltAz } from '../../composables/use-live-planet-alt-az'
+import { reactiveObserverLocation } from '../../composables/use-observer-location'
 import {
   azimuthToCompass,
   altitudeStatus,
@@ -35,7 +36,10 @@ const liveGreatRedSpot = computed(() => {
     ? calculateLiveJupiterGreatRedSpot(observation.value, greatRedSpotTime.value)
     : observation.value.greatRedSpot
 })
-const liveAltAz = useLivePlanetAltAz(() => observation.value?.observer, 'Jupiter')
+const liveAltAz = useLivePlanetAltAz(
+  () => props.source.data?.observer,
+  'Jupiter',
+)
 const displayedAltAz = computed(() => {
   const savedAltAz = observation.value?.altAzMag
   if (!savedAltAz) return null

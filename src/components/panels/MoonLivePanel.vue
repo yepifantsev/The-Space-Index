@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import PanelCard from './PanelCard.vue'
 import {
-  formatEasternNavigation,
+  formatLocationNavigation,
   azimuthToCompass,
   altitudeStatus,
 } from '../../utils/panel-helpers'
@@ -12,6 +12,7 @@ import {
   type LiveMoonData,
 } from '../../formatters/moon-live.formatter'
 import type { PanelSource } from './MetricPanel.vue'
+import { reactiveObserverLocation } from '../../composables/use-observer-location'
 
 const props = defineProps<{
   source: PanelSource<FormattedMoonLiveData>
@@ -21,18 +22,16 @@ const liveMoon = ref<LiveMoonData | null>(null)
 let timer: number | null = null
 
 function refreshLiveMoon(): void {
-  const location = props.source.data?.location
-  const lat = Number(location?.lat)
-  const lon = Number(location?.lon)
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    liveMoon.value = null
-    return
-  }
-  liveMoon.value = calculateLiveMoon(lat, lon)
+  liveMoon.value = calculateLiveMoon(reactiveObserverLocation.lat, reactiveObserverLocation.lon)
 }
 
+watch(
+  () => [reactiveObserverLocation.lat, reactiveObserverLocation.lon],
+  refreshLiveMoon,
+  { immediate: true },
+)
+
 onMounted(() => {
-  refreshLiveMoon()
   timer = window.setInterval(refreshLiveMoon, 60 * 1000)
 })
 
@@ -151,15 +150,15 @@ const moonGlyphStyle = computed(() => {
 
       <div class="planet-observation-metrics">
         <div class="mt-1">Moonrise</div>
-        <div><strong>{{ formatEasternNavigation(source.data.moonrise) }}</strong></div>
+        <div>        <strong>{{ formatLocationNavigation(moon.moonrise, reactiveObserverLocation.timeZone) }}</strong></div>
         <div class="moon-info">Moonset</div>
-        <div><strong>{{ formatEasternNavigation(source.data.moonset) }}</strong></div>
+        <div><strong>{{ formatLocationNavigation(moon.moonset, reactiveObserverLocation.timeZone) }}</strong></div>
         <div class="moon-info">
           Next phase ({{ moon.nextPhase?.name ?? '—' }})
         </div>
         <div>
           <strong>
-            {{ moon.nextPhase?.time ? formatEasternNavigation(moon.nextPhase.time) : '—' }}
+            {{ moon.nextPhase?.time ? formatLocationNavigation(moon.nextPhase.time, reactiveObserverLocation.timeZone) : '—' }}
           </strong>
         </div>
       </div>

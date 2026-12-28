@@ -33,6 +33,49 @@ a {
   color: #9aa0b4;
 }
 
+.location-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.location-badge {
+  color: #c4cad5;
+  font-size: 0.8rem;
+}
+
+.location-controls button {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #343b50;
+  border-radius: 4px;
+  background: #20263a;
+  color: #e6e8f0;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.location-controls button:hover:not(:disabled) {
+  background: #303951;
+}
+
+.location-controls button:focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: 2px;
+}
+
+.location-controls button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#site-location-status {
+  color: #ffb4a2;
+  font-size: 0.8rem;
+}
+
 #app {
   flex: 1;
   display: grid;

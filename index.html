@@ -22,17 +22,17 @@
     <header class="site-header">
       <h1>The Space Index</h1>
       <p id="site-location-time"></p>
+      <div class="location-controls" aria-label="Observer location controls">
+        <span id="site-location-badge" class="location-badge"></span>
+        <button id="use-browser-location" type="button">Use My Location</button>
+        <button id="reset-location" type="button" hidden>Reset to Default</button>
+        <span id="site-location-status" role="status" aria-live="polite"></span>
+      </div>
     </header>
     <main id="app"></main>
     <footer class="site-footer">
       <div class="meta personal-project">
-        The Space Index is my open-source space-observation dashboard, built with TypeScript, Node.js, Vue 3, Vite, 
-        and AI-assisted development workflows. Scheduled GitHub Actions workflows fetch data from external APIs; 
-        a typed pipeline validates and stores raw payloads, then generates and deploys the dashboard. 
-        Automated tests and build checks are part of the CI/CD workflow. I built it to combine software engineering 
-        with practical observing: tracking satellites and launches, and checking conditions before astrophotography sessions.<br/>
-        As a Florida resident, I can sometimes watch those launches from my backyard.<br/>
-        It is currently locked to my location, but I may consider making it configurable for other astronomy enjoyers.<br/>
+        The Space Index is my open-source space-observation dashboard built with TypeScript, Node.js, Vue 3, and Vite. Scheduled GitHub Actions workflows fetch global space telemetry, while a Cloudflare Worker edge proxy with spatial grid caching and client-side ephemeris math serve live weather and sky geometry for any US location. I built it to combine software engineering with practical observing: tracking satellites, launches, and astrophotography conditions from my backyard in Florida and beyond.<br/>
         Comments or feedback? Let me know at 
           <a href="#" class="reveal-email" data-contact="eWVwb2xlQGdtYWlsLmNvbQ==">[click for email]</a><br/>
       </div>

@@ -83,6 +83,12 @@ export interface FormattedEclipsesData {
   lunar: LocalLunarEclipseItem[]
 }
 
+export interface EclipseObserverOverride {
+  lat: number
+  lon: number
+  label?: string
+}
+
 export const title = 'Eclipses'
 export const solarTitle = 'Solar Eclipses'
 export const lunarTitle = 'Lunar Eclipses'
@@ -104,19 +110,23 @@ function computeLunarShadowOffset(
   umbraToMoonRatio: number
   penumbraToMoonRatio: number
 } {
-  // Geocentric Sun gives the true axis of Earth's shadow cone
-  const sunGeo = Astronomy.Equator(Astronomy.Body.Sun, time, observer, true, false)
-  const moonTopo = Astronomy.Equator(Astronomy.Body.Moon, time, observer, true, true)
+  // True geocentric J2000 vectors from Earth's center (no topocentric parallax or stellar aberration)
+  const sunVec = Astronomy.GeoVector(Astronomy.Body.Sun, time, false)
+  const moonVec = Astronomy.GeoVector(Astronomy.Body.Moon, time, false)
+  const shadowVec = new Astronomy.Vector(-sunVec.x, -sunVec.y, -sunVec.z, sunVec.t)
+  
+  // Rotate J2000 RA/Dec to equator-of-date using Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(time), ...)
+  const rotEqjToEqd = Astronomy.Rotation_EQJ_EQD(time)
+  const moonEqd = Astronomy.EquatorFromVector(Astronomy.RotateVector(rotEqjToEqd, moonVec))
+  const shadowEqd = Astronomy.EquatorFromVector(Astronomy.RotateVector(rotEqjToEqd, shadowVec))
 
-  const shadowRa = (sunGeo.ra + 12) % 24
-  const shadowDec = -sunGeo.dec
+  // Unrefracted horizon coordinates align the shadow plane with the local horizon (up = zenith)
+  const moonHor = Astronomy.Horizon(time, observer, moonEqd.ra, moonEqd.dec)
+  const shadowHor = Astronomy.Horizon(time, observer, shadowEqd.ra, shadowEqd.dec)
 
-  const moonHor = Astronomy.Horizon(time, observer, moonTopo.ra, moonTopo.dec, 'normal')
-  const shadowHor = Astronomy.Horizon(time, observer, shadowRa, shadowDec, 'normal')
-
-  const moonDistanceKm = moonTopo.dist * AU_KM
-  const sunDistanceKm = sunGeo.dist * AU_KM
-  const moonRadiusDeg = angularRadiusDeg(MOON_RADIUS_KM, moonTopo.dist)
+  const moonDistanceKm = moonEqd.dist * AU_KM
+  const sunDistanceKm = sunVec.Length() * AU_KM
+  const moonRadiusDeg = angularRadiusDeg(MOON_RADIUS_KM, moonEqd.dist)
 
   // Angular radii of Earth's shadow cones at the Moon's distance (with 1.02 atmospheric factor)
   const solarParallaxRad = Math.asin(EARTH_RADIUS_KM / sunDistanceKm)
@@ -165,8 +175,8 @@ function computeRelativeHorizonOffset(
   const sunEq = Astronomy.Equator(Astronomy.Body.Sun, time, observer, true, true)
   const moonEq = Astronomy.Equator(Astronomy.Body.Moon, time, observer, true, true)
 
-  const sunHor = Astronomy.Horizon(time, observer, sunEq.ra, sunEq.dec, 'normal')
-  const moonHor = Astronomy.Horizon(time, observer, moonEq.ra, moonEq.dec, 'normal')
+  const sunHor = Astronomy.Horizon(time, observer, sunEq.ra, sunEq.dec)
+  const moonHor = Astronomy.Horizon(time, observer, moonEq.ra, moonEq.dec)
 
   const sunRadiusDeg = angularRadiusDeg(SUN_RADIUS_KM, sunEq.dist)
   const moonRadiusDeg = angularRadiusDeg(MOON_RADIUS_KM, moonEq.dist)
@@ -344,13 +354,23 @@ export function calculateNextLunarEclipses(
   return results
 }
 
+export interface EclipseObserverOverride {
+  lat: number
+  lon: number
+  label?: string
+}
+
 export function formatEclipses(
   raw: EclipsesRawPayload | null | undefined,
   now = new Date(),
+  observer?: EclipseObserverOverride,
 ): FormattedEclipsesData {
-  const location = raw?.location ?? null
-  const lat = Number(location?.lat)
-  const lon = Number(location?.lon)
+  const baseLocation = raw?.location ?? null
+  const lat = observer ? observer.lat : Number(baseLocation?.lat)
+  const lon = observer ? observer.lon : Number(baseLocation?.lon)
+  const location: EclipseLocation | null = observer
+    ? { ...(baseLocation ?? {}), lat: observer.lat, lon: observer.lon, ...(observer.label ? { name: observer.label } : {}) }
+    : baseLocation
 
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
     return { location, solar: [], lunar: [] }

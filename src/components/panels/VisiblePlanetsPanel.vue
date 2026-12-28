@@ -1,15 +1,40 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import PanelCard from './PanelCard.vue'
-import { formatTime } from '../../h'
 import type { PanelSource } from './MetricPanel.vue'
-import type { FormattedVisiblePlanetsData } from '../../formatters/visible-planets.formatter'
+import { computeVisiblePlanets } from '../../formatters/visible-planets.formatter'
+import { reactiveObserverLocation } from '../../composables/use-observer-location'
 
-const props = defineProps<{
-  source: PanelSource<FormattedVisiblePlanetsData>
+defineProps<{
+  source: PanelSource
 }>()
 
-const planets = computed(() => props.source.data?.planets ?? [])
+const now = ref(new Date())
+let timer: number | null = null
+const planets = computed(() =>
+  computeVisiblePlanets(reactiveObserverLocation, now.value).planets,
+)
+
+function formatObserverTime(value: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(undefined, {
+    timeZone: reactiveObserverLocation.timeZone,
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+}
+
+onMounted(() => {
+  timer = window.setInterval(() => {
+    now.value = new Date()
+  }, 60 * 1000)
+})
+
+onUnmounted(() => {
+  if (timer != null) window.clearInterval(timer)
+})
 </script>
 
 <template>
@@ -19,10 +44,7 @@ const planets = computed(() => props.source.data?.planets ?? [])
     :updated-at="source.updatedAt"
     :attribution="source.attribution"
   >
-    <div v-if="source.data == null" class="muted">
-      Data not available yet.
-    </div>
-    <div v-else class="dense-card-content">
+    <div class="dense-card-content">
       <table class="planet-table">
         <thead>
           <tr>
@@ -49,9 +71,9 @@ const planets = computed(() => props.source.data?.planets ?? [])
                 {{ planet.icon }}
               </span>
             </td>
-            <td>{{ formatTime(planet.rise) }}</td>
-            <td>{{ planet.maximumElevationTime ? formatTime(planet.maximumElevationTime) : '—' }}</td>
-            <td>{{ formatTime(planet.set) }}</td>
+            <td>{{ formatObserverTime(planet.rise) }}</td>
+            <td>{{ formatObserverTime(planet.maximumElevationTime) }}</td>
+            <td>{{ formatObserverTime(planet.set) }}</td>
             <td>
               <strong>
                 {{

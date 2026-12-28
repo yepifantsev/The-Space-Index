@@ -1,14 +1,22 @@
 import './style.css'
 import 'github-markdown-css'
-import { createApp } from 'vue'
+import { createApp, markRaw, reactive, watch, watchEffect } from 'vue'
 import { h } from './h'
 import { getVuePanel } from './components/panels/index'
 import { isFeatureEnabled } from './constants/feature-flags'
+import {
+  reactiveObserverLocation,
+  requestBrowserLocation,
+  resetObserverLocation,
+  setObserverLocation,
+} from './composables/use-observer-location'
 
 import type { PanelSource } from './components/panels/MetricPanel.vue'
 import {
   title as moonTitle,
   attribution as moonAttribution,
+  formatMoonLive,
+  type MoonLiveRawPayload,
 } from './formatters/moon-live.formatter'
 import * as eclipsesSource from './formatters/eclipses.formatter'
 import * as spaceWeatherSource from './formatters/space-weather.formatter'
@@ -22,7 +30,7 @@ import * as visiblePlanetsSource from './formatters/visible-planets.formatter'
 import * as celestialEventsSource from './formatters/celestial-events.formatter'
 import * as neoSource from './formatters/neo.formatter'
 import * as newsSource from './formatters/news.formatter'
-import * as satellitesSource from './formatters/satellites.formatter'
+import * as satellitesFormatter from './formatters/satellites.formatter'
 import {
   isFormattedTransparencyData,
   isSevenTimerRawPayload,
@@ -33,6 +41,7 @@ import {
   isUpperAirWindRawPayload,
   type FormattedVectorShearData,
 } from './formatters/upper-air-wind.formatter'
+import { fetchTelemetryForLocation } from './utils/telemetry-hydration'
 
 interface SharedSourceFormatter {
   title?: string
@@ -54,9 +63,14 @@ const modules = import.meta.glob<PanelSource>('../data/*.json', { eager: true, i
 
 // Switching to tiny 2-entry map to avoid bundling all 13 raw files!
 const rawModules = import.meta.glob<unknown>(
-  ['../data/raw/transparency.json', '../data/raw/upper-air-wind.json'],
+  [
+    '../data/raw/transparency.json',
+    '../data/raw/upper-air-wind.json',
+    '../data/raw/satellites.json',
+  ],
   { eager: true, import: 'default' },
 )
+const rawSatellites = rawModules['../data/raw/satellites.json']
 const rawBySource: Record<string, unknown> = {
   transparency: rawModules['../data/raw/transparency.json'],
   'upper-air-wind': rawModules['../data/raw/upper-air-wind.json'],
@@ -108,8 +122,8 @@ const sharedSources: Record<string, SharedSourceFormatter> = {
   neo: neoSource,
   news: newsSource,
   satellites: {
-    title: satellitesSource.title,
-    attribution: satellitesSource.attribution,
+    title: satellitesFormatter.title,
+    attribution: satellitesFormatter.attribution,
   },
 }
 
@@ -220,12 +234,41 @@ if (upperAirSourceData) {
 // re-sort, so split sources stay in order
 sources.sort((a, b) => rank(a.name) - rank(b.name) || String(a.name).localeCompare(String(b.name)))
 
+const satellitesSource = sources.find((candidate) => candidate.name === 'satellites')
+if (satellitesSource && rawSatellites !== undefined) {
+  satellitesSource.rawData = markRaw(
+    requireValid(
+      rawSatellites,
+      satellitesFormatter.isSatellitesRawPayload,
+      'Unexpected raw satellite data',
+    ),
+  )
+}
+
+const locationTelemetryPanelNames = [
+  'night-forecast',
+  'transparency',
+  'astronomical-seeing',
+  'dew-point',
+  'wind',
+  'upper-air-wind',
+  'vector-wind-shear',
+]
+const defaultTelemetryData = new Map(
+  sources
+    .filter((source) => locationTelemetryPanelNames.includes(source.name))
+    .map((source) => [source.name, structuredClone(source.data)] as const),
+)
+const reactiveSources = sources.map((source) => reactive(source))
+const sourcesByName = new Map(reactiveSources.map((source) => [source.name, source] as const))
+let hasHydratedTelemetry = false
+
 const app = document.querySelector('#app')
 if (app) {
   if (sources.length === 0) {
     app.append(h('p', { class: 'muted' }, 'No data yet. Run `npm run fetch` to pull data, then reload.'))
   } else {
-    for (const source of sources) {
+    for (const source of reactiveSources) {
       const VuePanel = getVuePanel(source.name)
       const mountPoint = document.createElement('div')
       mountPoint.className = 'vue-panel-mount'
@@ -252,26 +295,142 @@ if (buildVersion) {
 }
 
 const locationTime = document.querySelector('#site-location-time')
+const locationBadge = document.querySelector('#site-location-badge')
+const locationStatus = document.querySelector('#site-location-status')
+const resetLocationButton = document.querySelector<HTMLButtonElement>('#reset-location')
+const telemetryFallbackStatus = 'Live forecast update unavailable; keeping current panel data.'
 
 function formatLocationDateTime(date: Date): string {
-  const month = new Intl.DateTimeFormat('en-US', {
-    timeZone: __SITE_TIME_ZONE__,
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: reactiveObserverLocation.timeZone,
     month: 'short',
-  }).format(date)
-  const day = new Intl.DateTimeFormat('en-US', {
-    timeZone: __SITE_TIME_ZONE__,
     day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short'
   }).format(date)
-  return `${month} ${day}`
 }
 
 function updateLocationTime(): void {
   if (!locationTime) return
-  locationTime.textContent = `${__SITE_LOCATION_NAME__} · ${formatLocationDateTime(new Date())}`
+  locationTime.textContent = `${reactiveObserverLocation.label} · ${formatLocationDateTime(new Date())}`
+  if (locationBadge) {
+    locationBadge.textContent = sourceLabels[reactiveObserverLocation.source]
+  }
+  if (resetLocationButton) {
+    resetLocationButton.hidden = reactiveObserverLocation.source === 'default'
+  }
 }
 
-updateLocationTime()
+const sourceLabels = {
+  default: 'Default location',
+  url: 'URL location',
+  gps: 'GPS location',
+  search: 'Search location',
+}
+
+function updateClientEphemerisSources(lat: number, lon: number, label: string, timeZone: string): void {
+  const now = new Date()
+  const observer = { lat, lon, label, timeZone }
+
+  const moonSource = sourcesByName.get('moon-live')
+  if (moonSource) {
+    moonSource.data = formatMoonLive(
+      moonSource.data as MoonLiveRawPayload | null | undefined,
+      now,
+      observer,
+    )
+  }
+
+  const updatedEclipses = eclipsesSource.formatEclipses(null, now, observer)
+  for (const panelName of ['solar-eclipses', 'moon-eclipses'] as const) {
+    const eclipsePanel = sourcesByName.get(panelName)
+    if (eclipsePanel) {
+      eclipsePanel.data = updatedEclipses
+    }
+  }
+}
+
+watchEffect(updateLocationTime, { flush: 'sync' })
 window.setInterval(updateLocationTime, 30 * 1000)
+
+watch(
+  () => [
+    reactiveObserverLocation.lat,
+    reactiveObserverLocation.lon,
+    reactiveObserverLocation.label,
+    reactiveObserverLocation.timeZone,
+    reactiveObserverLocation.source,
+  ] as const,
+  async ([lat, lon, label, timeZone, source], _, onCleanup) => {
+    updateClientEphemerisSources(lat, lon, label, timeZone)
+
+    if (source === 'default') {
+      if (hasHydratedTelemetry) {
+        for (const [name, data] of defaultTelemetryData) {
+          const target = sourcesByName.get(name)
+          if (target) target.data = structuredClone(data)
+        }
+        hasHydratedTelemetry = false
+      }
+      return
+    }
+
+    const edgeApiUrl = import.meta.env.VITE_EDGE_API_URL
+    if (!edgeApiUrl) {
+      console.warn('VITE_EDGE_API_URL is not configured; retaining bundled telemetry.')
+      if (locationStatus) locationStatus.textContent = telemetryFallbackStatus
+      return
+    }
+
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    try {
+      const hydrated = await fetchTelemetryForLocation(
+        { lat, lon, label },
+        edgeApiUrl,
+        controller.signal,
+      )
+      if (controller.signal.aborted) return
+      for (const [name, data] of Object.entries(hydrated)) {
+        const target = sourcesByName.get(name)
+        if (target) target.data = data
+      }
+      hasHydratedTelemetry = true
+      if (locationStatus?.textContent === telemetryFallbackStatus) {
+        locationStatus.textContent = ''
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return
+      console.warn('Unable to hydrate telemetry for this location; retaining current panel data.', error)
+      if (locationStatus) locationStatus.textContent = telemetryFallbackStatus
+    }
+  },
+  { immediate: true },
+)
+
+document.querySelector<HTMLButtonElement>('#use-browser-location')?.addEventListener('click', async (event) => {
+  const button = event.currentTarget
+  if (!(button instanceof HTMLButtonElement)) return
+  button.disabled = true
+  if (locationStatus) locationStatus.textContent = 'Requesting location…'
+  try {
+    setObserverLocation(await requestBrowserLocation())
+    if (locationStatus) locationStatus.textContent = ''
+  } catch (error) {
+    if (locationStatus) {
+      const message = error instanceof Error ? error.message : 'Unable to determine your location.'
+      locationStatus.textContent = `Location unavailable: ${message}`
+    }
+  } finally {
+    button.disabled = false
+  }
+})
+
+document.querySelector<HTMLButtonElement>('#reset-location')?.addEventListener('click', () => {
+  resetObserverLocation()
+  if (locationStatus) locationStatus.textContent = ''
+})
 
 document.addEventListener('click', (e: MouseEvent) => {
   const target = e.target instanceof Element ? e.target : null

@@ -1,7 +1,7 @@
 import { fetchJson } from '../lib/http.ts'
 import { hasOptionalProperty, isNullableArrayOf, isNumber, isRecord, isString } from '../lib/json-guards.ts'
 import { configuredLocation, configuredLocationName } from '../lib/location.ts'
-import { OPEN_METEO_FORECAST_ENDPOINT, openMeteoLocationParams } from '../lib/open-meteo.ts'
+import { buildOpenMeteoForecastUrl } from '../../src/utils/telemetry-urls.ts'
 import type { FetcherSource } from '../lib/fetcher.types.ts'
 import { 
   title, 
@@ -36,10 +36,11 @@ async function fetchRaw(): Promise<NightForecastRawPayload> {
   const location = configuredLocation()
   const { lat, lon } = location
   const locationName = configuredLocationName()
-  const url =
-    `${OPEN_METEO_FORECAST_ENDPOINT}?${openMeteoLocationParams(location)}` +
-      '&hourly=cloud_cover,cloud_cover_high,cloud_cover_mid,cloud_cover_low,visibility,is_day' +
-      '&timezone=UTC&past_hours=24&forecast_hours=72'
+  const url = buildOpenMeteoForecastUrl(
+    location,
+    'hourly=cloud_cover,cloud_cover_high,cloud_cover_mid,cloud_cover_low,visibility,is_day' +
+      '&timezone=UTC&past_hours=24&forecast_hours=72',
+  )
 
   const raw = await fetchJson(url, isOpenMeteoCloudResponse)
   return {

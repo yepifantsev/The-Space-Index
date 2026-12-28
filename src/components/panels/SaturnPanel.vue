@@ -8,6 +8,7 @@ import {
   type SaturnObservation,
 } from '../../formatters/planet-observations.formatter'
 import { useLivePlanetAltAz } from '../../composables/use-live-planet-alt-az'
+import { reactiveObserverLocation } from '../../composables/use-observer-location'
 import {
   azimuthToCompass,
   altitudeStatus,
@@ -29,7 +30,10 @@ const activeView = ref<'disk' | 'moons'>('disk')
 const observation = computed(() =>
   isSaturnObservation(props.source.data) ? props.source.data : null,
 )
-const liveAltAz = useLivePlanetAltAz(() => observation.value?.observer, 'Saturn')
+const liveAltAz = useLivePlanetAltAz(
+  () => props.source.data?.observer,
+  'Saturn',
+)
 const displayedAltAz = computed(() => {
   const savedAltAz = observation.value?.altAzMag
   if (!savedAltAz) return null
