@@ -1,5 +1,44 @@
 # Changelog
 
+## [1.11.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.10.0...v1.11.0) (2026-12-28)
+
+### Features
+
+* add telemetry Worker and shared API URL builders ([d9c03c9](https://github.com/yepifantsev/The-Space-Index/commit/d9c03c906ede882b3e197140ebaddef086f73f18))
+* Adds location button and retrieval logic with composable, with fallback to default ([3c2acf9](https://github.com/yepifantsev/The-Space-Index/commit/3c2acf9a90405e20e8bdc7e2d928d62426045656))
+* **location:** add reactive observer location support ([a97eae1](https://github.com/yepifantsev/The-Space-Index/commit/a97eae1074219eb137ac62aafcc303da6a225784))
+* makes moon and eclipses also follow selected location ([389c572](https://github.com/yepifantsev/The-Space-Index/commit/389c57281bcf922a6f726e2ae4da4a0ebd321c14))
+* tying together location with Wragler and panels hydration for non-default locations ([d046f4f](https://github.com/yepifantsev/The-Space-Index/commit/d046f4fdaea5c682f8f3cec30225ee29a96b4870))
+* use BigDataCloud for reverse geocode from lat/lon coords ([1ff1700](https://github.com/yepifantsev/The-Space-Index/commit/1ff1700759eeb4c8c1ba038e8656fb7a3bdc7da6))
+
+### Bug Fixes
+
+* **ci:** fix for Saturn and Jupiter using reactive defaults which are not there yet in CI ([d50357c](https://github.com/yepifantsev/The-Space-Index/commit/d50357ceaccb1bd68357269ca76d5f4c652180f9))
+* correct eclipse projection logic, update site description ([3964a36](https://github.com/yepifantsev/The-Space-Index/commit/3964a36e1e4d6ec3a128be1abe15ae716ae9b28e))
+* correcting to use default observer location instead of reacive one for planets ([7661a21](https://github.com/yepifantsev/The-Space-Index/commit/7661a211849a253af3aa1f5fdcda1edef12836bb))
+* fixes CI missing data *.json with defaults ([16cd893](https://github.com/yepifantsev/The-Space-Index/commit/16cd89343d7c8946041d1277408fc0fb625c3cba))
+* unused imports cleanup ([a0c4f58](https://github.com/yepifantsev/The-Space-Index/commit/a0c4f58a10cf72b6733f6853a40b8678ed9af802))
+
+### Code Refactoring
+
+* replaced usage of formatEasternNavigation with formatObserverDataTime to move away from harcoded time zone for several panels ([7bbf5af](https://github.com/yepifantsev/The-Space-Index/commit/7bbf5afb4327551149652d51e06a86b6255d0c90))
+
+### Documentation
+
+* adds docs exploring viability and outline to expand coverage of my static localtion to anywhere in the US. ([317c4c8](https://github.com/yepifantsev/The-Space-Index/commit/317c4c8dbcf0f762c382bf57095252e0dadcaa84))
+
+### Miscellaneous Chores
+
+* **deps-dev:** bump vite ([74fe810](https://github.com/yepifantsev/The-Space-Index/commit/74fe81090cc0771eadca2a12ce91482782396991))
+
+### Tests
+
+* remaining missing test coverage realted to recent eclipse projection changes and geolocation ([a53c8c8](https://github.com/yepifantsev/The-Space-Index/commit/a53c8c8dd153be668c85812491bd6781a33504ad))
+
+### Build System
+
+* adding worker URL to deploy npm run build ([fcefe71](https://github.com/yepifantsev/The-Space-Index/commit/fcefe7162192e1600038ad24e3538ca4b778ae90))
+
 ## [1.10.0](https://github.com/yepifantsev/The-Space-Index/compare/v1.9.0...v1.10.0) (2026-12-16)
 
 ### Features
